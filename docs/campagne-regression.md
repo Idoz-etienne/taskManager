@@ -28,12 +28,12 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M5 | Modifier une tâche faite la semaine dernière : l'historique reste vert | US-09 | Lecture humaine |
 | M6 | Supprimer une tâche : elle disparaît de « Mes tâches » ; la gommette est réattribuée à la tâche suivante créée | US-10 | — |
 | M7 | Sauvegarde › Exporter vers **Téléchargements** puis vers **Google Drive** : fichier ouvrable, lisible, avec `formatVersion` | US-34 | Le sélecteur de fichiers système est simulé dans les tests |
+| M8 | Rotation de l'écran pendant la saisie d'une tâche et pendant une modification : rien n'est perdu ni dupliqué | — | Robustesse |
 | M9 | Créer une tâche flexible pour aujourd'hui sans la faire ; le lendemain, ouvrir l'app : elle est dans « À faire aujourd'hui » (« Décalée du … »), **fantôme pointillé** sur la veille | US-20 | Vrai passage de minuit, rendu du pointillé |
 | M10 | Même chose avec une **date ferme** : rouge le lendemain | US-21 | Vrai passage de minuit |
 | M11 | Laisser l'app **ouverte** au passage de minuit (écran allumé) : la liste du jour change d'elle-même dans la minute | US-19 | Horloge réelle |
 | M12 | Créneau lun.–mer. non fait : le jeudi, gommette pleine **contour pointillé** sur jeudi seulement, en tête de liste ; un swipe la rend verte sur lun.–mer. | US-22 | Rendu visuel |
 | M13 | Installer 0.3.0 par-dessus 0.2.0 avec des tâches : elles sont toutes en date flexible, rien n'a bougé | T-01, US-05 | Vraie mise à jour d'APK |
-| M8 | Rotation de l'écran pendant la saisie d'une tâche et pendant une modification : rien n'est perdu ni dupliqué | — | Robustesse |
 
 ## 3. Historique
 
