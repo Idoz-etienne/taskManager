@@ -35,17 +35,32 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.summary
+import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 
 /** « Mes tâches » (US-08) : recherche, filtres, accès à la modification. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskListScreen(viewModel: TaskListViewModel, onBack: () -> Unit, onOpenTask: (Long) -> Unit) {
+fun TaskListScreen(
+    viewModel: TaskListViewModel,
+    onBack: () -> Unit,
+    onOpenTask: (Long) -> Unit,
+    onCreateTask: () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp)) {
         TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text("‹ Retour") }
-        Text("Mes tâches", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                "Mes tâches",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            // Second point d'entrée vers la création, là où on parcourt ses tâches.
+            TextButton(onClick = onCreateTask) { Text("+ Nouvelle tâche", color = Ink, fontWeight = FontWeight.Bold) }
+        }
         Spacer(Modifier.width(8.dp))
         OutlinedTextField(
             value = state.query,

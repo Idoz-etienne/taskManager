@@ -179,4 +179,22 @@ class Increment3ScenarioTest {
         waitForStickers("Arroser", "décalée", 2)
         waitForText("Rien de prévu aujourd'hui", substring = true)
     }
+
+    @Test
+    fun nouvelle_tache_depuis_mes_taches() {
+        launch()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Mes tâches").performClick()
+        waitForText("Aucune tâche pour l'instant.")
+
+        // Bouton « + Nouvelle tâche » en haut de « Mes tâches » : création, puis retour à la liste.
+        compose.onNodeWithText("+ Nouvelle tâche").performClick()
+        waitForText("Nouvelle tâche")
+        compose.onNode(hasSetTextAction()).performTextInput("Vitres")
+        click("Enregistrer")
+        waitForText("Rechercher")
+        waitForText("Vitres")
+        compose.onNodeWithText("‹ Retour").performClick()
+        waitForStickers("Vitres", "à faire", 1)
+    }
 }

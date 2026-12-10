@@ -100,7 +100,15 @@ class MainActivity : ComponentActivity() {
                             onBack = ::pop,
                             onSaved = ::pop,
                         )
-                        screen == Nav.TASKS -> TaskListScreen(tasks, onBack = ::pop, onOpenTask = ::openEdit)
+                        screen == Nav.TASKS -> TaskListScreen(
+                            tasks,
+                            onBack = ::pop,
+                            onOpenTask = ::openEdit,
+                            onCreateTask = {
+                                form.reset()
+                                push(Nav.CREATE) // après l'enregistrement, retour à « Mes tâches »
+                            },
+                        )
                         screen == Nav.BACKUP -> BackupScreen(backup, onBack = ::pop)
                     }
                 }
