@@ -245,7 +245,8 @@ class AbsenceRepositoryTest {
         repo.createTask("Balai", Schedule.Fixed(day(14), Recurrence.EveryWeeks(1)))
         // Le 1er janvier, l'horizon d'un an atteint fin décembre 2027.
         openOn(jan(1))
-        val inSummer = all().filter { it.taskName == "Balai" && it.date.year == 2027 && it.date.monthValue == 12 && it.date.dayOfMonth >= 20 }
+        val inSummer = repo.observeBetween(LocalDate.of(2027, 12, 20), LocalDate.of(2027, 12, 31)).first()
+            .filter { it.taskName == "Balai" }
         assertTrue(inSummer.isNotEmpty())
         assertTrue(inSummer.all { it.status == OccurrenceStatus.CANCELLED })
     }

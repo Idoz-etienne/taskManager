@@ -63,6 +63,8 @@ class AbsencesViewModelTest {
         assertEquals("Lyon", s.shown.single().absence.name)
         assertEquals(day(18), s.shown.single().absence.start)
         assertEquals(day(20), s.shown.single().absence.end)
+        // Formulaire remis à zéro une fois l'enregistrement terminé.
+        runBlocking { withTimeout(5_000) { vm.saving.first { !it } } }
         assertEquals("", vm.form.value.name)
         assertEquals(0, vm.conflictsCreated.value)
     }
@@ -99,6 +101,7 @@ class AbsencesViewModelTest {
         vm.onRangeChange(day(18), day(20))
         vm.save()
         val absence = vm.await { it.shown.isNotEmpty() }.shown.single().absence
+        runBlocking { withTimeout(5_000) { vm.saving.first { !it } } }
         vm.startEdit(absence)
         assertEquals(absence.id, vm.form.value.editingId)
         vm.onNameChange("Nantes")
