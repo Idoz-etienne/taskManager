@@ -1,0 +1,253 @@
+package com.idoz.taskmanager.ui.absences
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.core.Absence
+import com.idoz.taskmanager.core.AbsenceRules
+import com.idoz.taskmanager.ui.components.DateRangeDialog
+import com.idoz.taskmanager.ui.components.HatchSwatch
+import com.idoz.taskmanager.ui.components.rangeLabel
+import com.idoz.taskmanager.ui.shortLabel
+import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.Muted
+
+/** Libellé d'une absence : « lun. 21 déc. – dim. 27 déc. · 7 jours ». */
+fun Absence.periodLabel(): String {
+    val n = days
+    val range = if (start == end) start.shortLabel() else "${start.shortLabel()} – ${end.shortLabel()}"
+    return "$range · $n jour${if (n > 1) "s" else ""}"
+}
+
+/** Écran Absences (US-26, US-27) : liste, ajout, modification, suppression. */
+@Composable
+fun AbsencesScreen(
+    viewModel: AbsencesViewModel,
+    onBack: () -> Unit,
+    onOpenConflicts: () -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val form by viewModel.form.collectAsStateWithLifecycle()
+    val saving by viewModel.saving.collectAsStateWithLifecycle()
+    val conflictsCreated by viewModel.conflictsCreated.collectAsStateWithLifecycle()
+    var showLater by rememberSaveable { mutableStateOf(false) }
+    var datePicker by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    // Une absence qui crée des conflits ouvre directement « Conflits à arbitrer » (US-31).
+    var seenConflicts by rememberSaveable { mutableStateOf(conflictsCreated) }
+    LaunchedEffect(conflictsCreated) {
+        if (conflictsCreated > seenConflicts) {
+            seenConflicts = conflictsCreated
+            onOpenConflicts()
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        TextButton(onClick = onBack) { Text("‹ Retour") }
+        Text("Mes absences", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(
+            "Pendant une absence, seules les tâches « faisables hors domicile » restent prévues. " +
+                "Chaque absence a ses hachures dans le calendrier.",
+            color = Muted,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        Text("En cours et dans les 30 prochains jours", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (state.loaded && state.shown.isEmpty()) Text("Aucune absence prévue.", color = Muted)
+        state.shown.forEach { row ->
+            AbsenceCard(row, onEdit = { viewModel.startEdit(row.absence) }, onDelete = { confirmDelete = row.absence.id }, onOpenConflicts)
+        }
+        if (state.later.isNotEmpty()) {
+            OutlinedButton(onClick = { showLater = !showLater }, modifier = Modifier.fillMaxWidth()) {
+                val n = state.later.size
+                Text(
+                    if (showLater) "Masquer les absences plus lointaines" else "Plus tard : $n absence${if (n > 1) "s" else ""}",
+                )
+            }
+            if (showLater) {
+                state.later.forEach { row ->
+                    AbsenceCard(row, onEdit = { viewModel.startEdit(row.absence) }, onDelete = { confirmDelete = row.absence.id }, onOpenConflicts)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+        AbsenceFormCard(
+            form = form,
+            saving = saving,
+            onNameChange = viewModel::onNameChange,
+            onPickRange = { datePicker = "range" },
+            onSave = viewModel::save,
+            onCancel = viewModel::cancelEdit,
+        )
+    }
+
+    if (datePicker != null) {
+        DateRangeDialog(
+            title = "Dates de l'absence",
+            initialStart = form.start,
+            initialEnd = form.end,
+            minDate = state.today,
+            onDismiss = { datePicker = null },
+            onConfirm = { start, end ->
+                viewModel.onRangeChange(start, end)
+                datePicker = null
+            },
+        )
+    }
+
+    confirmDelete?.let { id ->
+        val absence = (state.shown + state.later).firstOrNull { it.absence.id == id }?.absence
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Supprimer « ${absence?.name ?: ""} » ?") },
+            text = { Text("Les tâches qu'elle avait mises en pause ou déplacées reviennent à leur date.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = null
+                    viewModel.delete(id)
+                }) { Text("Supprimer") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Annuler") } },
+        )
+    }
+}
+
+@Composable
+private fun AbsenceCard(row: AbsenceRow, onEdit: () -> Unit, onDelete: () -> Unit, onOpenConflicts: () -> Unit) {
+    val a = row.absence
+    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "Modifier l'absence", onClick = onEdit)
+                .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HatchSwatch(a.hatch)
+                Spacer(Modifier.width(8.dp))
+                Text(a.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text("hachures ${a.hatch.symbol}", color = Muted, fontSize = 12.sp)
+                TextButton(
+                    onClick = onDelete,
+                    modifier = Modifier.semantics { contentDescription = "Supprimer l'absence ${a.name}" },
+                ) { Text("✕", color = Muted) }
+            }
+            Text(a.periodLabel(), style = MaterialTheme.typography.bodyMedium)
+            if (row.conflicts > 0) {
+                TextButton(onClick = onOpenConflicts) {
+                    Text(
+                        if (row.conflicts == 1) "1 conflit à arbitrer" else "${row.conflicts} conflits à arbitrer",
+                        color = Color(0xFF8A3E1E),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AbsenceFormCard(
+    form: AbsenceForm,
+    saving: Boolean,
+    onNameChange: (String) -> Unit,
+    onPickRange: () -> Unit,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                if (form.editingId == null) "Nouvelle absence" else "Modifier l'absence",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+            )
+            OutlinedTextField(
+                value = form.name,
+                onValueChange = onNameChange,
+                label = { Text("Nom (facultatif)") },
+                placeholder = { Text("Ex. Déplacement Nantes") },
+                singleLine = true,
+                isError = form.error == AbsenceRules.Error.NAME_TOO_LONG,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Dates", style = MaterialTheme.typography.labelLarge, color = Muted)
+                OutlinedButton(onClick = onPickRange, modifier = Modifier.fillMaxWidth()) {
+                    Text(rangeLabel(form.start, form.end), maxLines = 1)
+                }
+            }
+            form.error?.let { error ->
+                Text(
+                    when (error) {
+                        AbsenceRules.Error.END_BEFORE_START -> "La fin doit être après le début."
+                        AbsenceRules.Error.IN_THE_PAST -> "Cette absence est déjà passée."
+                        AbsenceRules.Error.NAME_TOO_LONG -> "${AbsenceRules.MAX_NAME_LENGTH} caractères maximum."
+                    },
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Button(
+                onClick = onSave,
+                enabled = !saving,
+                colors = ButtonDefaults.buttonColors(containerColor = Ink),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) { Text(if (form.editingId == null) "Ajouter l'absence" else "Enregistrer l'absence") }
+            if (form.editingId != null) {
+                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Annuler la modification") }
+            }
+        }
+    }
+}

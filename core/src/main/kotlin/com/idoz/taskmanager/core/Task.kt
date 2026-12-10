@@ -60,6 +60,8 @@ data class Task(
      * Toujours faux pour un créneau.
      */
     val firm: Boolean = false,
+    /** Faisable hors domicile (US-06) : jamais touchée par les absences. */
+    val awayOk: Boolean = false,
 )
 
 /**
@@ -102,6 +104,10 @@ data class OccurrenceView(
     val shifts: Int = 0,
     /** Date ferme (US-05). */
     val isFirm: Boolean = false,
+    /** Faisable hors domicile (US-06). */
+    val awayOk: Boolean = false,
+    /** Conflit avec une absence en attente d'arbitrage (US-31). */
+    val pendingConflict: Boolean = false,
 ) {
     val originalDate: LocalDate get() = date.minusDays(shifts.toLong())
 

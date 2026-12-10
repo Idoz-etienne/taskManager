@@ -34,6 +34,8 @@ data class CreateTaskUiState(
     val weeks: Int = 2,
     /** Date ferme (US-05) ; faux = date flexible (défaut). Sans effet pour un créneau. */
     val firm: Boolean = false,
+    /** Faisable hors domicile (US-06) : « non » par défaut. */
+    val awayOk: Boolean = false,
     /** Tâche modifiée, ou null pour une création. */
     val editingId: Long? = null,
     /** Erreur affichée seulement après une tentative d'enregistrement ou une saisie. */
@@ -107,6 +109,7 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
             recurrence = choice,
             weeks = weeks,
             firm = task.firm,
+            awayOk = task.awayOk,
             editingId = task.id,
         )
     }
@@ -125,6 +128,9 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
 
     fun onEndDateChange(date: LocalDate) = _state.update { it.copy(endDate = date) }
 
+    /** Période du créneau choisie sur le calendrier : elle définit la 1ʳᵉ occurrence. */
+    fun onRangeChange(start: LocalDate, end: LocalDate) = _state.update { it.copy(date = start, endDate = end) }
+
     /** Passer en créneau propose par défaut la semaine (lundi → dimanche) de la date choisie. */
     fun onKindChange(kind: ScheduleKind) = _state.update {
         when {
@@ -138,6 +144,8 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
     }
 
     fun onFirmChange(firm: Boolean) = _state.update { it.copy(firm = firm) }
+
+    fun onAwayOkChange(awayOk: Boolean) = _state.update { it.copy(awayOk = awayOk) }
 
     fun onRecurrenceChange(choice: RecurrenceChoice) = _state.update { it.copy(recurrence = choice) }
 
@@ -156,10 +164,21 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
         viewModelScope.launch {
             val id = current.editingId
             if (id == null) {
-                val allocation = repository.createTask(current.name, current.schedule(), current.firm && current.kind == ScheduleKind.FIXED)
+                val allocation = repository.createTask(
+                    current.name,
+                    current.schedule(),
+                    current.firm && current.kind == ScheduleKind.FIXED,
+                    awayOk = current.awayOk,
+                )
                 _state.update { it.copy(saving = false, saved = allocation, finished = true) }
             } else {
-                repository.updateTask(id, current.name, current.schedule(), current.firm && current.kind == ScheduleKind.FIXED)
+                repository.updateTask(
+                    id,
+                    current.name,
+                    current.schedule(),
+                    current.firm && current.kind == ScheduleKind.FIXED,
+                    awayOk = current.awayOk,
+                )
                 _state.update { it.copy(saving = false, finished = true) }
             }
         }

@@ -12,13 +12,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * de schéma passe par une migration testée (schémas exportés dans app/schemas).
  */
 @Database(
-    entities = [TaskEntity::class, OccurrenceEntity::class],
-    version = 3,
+    entities = [TaskEntity::class, OccurrenceEntity::class, AbsenceEntity::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun occurrenceDao(): OccurrenceDao
+    abstract fun absenceDao(): AbsenceDao
 
     companion object {
         const val NAME = "taskmanager.db"
@@ -28,7 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .addMigrations(*MIGRATIONS)
                 .build()
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }
 
@@ -52,5 +53,26 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE task ADD COLUMN firm INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE occurrence ADD COLUMN shifts INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+/**
+ * v3 → v4 (incrément 5) : absences. Les tâches existantes deviennent « domicile uniquement »
+ * (valeur par défaut de US-06) ; aucune occurrence n'est adaptée tant qu'aucune absence n'existe.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE task ADD COLUMN away_ok INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN away_action TEXT")
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN conflict_since INTEGER")
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN origin_date INTEGER")
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN origin_end INTEGER")
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN origin_pinned INTEGER")
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN origin_shifts INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `absence` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `start_date` INTEGER NOT NULL, `end_date` INTEGER NOT NULL, " +
+                "`created_at` INTEGER NOT NULL)",
+        )
     }
 }

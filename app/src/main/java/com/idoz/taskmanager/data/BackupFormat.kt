@@ -9,8 +9,8 @@ import java.time.Instant
  * incrémente [FORMAT_VERSION] ; l'import (US-35) devra accepter les versions antérieures.
  *
  * Incrément 3 : clés `firm` (tâche) et `shifts` (occurrence) ajoutées, absentes = false / 0.
- * Absences et décisions de conflit n'existent pas encore (incrément 5) : elles s'ajouteront
- * dans de nouvelles clés, sans changer les clés actuelles.
+ * Incrément 5 : clés `absences` (racine), `awayOk` (tâche), `awayAction` et `origin`
+ * (occurrence : décision de conflit d'absence et état d'origine) ; absentes = aucune absence.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
@@ -21,6 +21,7 @@ object BackupFormat {
     fun export(
         tasks: List<TaskEntity>,
         occurrences: List<OccurrenceEntity>,
+        absences: List<AbsenceEntity> = emptyList(),
         exportedAt: Long,
         appVersion: String,
     ): String {
@@ -31,6 +32,7 @@ object BackupFormat {
         root.put("exportedAt", Instant.ofEpochMilli(exportedAt).toString())
         root.put("tasks", JSONArray(tasks.map { it.toJson() }))
         root.put("occurrences", JSONArray(occurrences.map { it.toJson() }))
+        root.put("absences", JSONArray(absences.map { it.toJson() }))
         return root.toString(2)
     }
 
@@ -46,7 +48,16 @@ object BackupFormat {
         put("recurrence", recurrence)
         put("intervalWeeks", intervalWeeks)
         put("firm", firm)
+        put("awayOk", awayOk)
         put("active", active)
+        put("createdAt", Instant.ofEpochMilli(createdAt).toString())
+    }
+
+    private fun AbsenceEntity.toJson() = JSONObject().apply {
+        put("id", id)
+        put("name", name)
+        put("start", date(startDate))
+        put("end", date(endDate))
         put("createdAt", Instant.ofEpochMilli(createdAt).toString())
     }
 
@@ -58,6 +69,19 @@ object BackupFormat {
         put("pinned", date(pinnedDate))
         put("status", status)
         put("shifts", shifts)
+        // Adaptation à une absence (incrément 5) : décision de conflit et état d'origine.
+        put("awayAction", awayAction ?: JSONObject.NULL)
+        if (awayAction != null) {
+            put(
+                "origin",
+                JSONObject().apply {
+                    put("start", date(originDate))
+                    put("end", date(originEnd ?: originDate))
+                    put("pinned", date(originPinned))
+                    put("shifts", originShifts ?: 0)
+                },
+            )
+        }
         put("doneAt", doneAt?.let { Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL)
     }
 }

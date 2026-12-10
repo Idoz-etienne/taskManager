@@ -1,5 +1,6 @@
 package com.idoz.taskmanager.data
 
+import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.Occurrence
 import com.idoz.taskmanager.core.OccurrenceStatus
@@ -14,6 +15,11 @@ import java.time.LocalDate
 
 internal const val TYPE_FIXED = "FIXED"
 internal const val TYPE_SLOT = "SLOT"
+
+/** Valeurs de `occurrence.away_action`. */
+internal const val AWAY_PENDING = "PENDING"
+internal const val AWAY_CANCELLED = "CANCELLED"
+internal const val AWAY_REDUCED = "REDUCED"
 
 internal fun Long.toDate(): LocalDate = LocalDate.ofEpochDay(this)
 
@@ -52,7 +58,8 @@ internal fun TaskEntity.withSchedule(schedule: Schedule): TaskEntity = copy(
 
 internal fun TaskEntity.sticker() = Sticker(StickerShape.valueOf(shape), StickerColor.valueOf(color))
 
-internal fun TaskEntity.toTask() = Task(id, name, sticker(), schedule(), firm = firm && scheduleType != TYPE_SLOT)
+internal fun TaskEntity.toTask() =
+    Task(id, name, sticker(), schedule(), firm = firm && scheduleType != TYPE_SLOT, awayOk = awayOk)
 
 internal fun StickerRow.toSticker() = Sticker(StickerShape.valueOf(shape), StickerColor.valueOf(color))
 
@@ -93,4 +100,67 @@ internal fun OccurrenceRow.toView() = OccurrenceView(
     isSlot = scheduleType == TYPE_SLOT,
     shifts = shifts,
     isFirm = firm && scheduleType != TYPE_SLOT,
+    awayOk = awayOk,
+    pendingConflict = awayAction == AWAY_PENDING,
+)
+
+internal fun AbsenceEntity.toAbsence() = Absence(id, name, startDate.toDate(), endDate.toDate())
+
+internal fun DateSpan.overlaps(other: DateSpan) = !end.isBefore(other.start) && !start.isAfter(other.end)
+
+/**
+ * Occurrence encore adaptable aux absences au jour [today] : à faire (ou en attente d'arbitrage)
+ * non terminée, ou déplacée / réduite et encore à venir, ou annulée / manquée à cause d'une
+ * absence dont la date d'origine est à venir. Une occurrence déplacée puis manquée (retard)
+ * appartient au passé : on n'y touche plus.
+ */
+internal fun isAdjustable(e: OccurrenceEntity, today: Long): Boolean {
+    if (e.status == OccurrenceStatus.DONE.name) return false
+    val currentEnd = e.endDate ?: e.date
+    return when (e.awayAction) {
+        null, AWAY_PENDING -> e.status == OccurrenceStatus.TODO.name && currentEnd >= today
+        AWAY_REDUCED, ConflictOptionNames.BEFORE, ConflictOptionNames.AFTER ->
+            e.status == OccurrenceStatus.TODO.name && currentEnd >= today
+        else -> (e.originEnd ?: e.originDate ?: currentEnd) >= today
+    }
+}
+
+private object ConflictOptionNames {
+    const val BEFORE = "BEFORE"
+    const val AFTER = "AFTER"
+}
+
+/** État d'origine (avant toute adaptation à une absence). */
+internal fun OccurrenceEntity.reverted(): OccurrenceEntity {
+    if (awayAction == null) return this
+    if (originDate == null) return copy(awayAction = null, conflictSince = null)
+    return copy(
+        date = originDate,
+        endDate = if (endDate == null) null else (originEnd ?: originDate),
+        pinnedDate = originPinned,
+        shifts = originShifts ?: 0,
+        status = OccurrenceStatus.TODO.name,
+        doneAt = null,
+        awayAction = null,
+        conflictSince = null,
+        originDate = null,
+        originEnd = null,
+        originPinned = null,
+        originShifts = null,
+    )
+}
+
+/** [o] appliqué à l'entité d'origine [this], avec mémoire de l'état d'origine pour pouvoir le défaire. */
+internal fun OccurrenceEntity.adapted(o: Occurrence, action: String) = copy(
+    status = o.status.name,
+    date = o.date.toEpochDay(),
+    endDate = if (endDate == null) null else o.endDate.toEpochDay(),
+    pinnedDate = o.pinnedDate?.toEpochDay(),
+    shifts = o.shifts,
+    awayAction = action,
+    conflictSince = null,
+    originDate = date,
+    originEnd = endDate,
+    originPinned = pinnedDate,
+    originShifts = shifts,
 )

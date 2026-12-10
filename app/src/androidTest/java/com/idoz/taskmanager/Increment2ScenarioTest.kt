@@ -113,7 +113,7 @@ class Increment2ScenarioTest {
         waitForText("Nouvelle tâche")
         compose.onNode(hasSetTextAction()).performTextInput("Balai")
         click("Créneau (période libre)")
-        waitForText("Début")
+        waitForText("Période")
         click("Chaque semaine")
         click("Enregistrer")
 
