@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : incrément 3 (version 0.3.0).
+Mise à jour : incrément 4 (version 0.4.0).
 
 ## 1. Partie automatique
 
@@ -8,9 +8,9 @@ Workflow GitHub **Régression** (Actions › Régression › Run workflow ; auto
 
 | Lot | Contenu | Où |
 |---|---|---|
-| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages | `core/src/test` |
-| Tests unitaires app | Dépôt Room, ViewModels, export JSON (Robolectric) | `app/src/test` |
-| Tests système | Scénarios bout en bout sur émulateur API 26, 30 et 34 | `app/src/androidTest` |
+| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite » | `core/src/test` |
+| Tests unitaires app | Dépôt Room, ViewModels, export JSON, notifications et alarmes (Robolectric) | `app/src/test` |
+| Tests système | Scénarios bout en bout sur émulateur API 26, 30 et 34, dont notifications réelles et une vraie alarme Android | `app/src/androidTest` |
 | Migration de base | Base v1 avec données → v2, v2 → v3, puis utilisation normale | `DatabaseSchemaTest` |
 
 Critère de sortie : 0 échec sur les trois versions d'Android. La correspondance test ↔ user story est dans le README.
@@ -34,6 +34,13 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M11 | Laisser l'app **ouverte** au passage de minuit (écran allumé) : la liste du jour change d'elle-même dans la minute | US-19 | Horloge réelle |
 | M12 | Créneau lun.–mer. non fait : le jeudi, gommette pleine **contour pointillé** sur jeudi seulement, en tête de liste ; un swipe la rend verte sur lun.–mer. | US-22 | Rendu visuel |
 | M13 | Installer 0.3.0 par-dessus 0.2.0 avec des tâches : elles sont toutes en date flexible, rien n'a bougé | T-01, US-05 | Vraie mise à jour d'APK |
+| M14 | Installer 0.4.0 : bandeau « Notifications coupées » (Android 13+) › Activer › Autoriser : le bandeau disparaît | US-23 | Boîte de dialogue système |
+| M15 | Sans alarme de réveil, une tâche prévue demain : notification à **9 h 30**, téléphone verrouillé depuis la veille | US-23 | Vraie veille (Doze), vraie heure |
+| M16 | Réveil réglé demain 7 h 10 dans l'appli Horloge : la notification arrive à **7 h 10** (avec la sonnerie) | US-24 | Appli réveil réelle (certaines ne déclarent pas leurs alarmes) |
+| M17 | Jour sans tâche : **aucune** notification | US-23 | Vraie journée |
+| M18 | Redémarrer le téléphone la veille : le rappel arrive quand même le lendemain | US-23 | Vrai redémarrage |
+| M19 | Tâche flexible non faite : le lendemain, notification « décalée » ; **Déjà faite** depuis le volet : gommette verte sur la veille, plus de fantôme | US-25 | Volet de notifications réel |
+| M20 | Toucher le rappel alors que l'app est sur « Mes tâches » : ouverture sur l'accueil, liste du jour | US-23 | Volet de notifications réel |
 
 ## 3. Historique
 
@@ -42,3 +49,4 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.1.0 | 1 | Création, semaine, swipe, identité Hokori |
 | 0.2.0 | 2 | Récurrence, créneaux, jour fixé, Mes tâches, modification, suppression, export ; migration v1 → v2 |
 | 0.3.0 | 3 | Date ferme / flexible, décalage et fantômes, manquées, créneau en retard, rattrapage ; migration v2 → v3 ; M9–M13 |
+| 0.4.0 | 4 | Rappel quotidien (9 h 30 ou alarme du réveil), reprogrammation (redémarrage, changement d'alarme), notification de décalage et « Déjà faite », bandeau notifications coupées ; M14–M20 |
