@@ -1,6 +1,8 @@
-# Mes tâches
+# Hokori
 
 Application Android hors ligne pour suivre des tâches récurrentes (ménage, administratif…).
+
+*Hokori* (誇り / 埃) veut dire à la fois « fierté » et « poussière » en japonais : la poussière, c'est la tâche ; la fierté, c'est de l'avoir faite.
 
 ## État : incrément 1 (squelette)
 
@@ -50,3 +52,4 @@ En CI :
 | `retour_sans_enregistrer_ne_cree_rien` | US-01 |
 | `tache_d_un_autre_jour_visible_dans_sa_semaine_seulement` | US-11, US-13 |
 | `DatabaseSchemaTest` | T-01 |
+| `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
