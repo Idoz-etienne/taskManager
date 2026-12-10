@@ -7,6 +7,7 @@ on:
 
 jobs:
   build:
+    name: Build et tests unitaires
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -15,8 +16,17 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
-      - name: Tests du moteur et build de l'APK
+      - name: Tests unitaires (moteur + app Robolectric) et build de l'APK
         run: ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug --stacktrace
+      - name: Rapports des tests unitaires
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: rapports-tests-unitaires
+          path: |
+            core/build/reports/tests/
+            app/build/reports/tests/
+          if-no-files-found: ignore
       - name: APK de debug
         uses: actions/upload-artifact@v5
         with:
@@ -29,10 +39,37 @@ jobs:
             find app/schemas -name '*.json' -print -exec cat {} \;
             exit 1
           fi
-      - name: Schéma Room exporté
+
+  system-tests:
+    name: Tests système (émulateur)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Activer KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Tests instrumentés sur émulateur API 34
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          disable-animations: true
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+      - name: Détail des échecs
+        if: failure()
+        run: find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; || true
+      - name: Rapports des tests système
+        if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: room-schemas
-          path: app/schemas/
-          if-no-files-found: error
-        if: always()
+          name: rapports-tests-systeme
+          path: app/build/reports/androidTests/
+          if-no-files-found: ignore
