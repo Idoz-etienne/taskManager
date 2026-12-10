@@ -39,25 +39,39 @@ object DelayEngine {
     /**
      * Statut de [occurrence] au jour [today].
      * @param nextStart début (d'origine) de l'occurrence suivante de la même tâche, ou null s'il n'y en a pas.
+     * @param blocked jours où la tâche ne peut pas être faite (absence, tâche « domicile uniquement ») :
+     *   une date flexible n'y est jamais décalée, elle est manquée (comme à la borne de l'occurrence suivante).
      */
-    fun update(occurrence: Occurrence, policy: DelayPolicy, nextStart: LocalDate?, today: LocalDate): Occurrence {
+    fun update(
+        occurrence: Occurrence,
+        policy: DelayPolicy,
+        nextStart: LocalDate?,
+        today: LocalDate,
+        blocked: (LocalDate) -> Boolean = { false },
+    ): Occurrence {
         var current = occurrence
         while (true) {
-            val next = step(current, policy, nextStart, today)
+            val next = step(current, policy, nextStart, today, blocked)
             if (next == current) return current
             current = next
         }
     }
 
     /** Un changement élémentaire (un décalage d'un jour ou le passage en manquée), ou rien. */
-    private fun step(o: Occurrence, policy: DelayPolicy, nextStart: LocalDate?, today: LocalDate): Occurrence {
+    private fun step(
+        o: Occurrence,
+        policy: DelayPolicy,
+        nextStart: LocalDate?,
+        today: LocalDate,
+        blocked: (LocalDate) -> Boolean,
+    ): Occurrence {
         if (o.status != OccurrenceStatus.TODO) return o
         return when (policy) {
             DelayPolicy.FIRM -> if (o.date.isBefore(today)) o.missed() else o
             DelayPolicy.FLEXIBLE -> {
                 if (!o.date.isBefore(today)) return o
                 val shifted = o.date.plusDays(1)
-                val allowed = o.shifts < MAX_SHIFTS && (nextStart == null || shifted.isBefore(nextStart))
+                val allowed = o.shifts < MAX_SHIFTS && (nextStart == null || shifted.isBefore(nextStart)) && !blocked(shifted)
                 if (allowed) o.copy(date = shifted, endDate = shifted, shifts = o.shifts + 1) else o.missed()
             }
             DelayPolicy.SLOT -> if (!today.isBefore(missedFrom(o, nextStart))) o.missed() else o

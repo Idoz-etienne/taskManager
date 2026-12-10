@@ -6,7 +6,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 
 ## Fonctionnalités livrées
 
-Version actuelle : **0.4.0** (incrément 4 sur 6 du MVP, découpage en user stories US-xx).
+Version actuelle : **0.5.0** (incrément 5 sur 6 du MVP, découpage en user stories US-xx).
 
 ### Incrément 1 : squelette (0.1.0)
 
@@ -47,6 +47,23 @@ Version actuelle : **0.4.0** (incrément 4 sur 6 du MVP, découpage en user stor
 - **Notifications coupées** : bandeau « Notifications coupées : pas de rappel du jour » sur l'accueil, bouton « Activer » (demande Android 13+, sinon réglages de l'app). Aucune demande n'est faite au démarrage.
 - Permissions ajoutées : notifications, démarrage du téléphone, alarmes exactes (`USE_EXACT_ALARM`, accordée d'office ; réservée par Google Play aux applis réveil/agenda, sans objet pour une app installée hors Play Store).
 
+### Incrément 5 : absences (0.5.0)
+
+- **Faisable hors domicile** (US-06) : interrupteur dans le formulaire de tâche, « non » par défaut (les tâches existantes le restent à la mise à jour). Une tâche faisable hors domicile n'est jamais touchée par une absence.
+- **Absences** (US-26) : menu ☰ › Absences. Nom (facultatif, « Absence » par défaut) et dates choisies sur le calendrier. Liste des absences en cours et des 30 prochains jours, « Plus tard : N absences » pour les suivantes, jamais les absences passées. Toucher une absence pour la modifier, ✕ pour la supprimer.
+- **Hachures** (US-27) : les jours d'absence sont hachurés dans la semaine ; directions en rotation dans l'ordre de création (/ puis \ puis _ puis |), rappelées dans la liste des absences et dans le détail du jour.
+- **Créneau en partie couvert** (US-28) : réduit aux jours libres (ex. lun.–mer., absent lun. et mar. → mercredi) ; ses gommettes disparaissent des jours d'absence. Si son jour fixé tombe dans l'absence : conflit « jour libre avant / après ».
+- **Règle générale** (US-29), tâches « domicile uniquement » : si l'occurrence suivante commence au plus 7 jours après la fin de l'absence, l'occurrence est **annulée** (gommette grise ; un créneau annulé n'a qu'une gommette, sur son premier jour). Sinon : conflit « avant / après l'absence », sans suppression. Ex. : balai hebdomadaire annulé, tâche mensuelle à arbitrer.
+- **Dates précises** (US-30) : date flexible ponctuelle → avant / après ; date ferme (récurrente ou non) → avant / après / annulée / manquée.
+- **Conflits à arbitrer** (US-31) : écran ouvert automatiquement quand une nouvelle absence en crée ; sinon bandeau « N conflits à arbitrer » sur l'accueil, badge sur ☰, entrée de menu et lien sur l'absence. Un choix pré-coché par conflit, « Valider tous les choix » applique tout. Une option impossible est grisée ; la toucher explique pourquoi (ex. « Après » qui atteindrait l'occurrence suivante). Les conflits sont aussi détectés à la création ou à la modification d'une tâche.
+- **Choix par défaut automatique** (US-32) : un conflit non tranché reçoit son choix pré-coché à la date de l'occurrence (ou à la date « avant », si c'est elle le choix par défaut), avec rattrapage si l'app n'a pas été ouverte.
+- **Modifier ou supprimer une absence** : les occurrences qu'elle touchait reviennent à leur état d'origine, puis les absences restantes leur sont réappliquées ; les conflits encore pertinents sont reproposés. Les décisions liées aux autres absences ne bougent pas.
+- **Notifications** (US-33) : pendant une absence, le rappel du jour ne parle que des tâches faisables hors domicile (aucun rappel s'il n'y en a pas). Le **premier jour** de l'absence, le rappel est remplacé par « Bonne absence ! « Vacances » jusqu'au … : les tâches de la maison sont en pause. » (envoyé même sans tâche). Notification « N conflits à arbitrer » dès qu'une absence ou une tâche en crée (canal « Absences ») ; un appui ouvre l'écran des conflits ; elle disparaît quand tout est arbitré.
+- **Décalage et absence** : une date flexible « domicile uniquement » n'est jamais décalée dans une absence ; elle est manquée.
+- **Sélecteur de plage** (demande du 10 déc.) : pour un créneau comme pour une absence, calendrier mensuel où l'on touche le premier jour puis le dernier ; la plage est surlignée. Pour un créneau, la plage définit la 1ʳᵉ occurrence, la récurrence la répète.
+- Pendant une absence, la liste du jour ne garde que les tâches faisables hors domicile ; on ne peut pas fixer un jour d'absence dans un créneau « domicile uniquement ».
+- Base v4 (migration v3 → v4 : table `absence`, colonnes `away_ok`, `away_action`, état d'origine des occurrences adaptées). L'export JSON gagne `absences`, `awayOk`, `awayAction` et `origin` (`formatVersion` inchangé : 1).
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -56,10 +73,11 @@ Version actuelle : **0.4.0** (incrément 4 sur 6 du MVP, découpage en user stor
 | Contour noir plein | Jour fixé dans un créneau |
 | Pleine + contour pointillé (sur aujourd'hui) | Créneau en retard |
 | Contour pointillé, sans remplissage | Fantôme : jour quitté par une date flexible décalée |
+| Jour hachuré | Absence (direction des hachures propre à chaque absence) |
 
 ### Prochains incréments
 
-5 absences (dont : pas de rappel pendant une absence) · 6 confort (vue mois, message d'accueil, choix de gommette, bouton + pré-rempli, import).
+6 confort : vue mois, message d'accueil, choix de gommette, bouton + pré-rempli (tâche ou absence), import.
 
 
 
@@ -84,10 +102,12 @@ Version actuelle : **0.4.0** (incrément 4 sur 6 du MVP, découpage en user stor
 
 | Module | Rôle |
 |---|---|
-| `core` | Moteur de règles en Kotlin pur : gommettes, occurrences, récurrences, semaine, retards et décalages (`DelayEngine`), heure du rappel (`ReminderPolicy`). Horloge injectable (`FixedClock` dans les tests). Aucune dépendance Android. |
-| `app` | Interface Jetpack Compose (Material 3), ViewModels, base Room versionnée (v3 ; schémas exportés dans `app/schemas`, une migration testée par version). Notifications et alarmes dans `notify` (`DailyReminder`, `Notifier`, récepteurs). Injection manuelle. |
+| `core` | Moteur de règles en Kotlin pur : gommettes, occurrences, récurrences, semaine, retards et décalages (`DelayEngine`), heure du rappel (`ReminderPolicy`), absences et conflits (`AbsenceEngine`, `AbsenceCalendar`), sélection de plage (`RangeSelection`). Horloge injectable (`FixedClock` dans les tests). Aucune dépendance Android. |
+| `app` | Interface Jetpack Compose (Material 3), ViewModels, base Room versionnée (v4 ; schémas exportés dans `app/schemas`, une migration testée par version). Notifications et alarmes dans `notify` (`DailyReminder`, `Notifier`, récepteurs). Injection manuelle. |
 
 Les occurrences sont matérialisées en base sur un an glissant, prolongé à chaque ouverture de l'app : statuts, jours fixés et décalages sont stockés par occurrence. La mise à jour des statuts (`TaskRepository.refreshDay`) tourne à chaque ouverture, au passage de minuit (app ouverte) et à chaque passage du rappel quotidien (app fermée), qui décale donc aussi les dates flexibles en arrière-plan. Pas de changement de schéma de base dans l'incrément 4 (reste v3) ; l'état du rappel est dans les préférences de l'app.
+
+Absences (incrément 5) : une occurrence adaptée à une absence (annulée, réduite, déplacée, manquée par choix) garde son état d'origine (`origin_*`) et l'action appliquée (`away_action`) ; un conflit en attente est marqué `PENDING`. Ajouter, modifier ou supprimer une absence défait puis recalcule seulement les occurrences futures non faites qu'elle touche (`TaskRepository.reconcile`). Les règles elles-mêmes sont pures (`AbsenceEngine.evaluate`) ; les options et le choix par défaut d'un conflit sont recalculés à l'affichage.
 
 ## Tests et régression
 
@@ -156,7 +176,12 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment4ScenarioTest.demo_decalage_notifie_puis_deja_faite` | US-20, US-25 |
 | `Increment4ScenarioTest.cocher_dans_l_app_retire_la_notification_de_decalage` | US-12, US-25 |
 | `Increment4ScenarioTest.appui_sur_le_rappel_ouvre_la_liste_du_jour` | US-11, US-23 |
-| `DatabaseSchemaTest` (migrations v1 → v2 et v2 → v3 avec données) | T-01 |
+| `Increment5ScenarioTest.demo_absence_de_10_jours_balai_gris_mensuelle_a_arbitrer` | US-26, US-27, US-29, US-31, US-33 (liste du jour), sélecteur de plage |
+| `Increment5ScenarioTest.creneau_choisi_sur_le_calendrier_et_faisable_hors_domicile` | US-04, US-06, sélecteur de plage |
+| `Increment5ScenarioTest.conflit_date_ferme_option_grisee_expliquee_puis_manquee` | US-30, US-31 |
+| `Increment5ScenarioTest.supprimer_l_absence_remet_les_taches` | US-26, US-29 |
+| `Increment5ScenarioTest.la_notification_de_conflits_ouvre_l_ecran_des_conflits` | US-31, US-33 |
+| `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3 et v3 → v4 avec données) | T-01, US-06 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
 
 ### Tests unitaires (incrément 1)
@@ -203,3 +228,15 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `app` `NotificationRepositoryTest` | US-23 (liste du rappel), US-25 (avis de décalage, « Déjà faite », avis retiré en cochant) |
 | `app` `DailyReminderTest` | US-23, US-24, US-25 (vrais gestionnaires de notifications et d'alarmes simulés par Robolectric) |
 | `app` `NotificationTextsTest` | US-23, US-25 (textes) |
+
+### Tests unitaires (incrément 5)
+
+| Classe | User stories |
+|---|---|
+| `core` `AbsenceEngineTest` | US-06, US-28, US-29, US-30, US-31 (options grisées, choix par défaut), US-32 (échéance) |
+| `core` `AbsenceCalendarTest` | US-26 (validation, liste 30 jours / plus tard), US-27 (rotation des hachures), US-33 (premier jour) |
+| `core` `AbsencePlannerTest` | US-28 (gommettes masquées les jours d'absence), US-29 (créneau annulé), US-33 (liste du jour), US-20 (pas de décalage dans une absence) |
+| `core` `RangeSelectionTest` | US-04, US-26 (sélecteur de plage) |
+| `app` `AbsenceRepositoryTest` | US-06, US-10, US-20, US-26, US-28 à US-33, US-34 (clés d'export) |
+| `app` `AbsencesViewModelTest` | US-06, US-26, US-31, sélecteur de plage |
+| `app` `AbsenceNotificationTest` | US-33 (premier jour, silence pendant l'absence, notification de conflits) |

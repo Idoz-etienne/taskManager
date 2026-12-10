@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.idoz.taskmanager.MainActivity
 import com.idoz.taskmanager.R
+import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.ShiftNotice
 import com.idoz.taskmanager.data.OccurrenceEvents
@@ -43,6 +44,11 @@ class Notifier(private val context: Context, private val today: () -> LocalDate)
             },
         )
         system.createNotificationChannel(
+            NotificationChannel(CHANNEL_ABSENCE, "Absences", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Conflits entre une absence et des tâches, à arbitrer."
+            },
+        )
+        system.createNotificationChannel(
             NotificationChannel(CHANNEL_SHIFT, "Décalages", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "Une date flexible non faite a glissé au lendemain."
             },
@@ -64,6 +70,49 @@ class Notifier(private val context: Context, private val today: () -> LocalDate)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .build()
         post(REMINDER_ID, notification)
+    }
+
+    /** Premier jour d'une absence (US-33) : remplace le rappel du jour, envoyée même sans tâche. */
+    fun showAbsenceStart(absence: Absence, until: LocalDate, awayItems: List<OccurrenceView>) {
+        manager.cancel(REMINDER_ID)
+        if (!enabled()) return
+        val text = NotificationTexts.absenceStart(absence, until, awayItems)
+        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDER)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(text.title)
+            .setContentText(text.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text.body))
+            .setContentIntent(openToday(REMINDER_ID))
+            .setAutoCancel(true)
+            .build()
+        post(REMINDER_ID, notification)
+    }
+
+    /** Conflits d'absence (US-33) : une notification tant qu'il en reste, retirée quand tout est arbitré. */
+    override fun onConflicts(created: Int, pending: Int) {
+        if (pending == 0) {
+            manager.cancel(CONFLICTS_ID)
+            return
+        }
+        if (created == 0 || !enabled()) return
+        val text = NotificationTexts.conflicts(pending)
+        val intent = PendingIntent.getActivity(
+            context,
+            CONFLICTS_ID,
+            Intent(context, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_OPEN_CONFLICTS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ABSENCE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(text.title)
+            .setContentText(text.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text.body))
+            .setContentIntent(intent)
+            .setAutoCancel(true)
+            .build()
+        post(CONFLICTS_ID, notification)
     }
 
     override fun onShifted(notices: List<ShiftNotice>) {
@@ -116,7 +165,9 @@ class Notifier(private val context: Context, private val today: () -> LocalDate)
     companion object {
         const val CHANNEL_REMINDER = "rappel_du_jour"
         const val CHANNEL_SHIFT = "decalages"
+        const val CHANNEL_ABSENCE = "absences"
         const val REMINDER_ID = 1
+        const val CONFLICTS_ID = 2
         const val ALREADY_DONE_LABEL = "Déjà faite"
 
         /** Identifiant de la notification de décalage d'une occurrence (une par occurrence). */

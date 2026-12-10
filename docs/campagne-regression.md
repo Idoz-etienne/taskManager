@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : incrément 4 (version 0.4.0).
+Mise à jour : incrément 5 (version 0.5.0).
 
 ## 1. Partie automatique
 
@@ -8,10 +8,10 @@ Workflow GitHub **Régression** (Actions › Régression › Run workflow ; auto
 
 | Lot | Contenu | Où |
 |---|---|---|
-| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite » | `core/src/test` |
+| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage | `core/src/test` |
 | Tests unitaires app | Dépôt Room, ViewModels, export JSON, notifications et alarmes (Robolectric) | `app/src/test` |
 | Tests système | Scénarios bout en bout sur émulateur API 26, 30 et 34, dont notifications réelles et une vraie alarme Android | `app/src/androidTest` |
-| Migration de base | Base v1 avec données → v2, v2 → v3, puis utilisation normale | `DatabaseSchemaTest` |
+| Migration de base | Base v1 avec données → v2, v2 → v3, v3 → v4, puis utilisation normale | `DatabaseSchemaTest` |
 
 Critère de sortie : 0 échec sur les trois versions d'Android. La correspondance test ↔ user story est dans le README.
 
@@ -41,6 +41,13 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M18 | Redémarrer le téléphone la veille : le rappel arrive quand même le lendemain | US-23 | Vrai redémarrage |
 | M19 | Tâche flexible non faite : le lendemain, notification « décalée » ; **Déjà faite** depuis le volet : gommette verte sur la veille, plus de fantôme | US-25 | Volet de notifications réel |
 | M20 | Toucher le rappel alors que l'app est sur « Mes tâches » : ouverture sur l'accueil, liste du jour | US-23 | Volet de notifications réel |
+| M21 | Installer 0.5.0 par-dessus 0.4.0 avec des tâches : toutes « domicile uniquement », rien n'a bougé | T-01, US-06 | Vraie mise à jour d'APK |
+| M22 | Déclarer deux absences : hachures lisibles et de directions différentes dans la semaine, rappelées dans la liste | US-27 | Rendu visuel |
+| M23 | Sélecteur de plage (créneau puis absence) : 1er jour puis dernier jour, plage surlignée ; changer de mois | US-04, US-26 | Ergonomie tactile |
+| M24 | Absence sur un créneau hebdomadaire et une tâche mensuelle : gommette grise ; écran des conflits ouvert, « Après » pré-coché ; toucher une option grisée explique pourquoi | US-29, US-31 | Lecture humaine |
+| M25 | Laisser un conflit sans réponse jusqu'à la date de l'occurrence : le choix pré-coché est appliqué, le bandeau disparaît | US-32 | Vrai passage des jours |
+| M26 | Premier jour d'une absence : notification « Bonne absence ! » à l'heure du rappel ; les jours suivants, aucune notification (sauf tâche faisable hors domicile) | US-33 | Vraie journée, volet réel |
+| M27 | Notification « N conflits à arbitrer » : un appui ouvre l'écran des conflits | US-33 | Volet de notifications réel |
 
 ## 3. Historique
 
@@ -50,6 +57,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.2.0 | 2 | Récurrence, créneaux, jour fixé, Mes tâches, modification, suppression, export ; migration v1 → v2 |
 | 0.3.0 | 3 | Date ferme / flexible, décalage et fantômes, manquées, créneau en retard, rattrapage ; migration v2 → v3 ; M9–M13 |
 | 0.4.0 | 4 | Rappel quotidien (9 h 30 ou alarme du réveil), reprogrammation (redémarrage, changement d'alarme), notification de décalage et « Déjà faite », bandeau notifications coupées ; M14–M20 |
+| 0.5.0 | 5 | Absences (hachures, liste, modification, suppression), faisable hors domicile, règles d'absence et conflits à arbitrer, choix par défaut à l'échéance, notifications d'absence, sélecteur de plage sur calendrier ; migration v3 → v4 ; M21–M27 |
 
 ## 4. Outils de test (APK debug)
 

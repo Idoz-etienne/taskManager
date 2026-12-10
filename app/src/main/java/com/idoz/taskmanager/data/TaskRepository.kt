@@ -14,7 +14,18 @@ import com.idoz.taskmanager.core.StickerAllocation
 import com.idoz.taskmanager.core.StickerAllocator
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.core.TaskRules
+import com.idoz.taskmanager.core.Absence
+import com.idoz.taskmanager.core.AbsenceCalendar
+import com.idoz.taskmanager.core.AbsenceEngine
+import com.idoz.taskmanager.core.AbsenceInput
+import com.idoz.taskmanager.core.AbsenceOutcome
+import com.idoz.taskmanager.core.AbsenceRules
+import com.idoz.taskmanager.core.ConflictOption
+import com.idoz.taskmanager.core.DateSpan
+import com.idoz.taskmanager.core.Occurrence
+import com.idoz.taskmanager.core.isRecurring
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -30,6 +41,12 @@ interface OccurrenceEvents {
     /** Une occurrence est réglée (faite) : son éventuelle notification de décalage n'a plus lieu d'être. */
     fun onSettled(occurrenceId: Long) {}
 
+    /**
+     * Le nombre de conflits d'absence à arbitrer a changé (US-33) : [created] nouveaux conflits,
+     * [pending] en attente au total (0 : plus rien à arbitrer).
+     */
+    fun onConflicts(created: Int, pending: Int) {}
+
     companion object {
         val NONE = object : OccurrenceEvents {}
     }
@@ -43,6 +60,7 @@ class TaskRepository(
 ) {
     private val taskDao = db.taskDao()
     private val occurrenceDao = db.occurrenceDao()
+    private val absenceDao = db.absenceDao()
 
     fun today(): LocalDate = clock.today()
 
@@ -59,9 +77,16 @@ class TaskRepository(
      * Crée une tâche et matérialise ses occurrences (US-01, US-03, US-04). [firm] : date ferme
      * (US-05), ignoré pour un créneau. Renvoie la gommette attribuée.
      */
-    suspend fun createTask(rawName: String, schedule: Schedule, firm: Boolean = false): StickerAllocation {
+    suspend fun createTask(
+        rawName: String,
+        schedule: Schedule,
+        firm: Boolean = false,
+        awayOk: Boolean = false,
+    ): StickerAllocation {
         validate(rawName, schedule)
-        return db.withTransaction {
+        val changes = ConflictChanges()
+        val result = db.withTransaction {
+            changes.reset()
             val allocation = StickerAllocator.allocate(taskDao.activeStickers().map { it.toSticker() })
             val taskId = taskDao.insert(
                 TaskEntity(
@@ -71,14 +96,18 @@ class TaskRepository(
                     scheduleType = TYPE_FIXED,
                     startDate = null,
                     firm = firm && schedule is Schedule.Fixed,
+                    awayOk = awayOk,
                     createdAt = now(),
                 ).withSchedule(schedule),
             )
             occurrenceDao.insertAll(
                 OccurrenceEngine.initialSpans(schedule, today()).map { it.toEntity(taskId, schedule) },
             )
+            reconcile(changes) { it.taskId == taskId } // conflits détectés à la création (US-31)
             allocation
         }
+        changes.notify()
+        return result
     }
 
     /** Raccourci de l'incrément 1. */
@@ -94,21 +123,38 @@ class TaskRepository(
      * Modifie une tâche (US-09) : le nom change partout, la planification seulement pour
      * les occurrences à venir ; l'historique (faites, manquées) est conservé.
      */
-    suspend fun updateTask(id: Long, rawName: String, schedule: Schedule, firm: Boolean = false) {
+    suspend fun updateTask(
+        id: Long,
+        rawName: String,
+        schedule: Schedule,
+        firm: Boolean = false,
+        awayOk: Boolean? = null,
+    ) {
         validate(rawName, schedule)
+        val changes = ConflictChanges()
         db.withTransaction {
+            changes.reset()
             val entity = taskDao.byId(id)?.takeIf { it.active } ?: return@withTransaction
             val oldSchedule = entity.schedule()
+            val newFirm = firm && schedule is Schedule.Fixed
+            val newAwayOk = awayOk ?: entity.awayOk
             taskDao.update(
-                entity.copy(name = TaskRules.normalizeName(rawName), firm = firm && schedule is Schedule.Fixed)
+                entity.copy(name = TaskRules.normalizeName(rawName), firm = newFirm, awayOk = newAwayOk)
                     .withSchedule(schedule),
             )
-            if (oldSchedule == schedule) return@withTransaction
-            val existing = occurrenceDao.forTask(id).map { it.toOccurrence() }
-            val plan = OccurrenceEngine.reschedule(existing, oldSchedule, schedule, today())
-            if (plan.deleteIds.isNotEmpty()) occurrenceDao.deleteAll(plan.deleteIds)
-            occurrenceDao.insertAll(plan.create.map { it.toEntity(id, schedule) })
+            val rulesChanged = newFirm != entity.firm || newAwayOk != entity.awayOk
+            if (oldSchedule == schedule && !rulesChanged) return@withTransaction
+            // Les adaptations aux absences sont défaites puis recalculées avec la nouvelle tâche.
+            revertTask(id)
+            if (oldSchedule != schedule) {
+                val existing = occurrenceDao.forTask(id).map { it.toOccurrence() }
+                val plan = OccurrenceEngine.reschedule(existing, oldSchedule, schedule, today())
+                if (plan.deleteIds.isNotEmpty()) occurrenceDao.deleteAll(plan.deleteIds)
+                occurrenceDao.insertAll(plan.create.map { it.toEntity(id, schedule) })
+            }
+            reconcile(changes) { it.taskId == id }
         }
+        changes.notify()
     }
 
     /**
@@ -118,23 +164,38 @@ class TaskRepository(
     suspend fun deleteTask(id: Long) {
         db.withTransaction {
             val entity = taskDao.byId(id)?.takeIf { it.active } ?: return@withTransaction
-            val pending = occurrenceDao.forTask(id).filter { it.status == OccurrenceStatus.TODO.name }
+            val today = today().toEpochDay()
+            // À faire, ou annulées / manquées à venir à cause d'une absence : elles disparaissent aussi.
+            val pending = occurrenceDao.forTask(id).filter {
+                it.status == OccurrenceStatus.TODO.name ||
+                    (it.awayAction != null && it.status != OccurrenceStatus.DONE.name && (it.originDate ?: it.date) >= today)
+            }
             if (pending.isNotEmpty()) occurrenceDao.deleteAll(pending.map { it.id })
             taskDao.update(entity.copy(active = false))
         }
+        events.onConflicts(0, occurrenceDao.pendingCount())
     }
 
     /** Prolonge les tâches récurrentes jusqu'à l'horizon d'un an (à chaque ouverture de l'app). */
     suspend fun extendHorizon() {
+        val changes = ConflictChanges()
         db.withTransaction {
+            changes.reset()
             val today = today()
+            val extended = mutableSetOf<Long>()
             taskDao.activeRecurring().forEach { task ->
                 val schedule = task.schedule()
                 val last = occurrenceDao.lastStart(task.id)?.toDate()
                 val spans = OccurrenceEngine.extensionSpans(schedule, last, today)
-                if (spans.isNotEmpty()) occurrenceDao.insertAll(spans.map { it.toEntity(task.id, schedule) })
+                if (spans.isNotEmpty()) {
+                    occurrenceDao.insertAll(spans.map { it.toEntity(task.id, schedule) })
+                    extended += task.id
+                }
             }
+            // Nouvelles occurrences : on leur applique les absences déjà saisies.
+            if (extended.isNotEmpty()) reconcile(changes) { it.taskId in extended && it.awayAction == null }
         }
+        changes.notify()
     }
 
     /**
@@ -149,6 +210,7 @@ class TaskRepository(
             val today = today()
             val overdue = occurrenceDao.overdue(today.toEpochDay())
             if (overdue.isEmpty()) return@withTransaction
+            val calendar = calendar()
             val tasks = taskDao.byIds(overdue.map { it.taskId }.distinct()).associateBy { it.id }
             overdue.forEach { entity ->
                 val task = tasks[entity.taskId] ?: return@forEach
@@ -156,9 +218,12 @@ class TaskRepository(
                 val updated = if (!task.active) {
                     occ.copy(status = OccurrenceStatus.MISSED)
                 } else {
-                    val next = occurrenceDao.nextStart(task.id, occ.originalDate.toEpochDay())?.toDate()
+                    val origin = entity.originDate ?: occ.originalDate.toEpochDay()
+                    val next = occurrenceDao.nextStart(task.id, origin)?.toDate()
                     val policy = DelayPolicy.of(isSlot = task.scheduleType == TYPE_SLOT, firm = task.firm)
-                    DelayEngine.update(occ, policy, next, today)
+                    // Une tâche « domicile uniquement » n'est jamais décalée dans une absence.
+                    val blocked: (LocalDate) -> Boolean = if (task.awayOk) { _ -> false } else calendar::isBlocked
+                    DelayEngine.update(occ, policy, next, today, blocked)
                 }
                 if (updated != occ) occurrenceDao.update(entity.withDelay(updated))
                 if (DelayEngine.shiftToNotify(occ, updated)) {
@@ -169,9 +234,13 @@ class TaskRepository(
         if (notices.isNotEmpty()) events.onShifted(notices.toList())
     }
 
-    /** À chaque ouverture de l'app et à chaque changement de jour : horizon prolongé, puis statuts. */
+    /**
+     * À chaque ouverture de l'app et à chaque changement de jour : horizon prolongé, conflits
+     * échus réglés par leur choix par défaut (US-32), puis statuts.
+     */
     suspend fun refreshDay() {
         extendHorizon()
+        applyDueConflicts()
         refreshStatuses()
     }
 
@@ -194,6 +263,7 @@ class TaskRepository(
                     OccurrenceStatus.valueOf(occ.status), (occ.endDate ?: occ.date).toDate(), isSlot = true,
                 )
                 if (!Planner.canPin(view, day, today())) return@withTransaction
+                if (!task.awayOk && calendar().isBlocked(day)) return@withTransaction // jour d'absence
             }
             occurrenceDao.updatePinned(occurrenceId, day?.toEpochDay())
         }
@@ -225,7 +295,7 @@ class TaskRepository(
     suspend fun todayItems(): List<OccurrenceView> {
         val today = today()
         val occurrences = observeBetween(today, today).first() + observeOverdue(today).first()
-        return Planner.todayList(today, occurrences.distinctBy { it.occurrenceId })
+        return Planner.todayList(today, occurrences.distinctBy { it.occurrenceId }, calendar())
     }
 
     suspend fun undoDone(occurrenceId: Long) {
@@ -236,6 +306,261 @@ class TaskRepository(
 
     /** Export complet (US-34), lu dans une seule transaction pour rester cohérent. */
     suspend fun exportJson(appVersion: String): String = db.withTransaction {
-        BackupFormat.export(taskDao.all(), occurrenceDao.all(), exportedAt = now(), appVersion = appVersion)
+        BackupFormat.export(
+            taskDao.all(),
+            occurrenceDao.all(),
+            absenceDao.all(),
+            exportedAt = now(),
+            appVersion = appVersion,
+        )
+    }
+
+    // ---------------------------------------------------------------- Absences (incrément 5)
+
+    private suspend fun calendar(): AbsenceCalendar = AbsenceCalendar(absenceDao.all().map { it.toAbsence() })
+
+    fun observeAbsences(): Flow<List<Absence>> = absenceDao.observeAll().map { list -> list.map { it.toAbsence() } }
+
+    fun observeCalendar(): Flow<AbsenceCalendar> = observeAbsences().map(::AbsenceCalendar)
+
+    fun observePendingCount(): Flow<Int> = occurrenceDao.observePendingCount()
+
+    /** Absence dont le bloc commence aujourd'hui (notification du premier jour, US-33), et la fin du bloc. */
+    suspend fun absenceStartingToday(): Pair<Absence, LocalDate>? {
+        val cal = calendar()
+        val today = today()
+        val absence = cal.startingOn(today) ?: return null
+        return absence to (cal.blockEnd(today) ?: absence.end)
+    }
+
+    /** Déclare une absence (US-26) et adapte les occurrences touchées (US-28 à US-31). Renvoie son identifiant. */
+    suspend fun addAbsence(rawName: String, start: LocalDate, end: LocalDate): Long {
+        require(AbsenceRules.validate(rawName, start, end, today()) == null) { "Absence invalide" }
+        val changes = ConflictChanges()
+        val id = db.withTransaction {
+            changes.reset()
+            val id = absenceDao.insert(
+                AbsenceEntity(name = AbsenceRules.normalizeName(rawName), startDate = start.toEpochDay(), endDate = end.toEpochDay(), createdAt = now()),
+            )
+            reconcileSpans(changes, listOf(DateSpan(start, end)))
+            id
+        }
+        changes.notify()
+        return id
+    }
+
+    /** Modifie une absence : les occurrences touchées par l'ancienne ou la nouvelle période sont recalculées. */
+    suspend fun updateAbsence(id: Long, rawName: String, start: LocalDate, end: LocalDate) {
+        require(AbsenceRules.validate(rawName, start, end, today()) == null) { "Absence invalide" }
+        val changes = ConflictChanges()
+        db.withTransaction {
+            changes.reset()
+            val old = absenceDao.byId(id) ?: return@withTransaction
+            absenceDao.update(
+                old.copy(name = AbsenceRules.normalizeName(rawName), startDate = start.toEpochDay(), endDate = end.toEpochDay()),
+            )
+            reconcileSpans(changes, listOf(old.toAbsence().span, DateSpan(start, end)))
+        }
+        changes.notify()
+    }
+
+    /**
+     * Supprime une absence : les occurrences futures non faites qu'elle touchait reviennent à leur
+     * état d'origine, puis les autres absences leur sont réappliquées (conflits reproposés).
+     */
+    suspend fun deleteAbsence(id: Long) {
+        val changes = ConflictChanges()
+        db.withTransaction {
+            changes.reset()
+            val old = absenceDao.byId(id) ?: return@withTransaction
+            absenceDao.delete(id)
+            reconcileSpans(changes, listOf(old.toAbsence().span))
+        }
+        changes.notify()
+    }
+
+    /** Conflit à arbitrer, avec ce qu'il faut pour l'afficher (US-31). */
+    data class ConflictItem(
+        val occurrence: OccurrenceView,
+        val conflict: AbsenceOutcome.Conflict,
+        val task: Task,
+        /** Absences en cause. */
+        val absences: List<Absence>,
+    )
+
+    /** Conflits en attente, recalculés au jour courant (options et choix par défaut). */
+    fun observeConflicts(): Flow<List<ConflictItem>> =
+        combine(occurrenceDao.observePending(), observeCalendar()) { rows, cal -> rows to cal }
+            .map { (rows, cal) ->
+                val today = today()
+                rows.mapNotNull { row ->
+                    val entity = occurrenceDao.byId(row.occurrenceId) ?: return@mapNotNull null
+                    val taskEntity = taskDao.byId(row.taskId) ?: return@mapNotNull null
+                    val outcome = AbsenceEngine.evaluate(inputOf(entity, taskEntity), cal, today)
+                    val conflict = outcome as? AbsenceOutcome.Conflict ?: return@mapNotNull null
+                    val absences = cal.absences.filter { !it.end.isBefore(conflict.block.start) && !it.start.isAfter(conflict.block.end) }
+                    ConflictItem(row.toView(), conflict, taskEntity.toTask(), absences.sortedBy { it.start })
+                }
+            }
+
+    /**
+     * Arbitrage (US-31) : applique le choix de chaque conflit ([choices] : occurrence → option) ;
+     * un conflit absent de [choices] reçoit son choix par défaut.
+     */
+    suspend fun resolveConflicts(choices: Map<Long, ConflictOption>) {
+        db.withTransaction {
+            val cal = calendar()
+            val today = today()
+            occurrenceDao.pending().forEach { entity ->
+                val task = taskDao.byId(entity.taskId) ?: return@forEach
+                val outcome = AbsenceEngine.evaluate(inputOf(entity, task), cal, today)
+                val conflict = outcome as? AbsenceOutcome.Conflict
+                // Choix absent ou grisé entre-temps : le choix par défaut du jour s'applique.
+                val choice = choices[entity.id]?.takeIf { conflict?.choice(it)?.available == true } ?: conflict?.default
+                write(entity, outcome, today, choice)
+            }
+        }
+        events.onConflicts(0, occurrenceDao.pendingCount())
+    }
+
+    /** US-32 : un conflit non tranché à son échéance reçoit son choix par défaut. */
+    suspend fun applyDueConflicts() {
+        val changed = db.withTransaction {
+            val pending = occurrenceDao.pending()
+            if (pending.isEmpty()) return@withTransaction false
+            val cal = calendar()
+            val today = today()
+            var changed = false
+            pending.forEach { entity ->
+                val task = taskDao.byId(entity.taskId) ?: return@forEach
+                val input = inputOf(entity, task)
+                // Jour par jour depuis l'apparition du conflit : le choix par défaut est celui du jour de l'échéance.
+                var day = maxOf(entity.conflictSince?.toDate() ?: today, today.minusDays(MAX_CATCH_UP_DAYS))
+                if (day.isAfter(today)) day = today
+                while (!day.isAfter(today)) {
+                    val outcome = AbsenceEngine.evaluate(input, cal, day)
+                    if (outcome !is AbsenceOutcome.Conflict || AbsenceEngine.isDue(outcome, day)) {
+                        write(entity, outcome, day, null)
+                        changed = true
+                        break
+                    }
+                    day = day.plusDays(1)
+                }
+            }
+            changed
+        }
+        if (changed) events.onConflicts(0, occurrenceDao.pendingCount())
+    }
+
+    /** Défait les adaptations aux absences des occurrences futures d'une tâche (avant de la modifier). */
+    private suspend fun revertTask(taskId: Long) {
+        val today = today().toEpochDay()
+        val reverted = occurrenceDao.openFrom(today)
+            .filter { it.taskId == taskId && isAdjustable(it, today) && it.awayAction != null }
+            .map { it.reverted() }
+        if (reverted.isNotEmpty()) occurrenceDao.updateAll(reverted)
+    }
+
+    /** Adapte aux absences les occurrences dont la période (actuelle ou d'origine) touche [spans]. */
+    private suspend fun reconcileSpans(changes: ConflictChanges, spans: List<DateSpan>) =
+        reconcile(changes) { e ->
+            val current = DateSpan(e.date.toDate(), (e.endDate ?: e.date).toDate())
+            val origin = e.originDate?.let { DateSpan(it.toDate(), (e.originEnd ?: it).toDate()) }
+            spans.any { s -> s.overlaps(current) || (origin != null && s.overlaps(origin)) }
+        }
+
+    /**
+     * Cœur de l'adaptation : chaque occurrence retenue par [filter] revient à son état d'origine,
+     * puis les absences actuelles lui sont appliquées (annulation, réduction, ou conflit à arbitrer).
+     */
+    private suspend fun reconcile(changes: ConflictChanges, filter: (OccurrenceEntity) -> Boolean) {
+        val today = today()
+        val todayDay = today.toEpochDay()
+        val cal = calendar()
+        val candidates = occurrenceDao.openFrom(todayDay).filter { isAdjustable(it, todayDay) && filter(it) }
+        if (candidates.isEmpty()) return
+        val tasks = taskDao.byIds(candidates.map { it.taskId }.distinct()).filter { it.active }.associateBy { it.id }
+        candidates.forEach { entity ->
+            val task = tasks[entity.taskId] ?: return@forEach
+            val base = entity.reverted()
+            val wasPending = entity.awayAction == AWAY_PENDING
+            val outcome = AbsenceEngine.evaluate(inputOf(base, task), cal, today)
+            val written = write(base, outcome, today, null, original = entity)
+            if (written?.awayAction == AWAY_PENDING && !wasPending) changes.created++
+        }
+    }
+
+    /**
+     * Enregistre le résultat de [outcome] pour [base] (occurrence dans son état d'origine).
+     * Conflit : [choice] s'il est donné et possible, sinon en attente tant que l'échéance n'est
+     * pas atteinte, puis choix par défaut. Renvoie l'entité écrite (null si rien n'a changé).
+     */
+    private suspend fun write(
+        base: OccurrenceEntity,
+        outcome: AbsenceOutcome,
+        today: LocalDate,
+        choice: ConflictOption?,
+        original: OccurrenceEntity = base,
+    ): OccurrenceEntity? {
+        val clean = base.copy(awayAction = null, conflictSince = null)
+        val occ = clean.toOccurrence()
+        val result = when (outcome) {
+            AbsenceOutcome.Untouched -> clean
+            AbsenceOutcome.Cancelled -> clean.adapted(AbsenceEngine.applyAuto(occ, outcome)!!, AWAY_CANCELLED)
+            is AbsenceOutcome.Reduced -> clean.adapted(AbsenceEngine.applyAuto(occ, outcome)!!, AWAY_REDUCED)
+            is AbsenceOutcome.Conflict -> {
+                val chosen = choice?.let { c -> AbsenceEngine.resolve(occ, outcome, c)?.let { it to c } }
+                when {
+                    chosen != null -> clean.adapted(chosen.first, chosen.second.name)
+                    AbsenceEngine.isDue(outcome, today) ->
+                        clean.adapted(AbsenceEngine.resolve(occ, outcome, outcome.default)!!, outcome.default.name)
+                    else -> clean.copy(
+                        awayAction = AWAY_PENDING,
+                        conflictSince = base.conflictSince ?: today.toEpochDay(),
+                    )
+                }
+            }
+        }
+        if (result == original) return null
+        occurrenceDao.update(result)
+        return result
+    }
+
+    private suspend fun inputOf(entity: OccurrenceEntity, task: TaskEntity): AbsenceInput {
+        val siblings = occurrenceDao.forTask(task.id).filter { it.id != entity.id }
+        val origin = entity.originDate ?: (entity.date - entity.shifts)
+        val previous = siblings.filter { (it.originDate ?: (it.date - it.shifts)) < origin }
+            .maxOfOrNull { maxOf(it.endDate ?: it.date, it.originEnd ?: it.originDate ?: Long.MIN_VALUE) }
+        val schedule = task.schedule()
+        // Dernière occurrence matérialisée (horizon d'un an) : la suivante est calculée.
+        val next = siblings.map { it.originDate ?: (it.date - it.shifts) }.filter { it > origin }.minOrNull()
+            ?: OccurrenceEngine.nextStartAfter(schedule, origin.toDate())?.toEpochDay()
+        return AbsenceInput(
+            occurrence = entity.toOccurrence(),
+            isSlot = task.scheduleType == TYPE_SLOT,
+            firm = task.firm && task.scheduleType != TYPE_SLOT,
+            recurring = schedule.isRecurring,
+            awayOk = task.awayOk,
+            previousEnd = previous?.toDate(),
+            nextStart = next?.toDate(),
+        )
+    }
+
+    /** Nouveaux conflits créés pendant une transaction, notifiés après. */
+    private inner class ConflictChanges {
+        var created = 0
+
+        fun reset() {
+            created = 0
+        }
+
+        suspend fun notify() {
+            if (created > 0) events.onConflicts(created, occurrenceDao.pendingCount())
+        }
+    }
+
+    private companion object {
+        /** Rattrapage maximal des conflits échus (app non ouverte pendant longtemps). */
+        const val MAX_CATCH_UP_DAYS = 400L
     }
 }

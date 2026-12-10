@@ -14,6 +14,8 @@ data class DayPlan(
     val isToday: Boolean,
     val entries: List<OccurrenceView>,
     val ghosts: List<OccurrenceView> = emptyList(),
+    /** Absences couvrant ce jour (hachures, US-27). */
+    val absences: List<Absence> = emptyList(),
 )
 
 /** Contour d'une gommette. */
@@ -47,11 +49,20 @@ object Planner {
      * Jour(s) où la gommette d'une occurrence s'affiche :
      * date fixe → sa date (actuelle, après décalage) ; créneau → chaque jour de la période, ou
      * seulement le jour fixé (US-14, US-15) ; créneau en retard → aujourd'hui seulement (US-22).
+     * Un créneau « domicile uniquement » ne s'affiche pas sur les jours d'absence (US-28).
      */
-    fun appearsOn(occurrence: OccurrenceView, day: LocalDate, today: LocalDate): Boolean = when {
+    fun appearsOn(
+        occurrence: OccurrenceView,
+        day: LocalDate,
+        today: LocalDate,
+        absences: AbsenceCalendar = AbsenceCalendar.EMPTY,
+    ): Boolean = when {
         isLate(occurrence, today) -> day == today
         !occurrence.isSlot -> occurrence.date == day
+        // Créneau annulé (absence) : une seule gommette grise, sur son premier jour.
+        occurrence.status == OccurrenceStatus.CANCELLED -> occurrence.date == day
         occurrence.pinnedDate != null -> occurrence.pinnedDate == day
+        !occurrence.awayOk && absences.isBlocked(day) -> false
         else -> !day.isBefore(occurrence.date) && !day.isAfter(occurrence.endDate)
     }
 
@@ -67,14 +78,20 @@ object Planner {
     }
 
     /** Les 7 jours (lundi → dimanche) avec leurs gommettes, dans l'ordre de création des tâches. */
-    fun week(weekStart: LocalDate, today: LocalDate, occurrences: List<OccurrenceView>): List<DayPlan> {
+    fun week(
+        weekStart: LocalDate,
+        today: LocalDate,
+        occurrences: List<OccurrenceView>,
+        absences: AbsenceCalendar = AbsenceCalendar.EMPTY,
+    ): List<DayPlan> {
         val sorted = occurrences.sortedWith(compareBy({ it.taskId }, { it.occurrenceId }))
         return weekDays(weekStart).map { day ->
             DayPlan(
                 date = day,
                 isToday = day == today,
-                entries = sorted.filter { appearsOn(it, day, today) },
+                entries = sorted.filter { appearsOn(it, day, today, absences) },
                 ghosts = sorted.filter { day in it.ghostDates },
+                absences = absences.absencesOn(day),
             )
         }
     }
@@ -83,11 +100,17 @@ object Planner {
      * « À faire aujourd'hui » : occurrences encore à faire prévues aujourd'hui. Un créneau y
      * figure chaque jour de sa période, sauf avant le jour fixé s'il y en a un ; un créneau en
      * retard et une date décalée à aujourd'hui y figurent aussi (US-11, US-20, US-22).
-     * Les retards viennent en tête.
+     * Les retards viennent en tête. Un jour d'absence, seules les tâches faisables hors domicile
+     * restent (US-33).
      */
-    fun todayList(today: LocalDate, occurrences: List<OccurrenceView>): List<OccurrenceView> =
+    fun todayList(
+        today: LocalDate,
+        occurrences: List<OccurrenceView>,
+        absences: AbsenceCalendar = AbsenceCalendar.EMPTY,
+    ): List<OccurrenceView> =
         occurrences
             .filter { it.status == OccurrenceStatus.TODO && (isDueToday(it, today) || isLate(it, today)) }
+            .filter { it.awayOk || !absences.isBlocked(today) }
             .distinctBy { it.occurrenceId }
             .sortedWith(compareBy({ !isLate(it, today) && it.shifts == 0 }, { it.taskId }, { it.occurrenceId }))
 

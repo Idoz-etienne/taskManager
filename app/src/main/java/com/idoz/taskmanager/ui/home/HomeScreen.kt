@@ -59,6 +59,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.idoz.taskmanager.ui.components.HatchSwatch
+import com.idoz.taskmanager.ui.components.hatched
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,6 +88,8 @@ fun HomeScreen(
     onEditTask: (Long) -> Unit = {},
     notificationsOff: Boolean = false,
     onEnableNotifications: () -> Unit = {},
+    onOpenAbsences: () -> Unit = {},
+    onOpenConflicts: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -128,11 +133,20 @@ fun HomeScreen(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
-                    MainMenu(onOpenTasks = onOpenTasks, onOpenBackup = onOpenBackup)
+                    MainMenu(
+                        conflicts = state.pendingConflicts,
+                        onOpenTasks = onOpenTasks,
+                        onOpenBackup = onOpenBackup,
+                        onOpenAbsences = onOpenAbsences,
+                        onOpenConflicts = onOpenConflicts,
+                    )
                 }
             }
             if (notificationsOff) {
                 item { NotificationsBanner(onEnableNotifications) }
+            }
+            if (state.pendingConflicts > 0) {
+                item { ConflictsBanner(state.pendingConflicts, onOpenConflicts) }
             }
             item {
                 WeekHeader(
@@ -148,10 +162,23 @@ fun HomeScreen(
                 Spacer(Modifier.height(8.dp))
                 Text("À faire aujourd'hui", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
+            if (state.absentToday.isNotEmpty()) {
+                item {
+                    Text(
+                        "Absence « ${state.absentToday.first().name} » : seules les tâches faisables hors domicile restent.",
+                        color = Muted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
             if (state.loaded && state.todayItems.isEmpty()) {
                 item {
                     Text(
-                        "Rien de prévu aujourd'hui. Touchez + pour ajouter une tâche.",
+                        if (state.absentToday.isNotEmpty()) {
+                            "Rien à faire aujourd'hui."
+                        } else {
+                            "Rien de prévu aujourd'hui. Touchez + pour ajouter une tâche."
+                        },
                         color = Muted,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
@@ -215,14 +242,60 @@ private fun NotificationsBanner(onEnable: () -> Unit) {
     }
 }
 
+/** Conflits d'absence en attente (US-31) : bandeau tant qu'il en reste. */
 @Composable
-private fun MainMenu(onOpenTasks: () -> Unit, onOpenBackup: () -> Unit) {
+private fun ConflictsBanner(count: Int, onOpen: () -> Unit) {
+    Surface(color = ConflictBackground, shape = RoundedCornerShape(12.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        ) {
+            Text(
+                if (count == 1) "1 conflit à arbitrer" else "$count conflits à arbitrer",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = ConflictText,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onOpen) { Text("Arbitrer") }
+        }
+    }
+}
+
+private val ConflictBackground = Color(0xFFFDF0E8)
+private val ConflictText = Color(0xFF8A3E1E)
+
+@Composable
+private fun MainMenu(
+    conflicts: Int,
+    onOpenTasks: () -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenAbsences: () -> Unit,
+    onOpenConflicts: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = "Menu" }) {
             Text("☰", fontSize = 22.sp, color = Ink)
+            if (conflicts > 0) {
+                // Badge : conflits à arbitrer.
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(start = 2.dp).size(18.dp).clip(CircleShape).background(ConflictText),
+                ) { Text(conflicts.toString(), color = Color.White, fontSize = 11.sp) }
+            }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (conflicts > 0) {
+                DropdownMenuItem(text = { Text("Conflits à arbitrer ($conflicts)") }, onClick = {
+                    open = false
+                    onOpenConflicts()
+                })
+            }
+            DropdownMenuItem(text = { Text("Absences") }, onClick = {
+                open = false
+                onOpenAbsences()
+            })
             DropdownMenuItem(text = { Text("Mes tâches") }, onClick = {
                 open = false
                 onOpenTasks()
@@ -249,6 +322,13 @@ private fun DayDialog(
         title = { Text(day.date.dayMonthLabel()) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                day.absences.forEach { a ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        HatchSwatch(a.hatch)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Absence « ${a.name} »", color = Muted)
+                    }
+                }
                 if (day.entries.isEmpty() && day.ghosts.isEmpty()) Text("Aucune tâche ce jour-là.", color = Muted)
                 day.entries.forEach { occ ->
                     Column {
@@ -263,13 +343,15 @@ private fun DayDialog(
                             Column(Modifier.weight(1f)) {
                                 Text(occ.taskName, style = MaterialTheme.typography.bodyLarge)
                                 occurrenceDetail(occ, today)?.let { Text(it, color = Muted, fontSize = 12.sp) }
+                                if (occ.pendingConflict) Text("Conflit avec une absence, à arbitrer", color = ConflictText, fontSize = 12.sp)
                             }
                         }
                         Row {
                             when {
                                 Planner.isPinnedOn(occ, day.date) && occ.status == OccurrenceStatus.TODO ->
                                     TextButton(onClick = { onPin(occ, null) }) { Text("Retirer le jour fixé") }
-                                occ.pinnedDate == null && Planner.canPin(occ, day.date, today) ->
+                                occ.pinnedDate == null && Planner.canPin(occ, day.date, today) &&
+                                    (occ.awayOk || day.absences.isEmpty()) ->
                                     TextButton(onClick = { onPin(occ, day.date) }) { Text("Fixer ce jour") }
                             }
                             TextButton(onClick = { onEdit(occ) }) { Text("Modifier la tâche") }
@@ -330,10 +412,16 @@ private fun WeekStrip(days: List<DayPlan>, today: LocalDate, onDayClick: (LocalD
 
 @Composable
 private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClick: () -> Unit) {
+    val absence = day.absences.firstOrNull()
     Column(
         modifier
+            .clip(RoundedCornerShape(8.dp))
+            .hatched(absence?.hatch)
             .clickable(onClickLabel = "Voir le jour", onClick = onClick)
-            .semantics { contentDescription = day.date.dayMonthLabel() },
+            .semantics {
+                contentDescription = day.date.dayMonthLabel()
+                if (absence != null) stateDescription = "absence « ${absence.name} »"
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(day.date.dayInitial(), color = Muted, fontSize = 12.sp)

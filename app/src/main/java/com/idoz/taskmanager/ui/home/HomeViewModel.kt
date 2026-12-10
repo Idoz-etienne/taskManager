@@ -2,6 +2,7 @@ package com.idoz.taskmanager.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.DayPlan
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.Planner
@@ -12,7 +13,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,6 +24,10 @@ data class HomeUiState(
     val days: List<DayPlan> = emptyList(),
     val todayItems: List<OccurrenceView> = emptyList(),
     val loaded: Boolean = false,
+    /** Conflits d'absence à arbitrer (bandeau et badge, US-31). */
+    val pendingConflicts: Int = 0,
+    /** Absences en cours aujourd'hui. */
+    val absentToday: List<Absence> = emptyList(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -40,15 +44,21 @@ class HomeViewModel(private val repository: TaskRepository) : ViewModel() {
             val from = minOf(w, t)
             val to = maxOf(w.plusDays(6), t)
             // Les créneaux en retard s'affichent sur aujourd'hui, même s'ils datent d'avant (US-22).
-            combine(repository.observeBetween(from, to), repository.observeOverdue(t)) { inRange, overdue ->
-                (inRange + overdue).distinctBy { it.occurrenceId }
-            }.map { occurrences ->
+            combine(
+                repository.observeBetween(from, to),
+                repository.observeOverdue(t),
+                repository.observeCalendar(),
+                repository.observePendingCount(),
+            ) { inRange, overdue, calendar, conflicts ->
+                val occurrences = (inRange + overdue).distinctBy { it.occurrenceId }
                 HomeUiState(
                     today = t,
                     weekStart = w,
-                    days = Planner.week(w, t, occurrences),
-                    todayItems = Planner.todayList(t, occurrences),
+                    days = Planner.week(w, t, occurrences, calendar),
+                    todayItems = Planner.todayList(t, occurrences, calendar),
                     loaded = true,
+                    pendingConflicts = conflicts,
+                    absentToday = calendar.absencesOn(t),
                 )
             }
         }

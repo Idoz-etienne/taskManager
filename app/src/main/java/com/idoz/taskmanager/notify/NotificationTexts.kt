@@ -1,5 +1,6 @@
 package com.idoz.taskmanager.notify
 
+import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.ShiftNotice
 import com.idoz.taskmanager.ui.dayMonthLabel
@@ -29,4 +30,21 @@ object NotificationTexts {
             if (notice.isLast) " Dernier report possible." else ""
         return Text("« ${notice.taskName} » décalée", body)
     }
+
+    /**
+     * Premier jour d'une absence (US-33) : seule notification envoyée pendant une absence, en
+     * plus des tâches faisables hors domicile. Elle remplace le rappel du jour.
+     */
+    fun absenceStart(absence: Absence, until: LocalDate, awayItems: List<OccurrenceView>): Text {
+        val end = until.dayMonthLabel().replaceFirstChar { it.lowercase() }
+        val body = "« ${absence.name} » jusqu'au $end : les tâches de la maison sont en pause." +
+            if (awayItems.isEmpty()) "" else " Aujourd'hui : ${awayItems.joinToString(", ") { it.taskName }}."
+        return Text("Bonne absence !", body)
+    }
+
+    /** Conflits d'absence à arbitrer (US-33). */
+    fun conflicts(pending: Int): Text = Text(
+        if (pending == 1) "1 conflit à arbitrer" else "$pending conflits à arbitrer",
+        "Une absence tombe sur des tâches : choisissez avant, après… Sans réponse, le choix proposé s'appliquera.",
+    )
 }

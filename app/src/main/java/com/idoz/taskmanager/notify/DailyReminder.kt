@@ -39,7 +39,14 @@ class DailyReminder(
         repeat(2) {
             when (val decision = ReminderPolicy.decide(now(), alarms.nextAlarm(), store.lastHandledDay, store.planned)) {
                 ReminderPolicy.Decision.FireNow -> {
-                    notifier.showReminder(repo.todayItems())
+                    // Pendant une absence, la liste ne garde que les tâches faisables hors domicile (US-33).
+                    val items = repo.todayItems()
+                    val absence = repo.absenceStartingToday()
+                    if (absence != null) {
+                        notifier.showAbsenceStart(absence.first, absence.second, items)
+                    } else {
+                        notifier.showReminder(items)
+                    }
                     store.lastHandledDay = now().toLocalDate()
                 }
                 is ReminderPolicy.Decision.ScheduleAt -> {

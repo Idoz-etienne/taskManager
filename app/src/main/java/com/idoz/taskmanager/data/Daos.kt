@@ -41,7 +41,8 @@ data class StickerRow(val shape: String, val color: String)
 /** Colonnes d'une [OccurrenceRow]. */
 private const val ROW_COLUMNS = """o.id AS occurrenceId, o.task_id AS taskId, t.name AS name, t.shape AS shape,
                t.color AS color, o.date AS date, o.end_date AS endDate, o.pinned_date AS pinnedDate,
-               t.schedule_type AS scheduleType, o.status AS status, o.shifts AS shifts, t.firm AS firm"""
+               t.schedule_type AS scheduleType, o.status AS status, o.shifts AS shifts, t.firm AS firm,
+               t.away_ok AS awayOk, o.away_action AS awayAction"""
 
 @Dao
 interface OccurrenceDao {
@@ -77,9 +78,42 @@ interface OccurrenceDao {
     @Query("SELECT * FROM occurrence WHERE status = 'TODO' AND COALESCE(end_date, date) < :today ORDER BY date, id")
     suspend fun overdue(today: Long): List<OccurrenceEntity>
 
-    /** Début d'origine de l'occurrence suivante de la tâche, après le début d'origine [originDay]. */
-    @Query("SELECT MIN(date - shifts) FROM occurrence WHERE task_id = :taskId AND date - shifts > :originDay")
+    /**
+     * Début d'origine de l'occurrence suivante de la tâche, après le début d'origine [originDay]
+     * (avant décalage et avant toute adaptation à une absence).
+     */
+    @Query(
+        "SELECT MIN(COALESCE(origin_date, date - shifts)) FROM occurrence " +
+            "WHERE task_id = :taskId AND COALESCE(origin_date, date - shifts) > :originDay",
+    )
     suspend fun nextStart(taskId: Long, originDay: Long): Long?
+
+    /** Occurrences non faites encore en jeu au jour [today] : candidates à l'adaptation aux absences. */
+    @Query(
+        "SELECT * FROM occurrence WHERE status != 'DONE' AND " +
+            "(COALESCE(end_date, date) >= :today OR COALESCE(origin_end, origin_date, -1) >= :today) ORDER BY date, id",
+    )
+    suspend fun openFrom(today: Long): List<OccurrenceEntity>
+
+    /** Conflits d'absence en attente (US-31). */
+    @Query("SELECT * FROM occurrence WHERE away_action = 'PENDING' ORDER BY date, id")
+    suspend fun pending(): List<OccurrenceEntity>
+
+    @Query(
+        """
+        SELECT $ROW_COLUMNS
+        FROM occurrence o INNER JOIN task t ON t.id = o.task_id
+        WHERE o.away_action = 'PENDING'
+        ORDER BY o.date, o.task_id, o.id
+        """
+    )
+    fun observePending(): Flow<List<OccurrenceRow>>
+
+    @Query("SELECT COUNT(*) FROM occurrence WHERE away_action = 'PENDING'")
+    fun observePendingCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM occurrence WHERE away_action = 'PENDING'")
+    suspend fun pendingCount(): Int
 
     @Update
     suspend fun update(occurrence: OccurrenceEntity)
@@ -102,9 +136,37 @@ interface OccurrenceDao {
     @Query("UPDATE occurrence SET status = :status, done_at = :doneAt WHERE id = :id")
     suspend fun updateStatus(id: Long, status: String, doneAt: Long?)
 
-    @Query("UPDATE occurrence SET pinned_date = :day WHERE id = :id")
+    /** Jour fixé ; sur une occurrence adaptée à une absence, il devient aussi le jour fixé d'origine. */
+    @Query(
+        "UPDATE occurrence SET pinned_date = :day, origin_pinned = CASE WHEN origin_date IS NULL " +
+            "THEN origin_pinned ELSE :day END WHERE id = :id",
+    )
     suspend fun updatePinned(id: Long, day: Long?)
+
+    @Update
+    suspend fun updateAll(occurrences: List<OccurrenceEntity>)
 
     @Query("DELETE FROM occurrence WHERE id IN (:ids)")
     suspend fun deleteAll(ids: List<Long>)
+}
+
+@Dao
+interface AbsenceDao {
+    @Insert
+    suspend fun insert(absence: AbsenceEntity): Long
+
+    @Update
+    suspend fun update(absence: AbsenceEntity)
+
+    @Query("DELETE FROM absence WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM absence WHERE id = :id")
+    suspend fun byId(id: Long): AbsenceEntity?
+
+    @Query("SELECT * FROM absence ORDER BY start_date, id")
+    suspend fun all(): List<AbsenceEntity>
+
+    @Query("SELECT * FROM absence ORDER BY start_date, id")
+    fun observeAll(): Flow<List<AbsenceEntity>>
 }

@@ -32,6 +32,8 @@ data class TaskEntity(
     @ColumnInfo(name = "interval_weeks", defaultValue = "1") val intervalWeeks: Int = 1,
     /** Date ferme (US-05) ; faux = date flexible. Toujours faux pour un créneau. */
     @ColumnInfo(name = "firm", defaultValue = "0") val firm: Boolean = false,
+    /** Faisable hors domicile (US-06) : jamais touchée par les absences. */
+    @ColumnInfo(name = "away_ok", defaultValue = "0") val awayOk: Boolean = false,
     /** Une tâche supprimée reste en base (historique) mais n'est plus active. */
     val active: Boolean = true,
     @ColumnInfo(name = "created_at") val createdAt: Long,
@@ -57,6 +59,29 @@ data class OccurrenceEntity(
     @ColumnInfo(name = "pinned_date") val pinnedDate: Long? = null,
     /** Nombre de décalages d'un jour subis par une date flexible (US-20) ; origine = date - shifts. */
     @ColumnInfo(name = "shifts", defaultValue = "0") val shifts: Int = 0,
+    /**
+     * Adaptation à une absence (incrément 5) : null (aucune), "PENDING" (conflit à arbitrer),
+     * "CANCELLED" / "REDUCED" (appliquées seules), ou le choix appliqué ("BEFORE", "AFTER",
+     * "CANCEL", "MISS").
+     */
+    @ColumnInfo(name = "away_action") val awayAction: String? = null,
+    /** Jour où le conflit en attente est apparu (rattrapage du choix par défaut, US-32). */
+    @ColumnInfo(name = "conflict_since") val conflictSince: Long? = null,
+    /** État d'origine avant l'adaptation à une absence, pour la défaire si l'absence change. */
+    @ColumnInfo(name = "origin_date") val originDate: Long? = null,
+    @ColumnInfo(name = "origin_end") val originEnd: Long? = null,
+    @ColumnInfo(name = "origin_pinned") val originPinned: Long? = null,
+    @ColumnInfo(name = "origin_shifts") val originShifts: Int? = null,
+)
+
+/** Absence (US-26). Dates en jours depuis le 1970-01-01, bornes incluses. */
+@Entity(tableName = "absence")
+data class AbsenceEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(name = "start_date") val startDate: Long,
+    @ColumnInfo(name = "end_date") val endDate: Long,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
 )
 
 /** Ligne de lecture : occurrence + informations de sa tâche. */
@@ -73,4 +98,6 @@ data class OccurrenceRow(
     val status: String,
     val shifts: Int,
     val firm: Boolean,
+    val awayOk: Boolean,
+    val awayAction: String?,
 )

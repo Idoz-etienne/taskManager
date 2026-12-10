@@ -48,7 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.TaskRules
+import com.idoz.taskmanager.ui.components.DateRangeDialog
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.components.rangeLabel
 import com.idoz.taskmanager.ui.label
 import com.idoz.taskmanager.ui.longLabel
 import com.idoz.taskmanager.ui.shortLabel
@@ -120,10 +122,8 @@ fun CreateTaskScreen(
             DateField("Date", state.date.longLabel()) { datePicker = "start" }
             FirmDateRow(firm = state.firm, onChange = viewModel::onFirmChange)
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DateField("Début", state.date.shortLabel(), Modifier.weight(1f)) { datePicker = "start" }
-                DateField("Fin", state.endDate.shortLabel(), Modifier.weight(1f)) { datePicker = "end" }
-            }
+            // Sélecteur de plage : 1er jour puis dernier jour ; la récurrence répète la période.
+            DateField("Période", rangeLabel(state.date, state.endDate)) { datePicker = "range" }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -157,6 +157,8 @@ fun CreateTaskScreen(
                 }
             }
         }
+
+        AwayOkRow(awayOk = state.awayOk, onChange = viewModel::onAwayOkChange)
 
         state.scheduleError?.let { error ->
             Text(
@@ -214,7 +216,19 @@ fun CreateTaskScreen(
         }
     }
 
-    datePicker?.let { which ->
+    if (datePicker == "range") {
+        DateRangeDialog(
+            title = "Période du créneau",
+            initialStart = state.date,
+            initialEnd = state.endDate,
+            onDismiss = { datePicker = null },
+            onConfirm = { start, end ->
+                viewModel.onRangeChange(start, end)
+                datePicker = null
+            },
+        )
+    }
+    datePicker?.takeIf { it != "range" }?.let { which ->
         DateDialog(
             initial = if (which == "end") state.endDate else state.date,
             onDismiss = { datePicker = null },
@@ -266,6 +280,31 @@ private fun FirmDateRow(firm: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
+/** Faisable hors domicile (US-06) : la tâche n'est pas touchée par les absences. */
+@Composable
+private fun AwayOkRow(awayOk: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = awayOk, onValueChange = onChange, role = Role.Switch),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Faisable hors domicile", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (awayOk) {
+                    "Restera prévue pendant vos absences."
+                } else {
+                    "Domicile uniquement : mise en pause pendant vos absences."
+                },
+                color = Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(checked = awayOk, onCheckedChange = null)
+    }
+}
+
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
@@ -292,7 +331,7 @@ private fun DateField(label: String, text: String, modifier: Modifier = Modifier
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onConfirm: (LocalDate) -> Unit) {
+internal fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onConfirm: (LocalDate) -> Unit) {
     // Le DatePicker manipule des millisecondes UTC à minuit.
     val pickerState = rememberDatePickerState(
         initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),

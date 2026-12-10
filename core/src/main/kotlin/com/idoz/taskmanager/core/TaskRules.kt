@@ -144,6 +144,20 @@ object OccurrenceEngine {
         }
     }
 
+    /**
+     * Début de la première occurrence planifiée après [date] (même au-delà de l'horizon), ou
+     * null pour une tâche ponctuelle.
+     */
+    fun nextStartAfter(schedule: Schedule, date: LocalDate): LocalDate? {
+        if (!schedule.isRecurring) return null
+        var k = 0
+        while (k < 10_000) {
+            val start = nthStart(schedule, k++)
+            if (start.isAfter(date)) return start
+        }
+        return null
+    }
+
     /** Résultat d'une modification de tâche : occurrences supprimées et périodes créées. */
     data class Reschedule(val deleteIds: List<Long>, val create: List<DateSpan>)
 

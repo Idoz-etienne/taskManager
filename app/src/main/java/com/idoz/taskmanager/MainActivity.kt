@@ -26,7 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.idoz.taskmanager.ui.absences.AbsencesScreen
+import com.idoz.taskmanager.ui.absences.AbsencesViewModel
 import com.idoz.taskmanager.ui.backup.BackupScreen
+import com.idoz.taskmanager.ui.conflicts.ConflictsScreen
+import com.idoz.taskmanager.ui.conflicts.ConflictsViewModel
 import com.idoz.taskmanager.ui.backup.BackupViewModel
 import com.idoz.taskmanager.ui.create.CreateTaskScreen
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
@@ -45,6 +49,8 @@ private object Nav {
     const val CREATE = "CREATE"
     const val TASKS = "TASKS"
     const val BACKUP = "BACKUP"
+    const val ABSENCES = "ABSENCES"
+    const val CONFLICTS = "CONFLICTS"
     fun edit(id: Long) = "EDIT:$id"
 }
 
@@ -52,6 +58,9 @@ class MainActivity : ComponentActivity() {
 
     /** Incrémenté à chaque appui sur une notification : retour à l'accueil, semaine du jour. */
     private val openTodayRequests = mutableIntStateOf(0)
+
+    /** Incrémenté à chaque appui sur la notification de conflits : écran « Conflits à arbitrer ». */
+    private val openConflictsRequests = mutableIntStateOf(0)
 
     /** Notifications autorisées ; relu à chaque retour dans l'app (l'utilisateur a pu changer le réglage). */
     private val notificationsEnabled = mutableStateOf(true)
@@ -87,6 +96,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         if (intent?.action == ACTION_OPEN_TODAY) openTodayRequests.intValue++
+        if (intent?.action == ACTION_OPEN_CONFLICTS) openConflictsRequests.intValue++
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -112,6 +122,8 @@ class MainActivity : ComponentActivity() {
             initializer { CreateTaskViewModel(repository) }
             initializer { TaskListViewModel(repository) }
             initializer { BackupViewModel(repository, version) }
+            initializer { AbsencesViewModel(repository) }
+            initializer { ConflictsViewModel(repository) }
         }
         setContent {
             TaskManagerTheme {
@@ -122,6 +134,8 @@ class MainActivity : ComponentActivity() {
                     val form: CreateTaskViewModel = viewModel(factory = factory)
                     val tasks: TaskListViewModel = viewModel(factory = factory)
                     val backup: BackupViewModel = viewModel(factory = factory)
+                    val absences: AbsencesViewModel = viewModel(factory = factory)
+                    val conflicts: ConflictsViewModel = viewModel(factory = factory)
 
                     fun push(s: String) {
                         stack = "$stack/$s"
@@ -134,7 +148,20 @@ class MainActivity : ComponentActivity() {
                         push(Nav.edit(id))
                     }
 
+                    fun openConflicts() {
+                        conflicts.reset()
+                        if (screen != Nav.CONFLICTS) push(Nav.CONFLICTS)
+                    }
+
                     if (screen != Nav.HOME) BackHandler { pop() }
+                    // Appui sur la notification de conflits : accueil puis « Conflits à arbitrer » (US-33).
+                    val openConflictsRequest = openConflictsRequests.intValue
+                    LaunchedEffect(openConflictsRequest) {
+                        if (openConflictsRequest > 0) {
+                            conflicts.reset()
+                            stack = "${Nav.HOME}/${Nav.CONFLICTS}"
+                        }
+                    }
                     // Appui sur une notification : accueil et liste du jour (US-23).
                     val openToday = openTodayRequests.intValue
                     LaunchedEffect(openToday) {
@@ -166,6 +193,11 @@ class MainActivity : ComponentActivity() {
                             onEditTask = ::openEdit,
                             notificationsOff = !notificationsEnabled.value,
                             onEnableNotifications = ::enableNotifications,
+                            onOpenAbsences = {
+                                absences.reset()
+                                push(Nav.ABSENCES)
+                            },
+                            onOpenConflicts = ::openConflicts,
                         )
                         screen == Nav.CREATE || screen.startsWith("EDIT:") -> CreateTaskScreen(
                             viewModel = form,
@@ -182,6 +214,8 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                         screen == Nav.BACKUP -> BackupScreen(backup, onBack = ::pop)
+                        screen == Nav.ABSENCES -> AbsencesScreen(absences, onBack = ::pop, onOpenConflicts = ::openConflicts)
+                        screen == Nav.CONFLICTS -> ConflictsScreen(conflicts, onBack = ::pop)
                     }
                 }
             }
@@ -191,6 +225,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Action des notifications : ouvrir l'accueil sur la liste du jour. */
         const val ACTION_OPEN_TODAY = "com.idoz.taskmanager.action.OPEN_TODAY"
+
+        /** Action de la notification de conflits : ouvrir « Conflits à arbitrer ». */
+        const val ACTION_OPEN_CONFLICTS = "com.idoz.taskmanager.action.OPEN_CONFLICTS"
         private const val KEY_ASKED = "notification_permission_asked"
     }
 }
