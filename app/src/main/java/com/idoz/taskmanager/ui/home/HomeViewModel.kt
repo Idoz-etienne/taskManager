@@ -10,10 +10,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -28,10 +28,12 @@ data class HomeUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val repository: TaskRepository) : ViewModel() {
 
-    private val today = MutableStateFlow(repository.today())
-    private val weekStart = MutableStateFlow(Planner.weekStart(today.value))
+    /** Date du jour et semaine affichée, modifiées ensemble pour éviter tout état intermédiaire. */
+    private data class Period(val today: LocalDate, val weekStart: LocalDate)
 
-    val state: StateFlow<HomeUiState> = combine(today, weekStart) { t, w -> t to w }
+    private val period = MutableStateFlow(repository.today().let { Period(it, Planner.weekStart(it)) })
+
+    val state: StateFlow<HomeUiState> = period
         .flatMapLatest { (t, w) ->
             // Une seule requête couvre la semaine affichée et aujourd'hui.
             val from = minOf(w, t)
@@ -49,22 +51,22 @@ class HomeViewModel(private val repository: TaskRepository) : ViewModel() {
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
-            HomeUiState(today = today.value, weekStart = weekStart.value),
+            HomeUiState(today = period.value.today, weekStart = period.value.weekStart),
         )
 
     /** À appeler au retour dans l'app : la date du jour a pu changer depuis. */
     fun refreshToday() {
         val now = repository.today()
-        if (now != today.value) {
-            val wasOnCurrentWeek = weekStart.value == Planner.weekStart(today.value)
-            today.value = now
-            if (wasOnCurrentWeek) weekStart.value = Planner.weekStart(now)
+        period.update { p ->
+            if (now == p.today) return@update p
+            val wasOnCurrentWeek = p.weekStart == Planner.weekStart(p.today)
+            Period(now, if (wasOnCurrentWeek) Planner.weekStart(now) else p.weekStart)
         }
     }
 
-    fun previousWeek() { weekStart.value = weekStart.value.minusWeeks(1) }
-    fun nextWeek() { weekStart.value = weekStart.value.plusWeeks(1) }
-    fun backToToday() { weekStart.value = Planner.weekStart(today.value) }
+    fun previousWeek() = period.update { it.copy(weekStart = it.weekStart.minusWeeks(1)) }
+    fun nextWeek() = period.update { it.copy(weekStart = it.weekStart.plusWeeks(1)) }
+    fun backToToday() = period.update { it.copy(weekStart = Planner.weekStart(it.today)) }
 
     fun markDone(occurrenceId: Long) {
         viewModelScope.launch { repository.markDone(occurrenceId) }

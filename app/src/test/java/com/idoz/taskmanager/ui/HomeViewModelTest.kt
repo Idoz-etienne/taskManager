@@ -84,12 +84,13 @@ class HomeViewModelTest {
     @Test
     fun `navigation semaine precedente, suivante et retour a aujourd'hui`() {
         vm.nextWeek()
-        assertEquals(LocalDate.of(2026, 12, 21), awaitState { true }.weekStart)
+        val next = awaitState { it.weekStart == LocalDate.of(2026, 12, 21) }
+        assertTrue(next.days.none { it.isToday })
         vm.previousWeek(); vm.previousWeek()
         val previous = awaitState { it.weekStart == LocalDate.of(2026, 12, 7) }
         assertTrue(previous.days.none { it.isToday })
         vm.backToToday()
-        assertEquals(LocalDate.of(2026, 12, 14), awaitState { it.weekStart.dayOfMonth == 14 }.weekStart)
+        assertTrue(awaitState { it.weekStart == LocalDate.of(2026, 12, 14) }.days[1].isToday)
     }
 
     @Test
@@ -98,8 +99,10 @@ class HomeViewModelTest {
         awaitState { true }
         env.clock.date = LocalDate.of(2026, 12, 21)
         vm.refreshToday()
-        val s = awaitState { it.today == LocalDate.of(2026, 12, 21) && it.todayItems.isNotEmpty() }
+        // La date et la semaine changent ensemble : aucun état intermédiaire n'est publié.
+        val s = awaitState { it.today == LocalDate.of(2026, 12, 21) }
         assertEquals(LocalDate.of(2026, 12, 21), s.weekStart)
+        assertEquals(listOf("Lundi suivant"), awaitState { it.todayItems.isNotEmpty() }.todayItems.map { it.taskName })
     }
 
     @Test
