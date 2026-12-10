@@ -32,6 +32,8 @@ data class CreateTaskUiState(
     val recurrence: RecurrenceChoice = RecurrenceChoice.NONE,
     /** N de « toutes les N semaines ». */
     val weeks: Int = 2,
+    /** Date ferme (US-05) ; faux = date flexible (défaut). Sans effet pour un créneau. */
+    val firm: Boolean = false,
     /** Tâche modifiée, ou null pour une création. */
     val editingId: Long? = null,
     /** Erreur affichée seulement après une tentative d'enregistrement ou une saisie. */
@@ -104,6 +106,7 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
             endDate = (s as? Schedule.Slot)?.end ?: s.start,
             recurrence = choice,
             weeks = weeks,
+            firm = task.firm,
             editingId = task.id,
         )
     }
@@ -134,6 +137,8 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
         }
     }
 
+    fun onFirmChange(firm: Boolean) = _state.update { it.copy(firm = firm) }
+
     fun onRecurrenceChange(choice: RecurrenceChoice) = _state.update { it.copy(recurrence = choice) }
 
     fun onWeeksChange(weeks: Int) = _state.update { it.copy(weeks = weeks.coerceIn(2, TaskRules.MAX_WEEKS)) }
@@ -151,10 +156,10 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
         viewModelScope.launch {
             val id = current.editingId
             if (id == null) {
-                val allocation = repository.createTask(current.name, current.schedule())
+                val allocation = repository.createTask(current.name, current.schedule(), current.firm && current.kind == ScheduleKind.FIXED)
                 _state.update { it.copy(saving = false, saved = allocation, finished = true) }
             } else {
-                repository.updateTask(id, current.name, current.schedule())
+                repository.updateTask(id, current.name, current.schedule(), current.firm && current.kind == ScheduleKind.FIXED)
                 _state.update { it.copy(saving = false, finished = true) }
             }
         }

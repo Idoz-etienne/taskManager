@@ -5,7 +5,31 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
-data class DayPlan(val date: LocalDate, val isToday: Boolean, val entries: List<OccurrenceView>)
+/**
+ * Un jour de la semaine : ses gommettes ([entries]) et les gommettes fantômes ([ghosts]) des
+ * dates flexibles décalées qui ont quitté ce jour (US-20).
+ */
+data class DayPlan(
+    val date: LocalDate,
+    val isToday: Boolean,
+    val entries: List<OccurrenceView>,
+    val ghosts: List<OccurrenceView> = emptyList(),
+)
+
+/** Contour d'une gommette. */
+enum class StickerOutline {
+    /** Contour discret de la couleur. */
+    PLAIN,
+
+    /** Jour fixé dans un créneau : contour noir plein (US-15). */
+    PINNED,
+
+    /** Créneau en retard : gommette pleine + contour pointillé (US-22). */
+    LATE,
+
+    /** Jour quitté par un décalage : contour pointillé sans remplissage (US-20). */
+    GHOST,
+}
 
 object Planner {
 
@@ -15,11 +39,17 @@ object Planner {
 
     fun weekDays(weekStart: LocalDate): List<LocalDate> = (0L until 7L).map { weekStart.plusDays(it) }
 
+    /** Créneau à faire dont la période est terminée (US-22). */
+    fun isLate(occurrence: OccurrenceView, today: LocalDate): Boolean =
+        occurrence.isSlot && occurrence.status == OccurrenceStatus.TODO && occurrence.endDate.isBefore(today)
+
     /**
      * Jour(s) où la gommette d'une occurrence s'affiche :
-     * date fixe → sa date ; créneau → chaque jour de la période, ou seulement le jour fixé (US-14, US-15).
+     * date fixe → sa date (actuelle, après décalage) ; créneau → chaque jour de la période, ou
+     * seulement le jour fixé (US-14, US-15) ; créneau en retard → aujourd'hui seulement (US-22).
      */
-    fun appearsOn(occurrence: OccurrenceView, day: LocalDate): Boolean = when {
+    fun appearsOn(occurrence: OccurrenceView, day: LocalDate, today: LocalDate): Boolean = when {
+        isLate(occurrence, today) -> day == today
         !occurrence.isSlot -> occurrence.date == day
         occurrence.pinnedDate != null -> occurrence.pinnedDate == day
         else -> !day.isBefore(occurrence.date) && !day.isAfter(occurrence.endDate)
@@ -29,22 +59,37 @@ object Planner {
     fun isPinnedOn(occurrence: OccurrenceView, day: LocalDate): Boolean =
         occurrence.isSlot && occurrence.pinnedDate == day
 
+    /** Contour de la gommette de [occurrence] affichée le jour [day]. Le retard l'emporte sur le jour fixé. */
+    fun outlineOn(occurrence: OccurrenceView, day: LocalDate, today: LocalDate): StickerOutline = when {
+        isLate(occurrence, today) -> StickerOutline.LATE
+        isPinnedOn(occurrence, day) -> StickerOutline.PINNED
+        else -> StickerOutline.PLAIN
+    }
+
     /** Les 7 jours (lundi → dimanche) avec leurs gommettes, dans l'ordre de création des tâches. */
     fun week(weekStart: LocalDate, today: LocalDate, occurrences: List<OccurrenceView>): List<DayPlan> {
         val sorted = occurrences.sortedWith(compareBy({ it.taskId }, { it.occurrenceId }))
         return weekDays(weekStart).map { day ->
-            DayPlan(date = day, isToday = day == today, entries = sorted.filter { appearsOn(it, day) })
+            DayPlan(
+                date = day,
+                isToday = day == today,
+                entries = sorted.filter { appearsOn(it, day, today) },
+                ghosts = sorted.filter { day in it.ghostDates },
+            )
         }
     }
 
     /**
      * « À faire aujourd'hui » : occurrences encore à faire prévues aujourd'hui. Un créneau y
-     * figure chaque jour de sa période, sauf avant le jour fixé s'il y en a un.
+     * figure chaque jour de sa période, sauf avant le jour fixé s'il y en a un ; un créneau en
+     * retard et une date décalée à aujourd'hui y figurent aussi (US-11, US-20, US-22).
+     * Les retards viennent en tête.
      */
     fun todayList(today: LocalDate, occurrences: List<OccurrenceView>): List<OccurrenceView> =
         occurrences
-            .filter { it.status == OccurrenceStatus.TODO && isDueToday(it, today) }
-            .sortedWith(compareBy({ it.taskId }, { it.occurrenceId }))
+            .filter { it.status == OccurrenceStatus.TODO && (isDueToday(it, today) || isLate(it, today)) }
+            .distinctBy { it.occurrenceId }
+            .sortedWith(compareBy({ !isLate(it, today) && it.shifts == 0 }, { it.taskId }, { it.occurrenceId }))
 
     private fun isDueToday(o: OccurrenceView, today: LocalDate): Boolean = when {
         !o.isSlot -> o.date == today

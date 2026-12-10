@@ -9,9 +9,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.idoz.taskmanager.core.OccurrenceStatus
+import com.idoz.taskmanager.core.DelayEngine
 import com.idoz.taskmanager.core.Planner
+import com.idoz.taskmanager.core.StickerOutline
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import com.idoz.taskmanager.ui.dayMonthLabel
 import com.idoz.taskmanager.ui.shortLabel
+import com.idoz.taskmanager.ui.stickerState
 import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,6 +93,13 @@ fun HomeScreen(
         viewModel.refreshToday()
         onPauseOrDispose { }
     }
+    // Passage de minuit pendant que l'app est ouverte (US-19).
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            viewModel.onTick()
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -126,7 +138,7 @@ fun HomeScreen(
                     onToday = viewModel::backToToday,
                 )
             }
-            item { WeekStrip(state.days, onDayClick = { selectedDay = it }) }
+            item { WeekStrip(state.days, state.today, onDayClick = { selectedDay = it }) }
             item {
                 Spacer(Modifier.height(8.dp))
                 Text("À faire aujourd'hui", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -143,6 +155,7 @@ fun HomeScreen(
             items(state.todayItems, key = { it.occurrenceId }) { item ->
                 SwipeToDoneRow(
                     item = item,
+                    late = Planner.isLate(item, state.today),
                     daysLeft = Planner.daysLeft(item, state.today),
                     onDone = {
                         viewModel.markDone(item.occurrenceId)
@@ -213,7 +226,7 @@ private fun DayDialog(
         title = { Text(day.date.dayMonthLabel()) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (day.entries.isEmpty()) Text("Aucune tâche ce jour-là.", color = Muted)
+                if (day.entries.isEmpty() && day.ghosts.isEmpty()) Text("Aucune tâche ce jour-là.", color = Muted)
                 day.entries.forEach { occ ->
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,18 +234,12 @@ private fun DayDialog(
                                 occ.sticker,
                                 status = occ.status,
                                 size = 20.dp,
-                                pinned = Planner.isPinnedOn(occ, day.date),
+                                outline = Planner.outlineOn(occ, day.date, today),
                             )
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(occ.taskName, style = MaterialTheme.typography.bodyLarge)
-                                if (occ.isSlot) {
-                                    Text(
-                                        "Créneau du ${occ.date.shortLabel()} au ${occ.endDate.shortLabel()}",
-                                        color = Muted,
-                                        fontSize = 12.sp,
-                                    )
-                                }
+                                occurrenceDetail(occ, today)?.let { Text(it, color = Muted, fontSize = 12.sp) }
                             }
                         }
                         Row {
@@ -243,6 +250,16 @@ private fun DayDialog(
                                     TextButton(onClick = { onPin(occ, day.date) }) { Text("Fixer ce jour") }
                             }
                             TextButton(onClick = { onEdit(occ) }) { Text("Modifier la tâche") }
+                        }
+                    }
+                }
+                day.ghosts.forEach { occ ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StickerView(occ.sticker, size = 20.dp, outline = StickerOutline.GHOST)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(occ.taskName, style = MaterialTheme.typography.bodyLarge, color = Muted)
+                            Text("Décalée au ${occ.date.shortLabel()}", color = Muted, fontSize = 12.sp)
                         }
                     }
                 }
@@ -280,16 +297,16 @@ private fun WeekHeader(
 }
 
 @Composable
-private fun WeekStrip(days: List<DayPlan>, onDayClick: (LocalDate) -> Unit) {
+private fun WeekStrip(days: List<DayPlan>, today: LocalDate, onDayClick: (LocalDate) -> Unit) {
     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, tonalElevation = 0.dp, shadowElevation = 1.dp) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp)) {
-            days.forEach { day -> DayColumn(day, Modifier.weight(1f), onClick = { onDayClick(day.date) }) }
+            days.forEach { day -> DayColumn(day, today, Modifier.weight(1f), onClick = { onDayClick(day.date) }) }
         }
     }
 }
 
 @Composable
-private fun DayColumn(day: DayPlan, modifier: Modifier, onClick: () -> Unit) {
+private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
             .clickable(onClickLabel = "Voir le jour", onClick = onClick)
@@ -317,16 +334,19 @@ private fun DayColumn(day: DayPlan, modifier: Modifier, onClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.heightIn(min = 20.dp),
         ) {
-            day.entries.take(MAX_STICKERS_PER_DAY).forEach { entry ->
+            val stickers = day.entries.map { it to Planner.outlineOn(it, day.date, today) } +
+                day.ghosts.map { it to StickerOutline.GHOST }
+            stickers.take(MAX_STICKERS_PER_DAY).forEach { (entry, outline) ->
                 StickerView(
                     entry.sticker,
                     status = entry.status,
                     size = 16.dp,
                     contentDescription = entry.taskName,
-                    pinned = Planner.isPinnedOn(entry, day.date),
+                    outline = outline,
+                    stateDescription = stickerState(entry.status, outline),
                 )
             }
-            val extra = day.entries.size - MAX_STICKERS_PER_DAY
+            val extra = stickers.size - MAX_STICKERS_PER_DAY
             if (extra > 0) Text("+$extra", fontSize = 11.sp, color = Muted)
         }
     }
@@ -334,7 +354,7 @@ private fun DayColumn(day: DayPlan, modifier: Modifier, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeToDoneRow(item: OccurrenceView, daysLeft: Long?, onDone: () -> Unit) {
+private fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?, onDone: () -> Unit) {
     val state = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.StartToEnd) {
@@ -366,20 +386,30 @@ private fun SwipeToDoneRow(item: OccurrenceView, daysLeft: Long?, onDone: () -> 
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
-                StickerView(item.sticker, size = 22.dp)
+                StickerView(item.sticker, size = 22.dp, outline = if (late) StickerOutline.LATE else StickerOutline.PLAIN)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(item.taskName, style = MaterialTheme.typography.bodyLarge)
-                    if (daysLeft != null) {
-                        Text(
-                            if (daysLeft <= 1L) "Dernier jour du créneau" else "Il vous reste $daysLeft j",
-                            color = Muted,
-                            fontSize = 12.sp,
-                        )
+                    val detail = when {
+                        late -> "En retard : créneau terminé le ${item.endDate.shortLabel()}"
+                        item.shifts > 0 -> "Décalée du ${item.originalDate.shortLabel()}" +
+                            if (item.shifts >= DelayEngine.MAX_SHIFTS) " · dernier jour" else ""
+                        daysLeft != null -> if (daysLeft <= 1L) "Dernier jour du créneau" else "Il vous reste $daysLeft j"
+                        else -> null
                     }
+                    if (detail != null) Text(detail, color = Muted, fontSize = 12.sp)
                 }
                 Text("→ glisser", color = Muted, fontSize = 12.sp)
             }
         }
     }
+}
+
+/** Précision sous le nom d'une tâche dans le détail d'un jour. */
+private fun occurrenceDetail(occ: OccurrenceView, today: LocalDate): String? = when {
+    Planner.isLate(occ, today) -> "En retard : créneau du ${occ.date.shortLabel()} au ${occ.endDate.shortLabel()}"
+    occ.isSlot -> "Créneau du ${occ.date.shortLabel()} au ${occ.endDate.shortLabel()}"
+    occ.shifts > 0 -> "Décalée du ${occ.originalDate.shortLabel()}"
+    occ.isFirm -> "Date ferme"
+    else -> null
 }

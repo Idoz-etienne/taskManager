@@ -4,7 +4,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 
 *Hokori* (誇り / 埃) veut dire à la fois « fierté » et « poussière » en japonais : la poussière, c'est la tâche ; la fierté, c'est de l'avoir faite.
 
-## État : incrément 2 (récurrence et créneaux)
+## État : incrément 3 (retard et décalage)
 
 Incrément 1 :
 - Créer une tâche à date fixe (nom obligatoire), avec une gommette forme × couleur attribuée automatiquement.
@@ -20,6 +20,16 @@ Incrément 2 :
 - **Modifier** (US-09) : le nom change partout ; la planification ne change que les occurrences à venir non faites (une période en cours déjà faite n'est pas recréée).
 - **Supprimer** (US-10) : les occurrences à venir disparaissent, l'historique reste, la gommette redevient libre.
 - **Exporter** (US-34) : menu ☰ › Sauvegarde › Exporter, fichier JSON versionné (`formatVersion`) enregistré via le sélecteur de fichiers Android.
+
+Incrément 3 :
+- **Date ferme / flexible** (US-05) : interrupteur « Date ferme » dans le formulaire, visible seulement pour une date fixe ; flexible par défaut (les tâches existantes le deviennent à la mise à jour).
+- **Mise à jour quotidienne** (US-19) : à chaque ouverture de l'app et au passage de minuit (vérifié chaque minute pendant que l'app est ouverte). Après plusieurs jours sans ouvrir l'app, le rattrapage donne le même résultat que des passages quotidiens.
+- **Décalage automatique** (US-20) : une date flexible non faite glisse au lendemain, 2 fois au plus, puis est manquée le jour suivant la 2ᵉ date décalée. Chaque jour quitté garde une gommette **fantôme** (contour pointillé, sans remplissage). Un décalage qui atteindrait l'occurrence suivante n'a pas lieu : l'occurrence est manquée. Dans « À faire aujourd'hui » : « Décalée du … » (« · dernier jour » au 2ᵉ décalage).
+- **Date ferme manquée** (US-21) : rouge dès le lendemain, sans décalage.
+- **Créneau en retard** (US-22) : après sa période, gommette pleine + contour pointillé, affichée sur aujourd'hui seulement (le pointillé remplace le contour noir d'un jour fixé), en tête de « À faire aujourd'hui ». Manqué au début de l'occurrence suivante ; un créneau ponctuel est manqué 7 jours après sa fin. Un créneau n'est jamais décalé.
+- **Liste du jour** (US-11) : retards et dates décalées en tête de liste ; un swipe les marque faits (gommette verte sur la date actuelle ou la période du créneau).
+- Supprimer une tâche efface aussi ses occurrences en retard.
+- Base v3 (migration v2 → v3) ; l'export JSON gagne les clés `firm` et `shifts` (format inchangé : `formatVersion` 1).
 
 Les occurrences récurrentes sont matérialisées sur un an glissant, prolongé à chaque ouverture de l'app.
 
@@ -72,7 +82,12 @@ La campagne de régression (automatique et manuelle) est décrite dans [docs/cam
 | `Increment2ScenarioTest.supprimer_une_tache_garde_l_historique` | US-08, US-10 |
 | `Increment2ScenarioTest.mes_taches_recherche_et_filtres` | US-08 |
 | `Increment2ScenarioTest.exporter_mes_donnees_en_json` | US-34 |
-| `DatabaseSchemaTest` (migration v1 → v2 avec données) | T-01 |
+| `Increment3ScenarioTest.demo_flexible_decalee_deux_fois_puis_rouge_ferme_rouge_le_lendemain` | US-05, US-11, US-19, US-20, US-21 |
+| `Increment3ScenarioTest.date_ferme_proposee_seulement_pour_une_date_fixe` | US-05 |
+| `Increment3ScenarioTest.creneau_en_retard_sur_aujourd_hui_puis_fait_d_un_swipe` | US-11, US-12, US-22 |
+| `Increment3ScenarioTest.creneau_en_retard_manque_au_debut_de_l_occurrence_suivante` | US-19, US-22 |
+| `Increment3ScenarioTest.rattrapage_apres_plusieurs_jours_sans_ouvrir_l_app` | US-19, US-20 |
+| `DatabaseSchemaTest` (migrations v1 → v2 et v2 → v3 avec données) | T-01 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
 
 ### Traçabilité des tests unitaires (incrément 2)
@@ -86,3 +101,14 @@ La campagne de régression (automatique et manuelle) est décrite dans [docs/cam
 | `app` `TaskFormViewModelTest` | US-03, US-04, US-09, US-10 |
 | `app` `TaskListViewModelTest` | US-08 |
 | `app` `BackupViewModelTest` | US-34 |
+
+### Traçabilité des tests unitaires (incrément 3)
+
+| Classe | User stories |
+|---|---|
+| `core` `DelayEngineTest` | US-05, US-19 (rattrapage = passages quotidiens), US-20, US-21, US-22 |
+| `core` `LatePlannerTest` | US-11, US-20 (fantômes), US-22 (retard sur aujourd'hui, contour) |
+| `core` `SlotPlannerTest` (mis à jour) | US-22 : un créneau terminé non fait reste dans la liste du jour |
+| `app` `DelayRepositoryTest` | US-05, US-19, US-20, US-21, US-22, US-10 (retards effacés), US-34 (clés `firm`, `shifts`) |
+| `app` `TaskFormViewModelTest` | US-05 |
+| `app` `HomeViewModelTest` | US-19 (changement de jour), US-20, US-22 |

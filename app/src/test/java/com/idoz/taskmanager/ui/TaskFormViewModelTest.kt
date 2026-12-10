@@ -81,6 +81,40 @@ class TaskFormViewModelTest {
     }
 
     @Test
+    fun `date flexible par defaut, date ferme sur demande (US-05)`() {
+        assertFalse(vm.state.value.firm)
+        vm.onNameChange("Loyer")
+        vm.onFirmChange(true)
+        vm.save()
+        await { it.finished }
+        assertTrue(tasks().single().firm)
+    }
+
+    @Test
+    fun `date ferme ignoree pour un creneau`() {
+        vm.onNameChange("Balai")
+        vm.onFirmChange(true)
+        vm.onKindChange(ScheduleKind.SLOT)
+        vm.save()
+        await { it.finished }
+        assertFalse(tasks().single().firm)
+    }
+
+    @Test
+    fun `modifier - date ferme pre-remplie`() {
+        val id = runBlocking {
+            env.repository.createTask("Loyer", Schedule.Fixed(DEMO_DAY), firm = true)
+            env.repository.observeTasks().first().single().id
+        }
+        vm.startEdit(id)
+        assertTrue(await { it.editingId == id && !it.saving }.firm)
+        vm.onFirmChange(false)
+        vm.save()
+        await { it.finished }
+        assertFalse(tasks().single().firm)
+    }
+
+    @Test
     fun `toutes les N semaines borne entre 2 et 52`() {
         vm.onRecurrenceChange(RecurrenceChoice.EVERY_N_WEEKS)
         vm.onWeeksChange(1)

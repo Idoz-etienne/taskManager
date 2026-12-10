@@ -95,7 +95,11 @@ private fun TaskRow(task: Task, onClick: () -> Unit) {
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(task.name, style = MaterialTheme.typography.bodyLarge)
-                Text(task.schedule.summary(), color = Muted, fontSize = 12.sp)
+                Text(
+                    task.schedule.summary() + if (task.firm) " · date ferme" else "",
+                    color = Muted,
+                    fontSize = 12.sp,
+                )
             }
         }
     }

@@ -47,7 +47,8 @@ class SlotPlannerTest {
         assertEquals(1, Planner.todayList(today, listOf(slot(pinned = today))).size)
         assertEquals(1, Planner.todayList(today, listOf(slot(pinned = monday))).size)
         assertEquals(0, Planner.todayList(today, listOf(slot(status = OccurrenceStatus.DONE))).size)
-        assertEquals(0, Planner.todayList(sunday.plusDays(1), listOf(slot())).size)
+        // Depuis l'incrément 3, un créneau terminé non fait reste dans la liste, en retard (US-22).
+        assertEquals(1, Planner.todayList(sunday.plusDays(1), listOf(slot())).size)
     }
 
     @Test

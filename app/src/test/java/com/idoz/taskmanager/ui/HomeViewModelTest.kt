@@ -113,4 +113,37 @@ class HomeViewModelTest {
         vm.refreshToday()
         assertEquals(LocalDate.of(2026, 12, 28), awaitState { it.today == DEMO_DAY.plusDays(1) }.weekStart)
     }
+
+    @Test
+    fun `changement de jour - date flexible decalee en tete de liste, fantome sur la veille (US-19, US-20)`() {
+        runBlocking { env.repository.createOneOffTask("Arroser", DEMO_DAY) }
+        awaitState { it.todayItems.isNotEmpty() }
+        env.clock.date = DEMO_DAY.plusDays(1)
+        vm.onTick()
+        val s = awaitState { it.today == DEMO_DAY.plusDays(1) && it.todayItems.isNotEmpty() }
+        assertEquals(1, s.todayItems.single().shifts)
+        assertEquals(listOf("Arroser"), s.days[1].ghosts.map { it.taskName })
+        assertEquals(listOf("Arroser"), s.days[2].entries.map { it.taskName })
+    }
+
+    @Test
+    fun `creneau d'une semaine passee en retard - affiche sur aujourd'hui (US-22)`() {
+        runBlocking {
+            env.clock.date = LocalDate.of(2026, 12, 7)
+            env.repository.createTask("Vitres", com.idoz.taskmanager.core.Schedule.Slot(LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 9)))
+            env.clock.date = DEMO_DAY
+        }
+        vm.refreshToday()
+        val s = awaitState { it.todayItems.isNotEmpty() }
+        assertEquals(listOf("Vitres"), s.todayItems.map { it.taskName })
+        assertEquals(listOf("Vitres"), s.days[1].entries.map { it.taskName })
+        assertTrue(s.days.filter { !it.isToday }.all { it.entries.isEmpty() })
+    }
+
+    @Test
+    fun `onTick sans changement de jour ne fait rien`() {
+        val before = awaitState { true }
+        vm.onTick()
+        assertEquals(before.today, vm.state.value.today)
+    }
 }

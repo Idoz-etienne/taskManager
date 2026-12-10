@@ -54,14 +54,26 @@ data class Task(
     val name: String,
     val sticker: Sticker,
     val schedule: Schedule,
+    /**
+     * Date ferme (US-05) : non faite à sa date, elle est manquée dès le lendemain.
+     * Sinon (défaut) date flexible : décalée au lendemain, 2 fois au plus (US-20).
+     * Toujours faux pour un créneau.
+     */
+    val firm: Boolean = false,
 )
 
+/**
+ * Statuts stockés. « En retard » n'est pas stocké : c'est un créneau à faire dont la
+ * période est terminée (voir [Planner.isLate]).
+ */
 enum class OccurrenceStatus { TODO, DONE, MISSED, CANCELLED }
 
 /**
  * Une occurrence = une fois où la tâche doit être faite. Elles sont matérialisées en base.
  * Pour un créneau, [date] est le premier jour de la période et [endDate] le dernier ;
  * [pinnedDate] est le jour fixé par l'utilisateur dans la période (US-15).
+ * Pour une date flexible décalée (US-20), [date] est la date actuelle et [shifts] le nombre
+ * de décalages d'un jour : la date d'origine est `date - shifts`.
  */
 data class Occurrence(
     val id: Long,
@@ -70,7 +82,10 @@ data class Occurrence(
     val status: OccurrenceStatus,
     val endDate: LocalDate = date,
     val pinnedDate: LocalDate? = null,
-)
+    val shifts: Int = 0,
+) {
+    val originalDate: LocalDate get() = date.minusDays(shifts.toLong())
+}
 
 /** Occurrence enrichie des informations de sa tâche, pour l'affichage. */
 data class OccurrenceView(
@@ -83,4 +98,13 @@ data class OccurrenceView(
     val endDate: LocalDate = date,
     val pinnedDate: LocalDate? = null,
     val isSlot: Boolean = false,
-)
+    /** Nombre de décalages subis (date flexible, US-20). */
+    val shifts: Int = 0,
+    /** Date ferme (US-05). */
+    val isFirm: Boolean = false,
+) {
+    val originalDate: LocalDate get() = date.minusDays(shifts.toLong())
+
+    /** Jours quittés par les décalages : une gommette fantôme sur chacun. */
+    val ghostDates: List<LocalDate> get() = (shifts downTo 1).map { date.minusDays(it.toLong()) }
+}
