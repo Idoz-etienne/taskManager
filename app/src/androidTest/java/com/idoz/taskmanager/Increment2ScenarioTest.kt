@@ -109,7 +109,9 @@ class Increment2ScenarioTest {
         waitForText("Rien de prévu aujourd'hui", substring = true)
 
         // US-03, US-04 : « Balai, chaque semaine, lun.–dim. ».
-        compose.onNodeWithContentDescription("Nouvelle tâche").performClick()
+        // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
         compose.onNode(hasSetTextAction()).performTextInput("Balai")
         click("Créneau (période libre)")
@@ -143,7 +145,9 @@ class Increment2ScenarioTest {
     @Test
     fun date_fixe_mensuelle_visible_le_mois_suivant() {
         launch()
-        compose.onNodeWithContentDescription("Nouvelle tâche").performClick()
+        // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Payer le loyer")
         click("Chaque mois, le 3e mardi")
         click("Enregistrer")

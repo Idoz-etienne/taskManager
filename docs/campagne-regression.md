@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : incrément 5 (version 0.5.0).
+Mise à jour : incrément 6 (version 0.6.0).
 
 ## 1. Partie automatique
 
@@ -8,8 +8,8 @@ Workflow GitHub **Régression** (Actions › Régression › Run workflow ; auto
 
 | Lot | Contenu | Où |
 |---|---|---|
-| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage | `core/src/test` |
-| Tests unitaires app | Dépôt Room, ViewModels, export JSON, notifications et alarmes (Robolectric) | `app/src/test` |
+| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage, grille du mois, message du jour, choix de gommette, bouton + | `core/src/test` |
+| Tests unitaires app | Dépôt Room, ViewModels, export et import JSON, notifications et alarmes, réglages (Robolectric) | `app/src/test` |
 | Tests système | Scénarios bout en bout sur émulateur API 26, 30 et 34, dont notifications réelles et une vraie alarme Android | `app/src/androidTest` |
 | Migration de base | Base v1 avec données → v2, v2 → v3, v3 → v4, puis utilisation normale | `DatabaseSchemaTest` |
 
@@ -48,6 +48,12 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M25 | Laisser un conflit sans réponse jusqu'à la date de l'occurrence : le choix pré-coché est appliqué, le bandeau disparaît | US-32 | Vrai passage des jours |
 | M26 | Premier jour d'une absence : notification « Bonne absence ! » à l'heure du rappel ; les jours suivants, aucune notification (sauf tâche faisable hors domicile) | US-33 | Vraie journée, volet réel |
 | M27 | Notification « N conflits à arbitrer » : un appui ouvre l'écran des conflits | US-33 | Volet de notifications réel |
+| M28 | Vue mois sur le téléphone : grille lisible, jours voisins estompés, hachures et gommettes distinguables (3 + « +N ») | US-16 | Rendu visuel |
+| M29 | Réglages › prénom : « Bonjour …, » ; le lendemain, le message a changé | US-17 | Vrai changement de jour |
+| M30 | Choisir une gommette : les gommettes prises sont bien reconnaissables ; elle apparaît partout (semaine, mois, liste) | US-07 | Rendu visuel |
+| M31 | Bouton + depuis la semaine suivante et depuis un autre mois : dates proposées correctes | US-18 | Ergonomie |
+| M32 | Exporter vers **Google Drive**, désinstaller, réinstaller, **Importer** depuis Drive : tâches, historique et absences retrouvés | US-34, US-35 | Vrai sélecteur de fichiers, vrai changement de téléphone |
+| M33 | Importer un fichier qui n'est pas une sauvegarde (photo, texte) : refusé, données intactes | US-35 | Vrai sélecteur de fichiers |
 
 ## 3. Historique
 
@@ -58,6 +64,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.3.0 | 3 | Date ferme / flexible, décalage et fantômes, manquées, créneau en retard, rattrapage ; migration v2 → v3 ; M9–M13 |
 | 0.4.0 | 4 | Rappel quotidien (9 h 30 ou alarme du réveil), reprogrammation (redémarrage, changement d'alarme), notification de décalage et « Déjà faite », bandeau notifications coupées ; M14–M20 |
 | 0.5.0 | 5 | Absences (hachures, liste, modification, suppression), faisable hors domicile, règles d'absence et conflits à arbitrer, choix par défaut à l'échéance, notifications d'absence, sélecteur de plage sur calendrier ; migration v3 → v4 ; M21–M27 |
+| 0.6.0 | 6 | Vue mois, message d'accueil et réglage du prénom, choix de gommette, bouton + pré-rempli (tâche ou absence), import d'une sauvegarde ; pas de migration ; M28–M33 |
 
 ## 4. Outils de test (APK debug)
 

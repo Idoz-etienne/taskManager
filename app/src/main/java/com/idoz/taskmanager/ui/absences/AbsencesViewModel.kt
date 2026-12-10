@@ -58,9 +58,25 @@ class AbsencesViewModel(private val repository: TaskRepository) : ViewModel() {
             AbsencesUiState(today, listing.shown.map(::row), listing.later.map(::row), loaded = true)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AbsencesUiState(repository.today()))
 
+    /** Vrai si le formulaire a été pré-rempli par le bouton + : l'écran défile jusqu'à lui. */
+    private val _focusForm = MutableStateFlow(false)
+    val focusForm: StateFlow<Boolean> = _focusForm.asStateFlow()
+
     /** Formulaire neuf à chaque ouverture de l'écran. */
     fun reset() {
         _form.value = AbsenceForm(start = repository.today())
+        _focusForm.value = false
+    }
+
+    /** « Nouvelle absence » depuis le bouton + (US-18) : formulaire pré-rempli avec ces dates. */
+    fun prefill(start: LocalDate, end: LocalDate) {
+        _form.value = AbsenceForm(start = start, end = end)
+        _focusForm.value = true
+    }
+
+    /** Le défilement vers le formulaire a eu lieu. */
+    fun formFocused() {
+        _focusForm.value = false
     }
 
     fun onNameChange(value: String) = _form.update { it.copy(name = value, error = null) }

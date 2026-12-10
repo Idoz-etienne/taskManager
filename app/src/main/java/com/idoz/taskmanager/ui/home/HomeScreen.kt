@@ -2,6 +2,11 @@ package com.idoz.taskmanager.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import java.time.YearMonth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -12,6 +17,9 @@ import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.DelayEngine
 import com.idoz.taskmanager.core.Planner
 import com.idoz.taskmanager.core.StickerOutline
+import com.idoz.taskmanager.core.DateSpan
+import com.idoz.taskmanager.core.PeriodKind
+import com.idoz.taskmanager.ui.monthTitle
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import com.idoz.taskmanager.ui.dayMonthLabel
@@ -82,7 +90,8 @@ private const val MAX_STICKERS_PER_DAY = 4
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
-    onCreateTask: () -> Unit,
+    /** Bouton + › Nouvelle tâche, date pré-remplie selon la période affichée (US-18). */
+    onCreateTask: (LocalDate) -> Unit,
     onOpenTasks: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onEditTask: (Long) -> Unit = {},
@@ -90,6 +99,9 @@ fun HomeScreen(
     onEnableNotifications: () -> Unit = {},
     onOpenAbsences: () -> Unit = {},
     onOpenConflicts: () -> Unit = {},
+    /** Bouton + › Nouvelle absence, dates pré-remplies (US-18). */
+    onCreateAbsence: (DateSpan) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -112,12 +124,10 @@ fun HomeScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onCreateTask,
-                containerColor = Ink,
-                contentColor = Color.White,
-                modifier = Modifier.semantics { contentDescription = "Nouvelle tâche" },
-            ) { Text("+", fontSize = 28.sp) }
+            AddButton(
+                onNewTask = { onCreateTask(state.newTaskDate) },
+                onNewAbsence = { onCreateAbsence(state.newAbsence) },
+            )
         },
     ) { padding ->
         LazyColumn(
@@ -127,18 +137,22 @@ fun HomeScreen(
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Bonjour,",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            state.greeting,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        // Message du jour (US-17).
+                        if (state.message.isNotEmpty()) Text(state.message, color = Muted, style = MaterialTheme.typography.bodyMedium)
+                    }
                     MainMenu(
                         conflicts = state.pendingConflicts,
                         onOpenTasks = onOpenTasks,
                         onOpenBackup = onOpenBackup,
                         onOpenAbsences = onOpenAbsences,
                         onOpenConflicts = onOpenConflicts,
+                        onOpenSettings = onOpenSettings,
                     )
                 }
             }
@@ -148,16 +162,26 @@ fun HomeScreen(
             if (state.pendingConflicts > 0) {
                 item { ConflictsBanner(state.pendingConflicts, onOpenConflicts) }
             }
+            item { ViewToggle(state.view, onSelect = viewModel::showView) }
             item {
+                val month = state.view == PeriodKind.MONTH
                 WeekHeader(
-                    title = weekTitle(state.weekStart),
-                    showToday = state.days.none { it.isToday },
-                    onPrevious = viewModel::previousWeek,
-                    onNext = viewModel::nextWeek,
+                    title = if (month) monthTitle(state.month) else weekTitle(state.weekStart),
+                    showToday = !state.showsToday,
+                    onPrevious = viewModel::previous,
+                    onNext = viewModel::next,
                     onToday = viewModel::backToToday,
+                    previousLabel = if (month) "Mois précédent" else "Semaine précédente",
+                    nextLabel = if (month) "Mois suivant" else "Semaine suivante",
                 )
             }
-            item { WeekStrip(state.days, state.today, onDayClick = { selectedDay = it }) }
+            item {
+                if (state.view == PeriodKind.MONTH) {
+                    MonthGridView(state.days, state.month, state.today, onDayClick = { selectedDay = it })
+                } else {
+                    WeekStrip(state.days, state.today, onDayClick = { selectedDay = it })
+                }
+            }
             item {
                 Spacer(Modifier.height(8.dp))
                 Text("À faire aujourd'hui", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -272,6 +296,7 @@ private fun MainMenu(
     onOpenBackup: () -> Unit,
     onOpenAbsences: () -> Unit,
     onOpenConflicts: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -303,6 +328,10 @@ private fun MainMenu(
             DropdownMenuItem(text = { Text("Sauvegarde") }, onClick = {
                 open = false
                 onOpenBackup()
+            })
+            DropdownMenuItem(text = { Text("Réglages") }, onClick = {
+                open = false
+                onOpenSettings()
             })
         }
     }
@@ -381,9 +410,11 @@ private fun WeekHeader(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onToday: () -> Unit,
+    previousLabel: String = "Semaine précédente",
+    nextLabel: String = "Semaine suivante",
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        TextButton(onClick = onPrevious, modifier = Modifier.semantics { contentDescription = "Semaine précédente" }) {
+        TextButton(onClick = onPrevious, modifier = Modifier.semantics { contentDescription = previousLabel }) {
             Text("‹", fontSize = 22.sp)
         }
         Text(
@@ -395,7 +426,7 @@ private fun WeekHeader(
         if (showToday) {
             TextButton(onClick = onToday) { Text("Aujourd'hui") }
         }
-        TextButton(onClick = onNext, modifier = Modifier.semantics { contentDescription = "Semaine suivante" }) {
+        TextButton(onClick = onNext, modifier = Modifier.semantics { contentDescription = nextLabel }) {
             Text("›", fontSize = 22.sp)
         }
     }
@@ -523,4 +554,141 @@ private fun occurrenceDetail(occ: OccurrenceView, today: LocalDate): String? = w
     occ.shifts > 0 -> "Décalée du ${occ.originalDate.shortLabel()}"
     occ.isFirm -> "Date ferme"
     else -> null
+}
+
+/** Bouton + (US-18) : « Nouvelle tâche » ou « Nouvelle absence », pré-remplies sur la période affichée. */
+@Composable
+private fun AddButton(onNewTask: () -> Unit, onNewAbsence: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FloatingActionButton(
+            onClick = { open = true },
+            containerColor = Ink,
+            contentColor = Color.White,
+            modifier = Modifier.semantics { contentDescription = "Ajouter" },
+        ) { Text("+", fontSize = 28.sp) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("Nouvelle tâche") }, onClick = {
+                open = false
+                onNewTask()
+            })
+            DropdownMenuItem(text = { Text("Nouvelle absence") }, onClick = {
+                open = false
+                onNewAbsence()
+            })
+        }
+    }
+}
+
+/** Bascule Semaine / Mois (US-16). */
+@Composable
+private fun ViewToggle(view: PeriodKind, onSelect: (PeriodKind) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF0F0EA)).padding(3.dp),
+    ) {
+        listOf(PeriodKind.WEEK to "Semaine", PeriodKind.MONTH to "Mois").forEach { (kind, label) ->
+            val selected = kind == view
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (selected) Color.White else Color.Transparent)
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(kind) })
+                    .padding(vertical = 8.dp),
+            ) {
+                Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = if (selected) Ink else Muted)
+            }
+        }
+    }
+}
+
+private const val MAX_STICKERS_PER_CELL = 3
+
+/**
+ * Vue mois (US-16) : grille du lundi au dimanche ; les jours des mois voisins sont estompés
+ * (date gris clair, gommettes en transparence). Absences hachurées comme dans la semaine.
+ */
+@Composable
+private fun MonthGridView(days: List<DayPlan>, month: YearMonth, today: LocalDate, onDayClick: (LocalDate) -> Unit) {
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 4.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                listOf("L", "M", "M", "J", "V", "S", "D").forEach {
+                    Text(it, color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            days.chunked(7).forEach { week ->
+                Row(Modifier.fillMaxWidth()) {
+                    week.forEach { day ->
+                        MonthCell(day, inMonth = YearMonth.from(day.date) == month, today, Modifier.weight(1f)) { onDayClick(day.date) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthCell(day: DayPlan, inMonth: Boolean, today: LocalDate, modifier: Modifier, onClick: () -> Unit) {
+    val absence = day.absences.firstOrNull()
+    val faded = if (inMonth) 1f else 0.35f
+    Column(
+        modifier
+            .heightIn(min = 54.dp)
+            .padding(1.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .hatched(absence?.hatch)
+            .clickable(onClickLabel = "Voir le jour", onClick = onClick)
+            .semantics {
+                contentDescription = day.date.dayMonthLabel()
+                val states = listOfNotNull(
+                    if (!inMonth) "autre mois" else null,
+                    absence?.let { "absence « ${it.name} »" },
+                )
+                if (states.isNotEmpty()) stateDescription = states.joinToString(", ")
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(if (day.isToday) Ink else Color.Transparent),
+        ) {
+            Text(
+                day.date.dayOfMonth.toString(),
+                fontSize = 12.sp,
+                color = when {
+                    day.isToday -> Color.White
+                    inMonth -> Ink
+                    else -> Muted.copy(alpha = 0.5f)
+                },
+                fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
+            )
+        }
+        val stickers = day.entries.map { it to Planner.outlineOn(it, day.date, today) } +
+            day.ghosts.map { it to StickerOutline.GHOST }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(1.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 2.dp).alpha(faded),
+        ) {
+            stickers.take(MAX_STICKERS_PER_CELL).forEach { (entry, outline) ->
+                StickerView(
+                    entry.sticker,
+                    status = entry.status,
+                    size = 10.dp,
+                    contentDescription = entry.taskName,
+                    outline = outline,
+                    stateDescription = stickerState(entry.status, outline),
+                )
+            }
+        }
+        val extra = stickers.size - MAX_STICKERS_PER_CELL
+        if (extra > 0) Text("+$extra", fontSize = 9.sp, color = Muted, modifier = Modifier.alpha(faded))
+    }
 }

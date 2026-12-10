@@ -37,6 +37,21 @@ fun StickerColor.label(): String = when (this) {
     StickerColor.MAUVE -> "mauve"
 }
 
+fun com.idoz.taskmanager.core.StickerShape.label(): String = when (this) {
+    com.idoz.taskmanager.core.StickerShape.CIRCLE -> "rond"
+    com.idoz.taskmanager.core.StickerShape.SQUARE -> "carré"
+    com.idoz.taskmanager.core.StickerShape.TRIANGLE -> "triangle"
+    com.idoz.taskmanager.core.StickerShape.DIAMOND -> "losange"
+    com.idoz.taskmanager.core.StickerShape.STAR -> "étoile"
+    com.idoz.taskmanager.core.StickerShape.HEXAGON -> "hexagone"
+    com.idoz.taskmanager.core.StickerShape.HEART -> "cœur"
+    com.idoz.taskmanager.core.StickerShape.DROP -> "goutte"
+}
+
+/** « Étoile rose » : nom d'une gommette (choix de gommette, accessibilité). */
+fun com.idoz.taskmanager.core.Sticker.label(): String =
+    "${shape.label()} ${color.label()}".replaceFirstChar { it.titlecase() }
+
 private val Colors = lightColorScheme(
     primary = Ink,
     onPrimary = Color.White,

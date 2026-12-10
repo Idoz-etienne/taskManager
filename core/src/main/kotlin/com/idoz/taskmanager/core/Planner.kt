@@ -83,9 +83,17 @@ object Planner {
         today: LocalDate,
         occurrences: List<OccurrenceView>,
         absences: AbsenceCalendar = AbsenceCalendar.EMPTY,
+    ): List<DayPlan> = days(weekDays(weekStart), today, occurrences, absences)
+
+    /** Jours [dates] avec leurs gommettes (semaine, grille du mois). */
+    fun days(
+        dates: List<LocalDate>,
+        today: LocalDate,
+        occurrences: List<OccurrenceView>,
+        absences: AbsenceCalendar = AbsenceCalendar.EMPTY,
     ): List<DayPlan> {
         val sorted = occurrences.sortedWith(compareBy({ it.taskId }, { it.occurrenceId }))
-        return weekDays(weekStart).map { day ->
+        return dates.map { day ->
             DayPlan(
                 date = day,
                 isToday = day == today,

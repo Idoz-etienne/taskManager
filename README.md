@@ -6,7 +6,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 
 ## Fonctionnalités livrées
 
-Version actuelle : **0.5.0** (incrément 5 sur 6 du MVP, découpage en user stories US-xx).
+Version actuelle : **0.6.0** (incrément 6 sur 6 : le MVP est complet ; découpage en user stories US-xx).
 
 ### Incrément 1 : squelette (0.1.0)
 
@@ -64,6 +64,16 @@ Version actuelle : **0.5.0** (incrément 5 sur 6 du MVP, découpage en user stor
 - Pendant une absence, la liste du jour ne garde que les tâches faisables hors domicile ; on ne peut pas fixer un jour d'absence dans un créneau « domicile uniquement ».
 - Base v4 (migration v3 → v4 : table `absence`, colonnes `away_ok`, `away_action`, état d'origine des occurrences adaptées). L'export JSON gagne `absences`, `awayOk`, `awayAction` et `origin` (`formatVersion` inchangé : 1).
 
+### Incrément 6 : confort et sauvegarde (0.6.0)
+
+- **Vue mois** (US-16) : bascule **Semaine / Mois** sous l'accueil. Grille du lundi au dimanche, en semaines complètes ; les jours des mois voisins sont estompés (date gris clair, gommettes en transparence). 3 gommettes par jour au plus, puis « +N ». Mêmes codes que la semaine (statuts, contours, fantômes, hachures d'absence). Toucher un jour ouvre son détail (fixer un jour, modifier la tâche). « ‹ › » changent de mois, « Aujourd'hui » revient au mois du jour. La liste « À faire aujourd'hui » reste sous le calendrier.
+- **Message d'accueil** (US-17) : « Bonjour Camille, » suivi d'un message tiré d'une liste fixe de 14 messages positifs. Le message ne dépend que de la date (stable dans la journée) et n'est jamais le même deux jours de suite ; tous les messages passent une fois par cycle de 14 jours.
+- **Réglages** (menu ☰ › Réglages) : prénom affiché dans l'accueil (30 caractères au plus) ; vide = « Bonjour, ».
+- **Choisir sa gommette** (US-07) : dans le formulaire de tâche (création et modification), « Changer » ouvre les 64 gommettes forme × couleur ; celles déjà prises par une autre tâche active sont estompées et inactives. Si les 64 sont prises, toutes sont permises (doublon signalé, comme l'attribution automatique). Sans choix, la gommette est attribuée automatiquement comme avant.
+- **Bouton +** (US-18) : propose **Nouvelle tâche** ou **Nouvelle absence**, pré-remplies sur la période affichée. Tâche : aujourd'hui si la semaine ou le mois affiché le contient, sinon son premier jour. Absence : même début (jamais dans le passé), jusqu'au dimanche depuis la vue semaine, un seul jour depuis la vue mois. « Nouvelle absence » ouvre l'écran Absences sur le formulaire pré-rempli.
+- **Restaurer** (US-35) : menu ☰ › Sauvegarde › **Importer une sauvegarde**. Le fichier est vérifié entièrement avant toute modification ; un fichier invalide (pas du JSON, pas une sauvegarde Hokori, version plus récente, valeur inconnue, occurrence sans tâche…) est refusé avec la raison, sans rien changer. Un fichier valide affiche son contenu (N tâches, N absences) et **remplace toutes les données** après confirmation. Les exports des versions précédentes (0.2.0 et suivantes) sont acceptés. Après l'import, les statuts sont remis au jour courant (décalages, manquées, conflits échus) et le rappel du jour est recalculé.
+- Pas de changement de schéma de base (reste v4) ni du format d'export (`formatVersion` 1).
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -75,9 +85,9 @@ Version actuelle : **0.5.0** (incrément 5 sur 6 du MVP, découpage en user stor
 | Contour pointillé, sans remplissage | Fantôme : jour quitté par une date flexible décalée |
 | Jour hachuré | Absence (direction des hachures propre à chaque absence) |
 
-### Prochains incréments
+### Après le MVP
 
-6 confort : vue mois, message d'accueil, choix de gommette, bouton + pré-rempli (tâche ou absence), import.
+Statistiques et moteurs de motivation (hors périmètre du MVP).
 
 
 
@@ -102,7 +112,7 @@ Version actuelle : **0.5.0** (incrément 5 sur 6 du MVP, découpage en user stor
 
 | Module | Rôle |
 |---|---|
-| `core` | Moteur de règles en Kotlin pur : gommettes, occurrences, récurrences, semaine, retards et décalages (`DelayEngine`), heure du rappel (`ReminderPolicy`), absences et conflits (`AbsenceEngine`, `AbsenceCalendar`), sélection de plage (`RangeSelection`). Horloge injectable (`FixedClock` dans les tests). Aucune dépendance Android. |
+| `core` | Moteur de règles en Kotlin pur : gommettes, occurrences, récurrences, semaine, retards et décalages (`DelayEngine`), heure du rappel (`ReminderPolicy`), absences et conflits (`AbsenceEngine`, `AbsenceCalendar`), sélection de plage (`RangeSelection`), grille du mois, message du jour, choix de gommette et bouton + (`MonthGrid`, `Greetings`, `StickerPicker`, `QuickAdd`). Horloge injectable (`FixedClock` dans les tests). Aucune dépendance Android. |
 | `app` | Interface Jetpack Compose (Material 3), ViewModels, base Room versionnée (v4 ; schémas exportés dans `app/schemas`, une migration testée par version). Notifications et alarmes dans `notify` (`DailyReminder`, `Notifier`, récepteurs). Injection manuelle. |
 
 Les occurrences sont matérialisées en base sur un an glissant, prolongé à chaque ouverture de l'app : statuts, jours fixés et décalages sont stockés par occurrence. La mise à jour des statuts (`TaskRepository.refreshDay`) tourne à chaque ouverture, au passage de minuit (app ouverte) et à chaque passage du rappel quotidien (app fermée), qui décale donc aussi les dates flexibles en arrière-plan. Pas de changement de schéma de base dans l'incrément 4 (reste v3) ; l'état du rappel est dans les préférences de l'app.
@@ -181,6 +191,12 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment5ScenarioTest.conflit_date_ferme_option_grisee_expliquee_puis_manquee` | US-30, US-31 |
 | `Increment5ScenarioTest.supprimer_l_absence_remet_les_taches` | US-26, US-29 |
 | `Increment5ScenarioTest.la_notification_de_conflits_ouvre_l_ecran_des_conflits` | US-31, US-33 |
+| `Increment6ScenarioTest.demo_vue_mois_jours_voisins_estompes_et_navigation` | US-16 |
+| `Increment6ScenarioTest.bonjour_avec_le_prenom_saisi_dans_les_reglages_et_message_du_jour` | US-17 |
+| `Increment6ScenarioTest.choisir_sa_gommette_parmi_les_couples_libres` | US-07 |
+| `Increment6ScenarioTest.bouton_plus_pre_rempli_sur_la_semaine_affichee_tache_puis_absence` | US-18, US-26, US-27 |
+| `Increment6ScenarioTest.restaurer_une_sauvegarde_apres_confirmation` | US-35 |
+| `Increment6ScenarioTest.fichier_invalide_refuse_sans_rien_changer` | US-35 |
 | `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3 et v3 → v4 avec données) | T-01, US-06 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
 
@@ -240,3 +256,13 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `app` `AbsenceRepositoryTest` | US-06, US-10, US-20, US-26, US-28 à US-33, US-34 (clés d'export) |
 | `app` `AbsencesViewModelTest` | US-06, US-26, US-31, sélecteur de plage |
 | `app` `AbsenceNotificationTest` | US-33 (premier jour, silence pendant l'absence, notification de conflits) |
+
+### Tests unitaires (incrément 6)
+
+| Classe | User stories |
+|---|---|
+| `core` `ComfortTest` | US-16 (grille du mois), US-17 (jamais deux fois de suite le même message), US-07 (couples libres, doublon si tout est pris), US-18 (dates proposées) |
+| `app` `ImportRepositoryTest` | US-35 (export → import identique, remplacement, statuts remis au jour, ancienne version acceptée, fichiers invalides refusés sans rien changer), US-07 (gommette choisie, prise refusée) |
+| `app` `ComfortViewModelTest` | US-16 (bascule et navigation), US-17 (prénom, message du jour, réglage), US-18 (tâche et absence pré-remplies), US-07 (sélecteur), US-35 (lecture, confirmation, annulation, refus) |
+
+Tests système existants mis à jour : le bouton + ouvre désormais un menu (« Ajouter » › « Nouvelle tâche »).

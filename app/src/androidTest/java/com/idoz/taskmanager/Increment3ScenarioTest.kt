@@ -90,7 +90,9 @@ class Increment3ScenarioTest {
     private fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
 
     private fun createFixedToday(name: String, firm: Boolean) {
-        compose.onNodeWithContentDescription("Nouvelle tâche").performClick()
+        // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
         compose.onNode(hasSetTextAction()).performTextInput(name)
         if (firm) click("Date ferme")
@@ -131,7 +133,9 @@ class Increment3ScenarioTest {
     @Test
     fun date_ferme_proposee_seulement_pour_une_date_fixe() {
         launch()
-        compose.onNodeWithContentDescription("Nouvelle tâche").performClick()
+        // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
         waitForText("Date ferme")
         waitForText("Date flexible", substring = true)
         click("Créneau (période libre)")
