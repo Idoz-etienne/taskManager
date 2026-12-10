@@ -8,14 +8,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.Sticker
+import com.idoz.taskmanager.core.StickerOutline
 import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.ui.theme.CancelledGrey
 import com.idoz.taskmanager.ui.theme.DoneGreen
@@ -25,7 +28,11 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Gommette : forme + couleur de la tâche ; la couleur cède la place au statut (vert, rouge, gris). */
+/**
+ * Gommette : forme + couleur de la tâche ; la couleur cède la place au statut (vert, rouge, gris).
+ * [outline] : contour noir du jour fixé (US-15), pointillé d'un retard (US-22) ou d'un fantôme (US-20).
+ * [stateDescription] : statut lu par l'accessibilité (et les tests système).
+ */
 @Composable
 fun StickerView(
     sticker: Sticker,
@@ -33,8 +40,8 @@ fun StickerView(
     status: OccurrenceStatus = OccurrenceStatus.TODO,
     size: Dp = 16.dp,
     contentDescription: String? = null,
-    /** Jour fixé dans un créneau : contour noir plein (US-15). */
-    pinned: Boolean = false,
+    outline: StickerOutline = StickerOutline.PLAIN,
+    stateDescription: String? = null,
 ) {
     val fill = when (status) {
         OccurrenceStatus.TODO -> sticker.color.toColor()
@@ -43,17 +50,32 @@ fun StickerView(
         OccurrenceStatus.CANCELLED -> CancelledGrey
     }
     val semantics = if (contentDescription != null) {
-        Modifier.semantics { this.contentDescription = contentDescription }
+        Modifier.semantics {
+            this.contentDescription = contentDescription
+            if (stateDescription != null) this.stateDescription = stateDescription
+        }
     } else {
         Modifier
     }
     Canvas(modifier.size(size).then(semantics)) {
         val path = shapePath(sticker.shape, this.size)
-        drawPath(path, fill, style = Fill)
-        if (pinned) {
-            drawPath(path, Color.Black, style = Stroke(width = 2.dp.toPx()))
-        } else {
-            drawPath(path, fill.copy(alpha = 1f).darken(), style = Stroke(width = 1.dp.toPx()))
+        val dotted = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.dp.toPx()))
+        when (outline) {
+            StickerOutline.PLAIN -> {
+                drawPath(path, fill, style = Fill)
+                drawPath(path, fill.darken(), style = Stroke(width = 1.dp.toPx()))
+            }
+            StickerOutline.PINNED -> {
+                drawPath(path, fill, style = Fill)
+                drawPath(path, Color.Black, style = Stroke(width = 2.dp.toPx()))
+            }
+            StickerOutline.LATE -> {
+                drawPath(path, fill, style = Fill)
+                drawPath(path, Color.Black, style = Stroke(width = 1.5.dp.toPx(), pathEffect = dotted))
+            }
+            // Fantôme : pas de remplissage, contour pointillé de la couleur de la tâche.
+            StickerOutline.GHOST ->
+                drawPath(path, sticker.color.toColor().darken(), style = Stroke(width = 1.5.dp.toPx(), pathEffect = dotted))
         }
     }
 }

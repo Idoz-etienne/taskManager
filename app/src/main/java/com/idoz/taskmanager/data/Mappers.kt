@@ -52,7 +52,7 @@ internal fun TaskEntity.withSchedule(schedule: Schedule): TaskEntity = copy(
 
 internal fun TaskEntity.sticker() = Sticker(StickerShape.valueOf(shape), StickerColor.valueOf(color))
 
-internal fun TaskEntity.toTask() = Task(id, name, sticker(), schedule())
+internal fun TaskEntity.toTask() = Task(id, name, sticker(), schedule(), firm = firm && scheduleType != TYPE_SLOT)
 
 internal fun StickerRow.toSticker() = Sticker(StickerShape.valueOf(shape), StickerColor.valueOf(color))
 
@@ -63,6 +63,15 @@ internal fun OccurrenceEntity.toOccurrence() = Occurrence(
     status = OccurrenceStatus.valueOf(status),
     endDate = (endDate ?: date).toDate(),
     pinnedDate = pinnedDate?.toDate(),
+    shifts = shifts,
+)
+
+/** Report dans l'entité des champs modifiables par les règles de retard (statut, date, décalages). */
+internal fun OccurrenceEntity.withDelay(o: Occurrence) = copy(
+    status = o.status.name,
+    date = o.date.toEpochDay(),
+    endDate = if (endDate == null) null else o.endDate.toEpochDay(),
+    shifts = o.shifts,
 )
 
 internal fun DateSpan.toEntity(taskId: Long, schedule: Schedule) = OccurrenceEntity(
@@ -82,4 +91,6 @@ internal fun OccurrenceRow.toView() = OccurrenceView(
     endDate = (endDate ?: date).toDate(),
     pinnedDate = pinnedDate?.toDate(),
     isSlot = scheduleType == TYPE_SLOT,
+    shifts = shifts,
+    isFirm = firm && scheduleType != TYPE_SLOT,
 )

@@ -2,6 +2,8 @@ package com.idoz.taskmanager.data
 
 import androidx.room.withTransaction
 import com.idoz.taskmanager.core.Clock
+import com.idoz.taskmanager.core.DelayEngine
+import com.idoz.taskmanager.core.DelayPolicy
 import com.idoz.taskmanager.core.OccurrenceEngine
 import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.OccurrenceView
@@ -34,8 +36,11 @@ class TaskRepository(
         require(TaskRules.validateSchedule(schedule) == null) { "Planification invalide" }
     }
 
-    /** Crée une tâche et matérialise ses occurrences (US-01, US-03, US-04). Renvoie la gommette attribuée. */
-    suspend fun createTask(rawName: String, schedule: Schedule): StickerAllocation {
+    /**
+     * Crée une tâche et matérialise ses occurrences (US-01, US-03, US-04). [firm] : date ferme
+     * (US-05), ignoré pour un créneau. Renvoie la gommette attribuée.
+     */
+    suspend fun createTask(rawName: String, schedule: Schedule, firm: Boolean = false): StickerAllocation {
         validate(rawName, schedule)
         return db.withTransaction {
             val allocation = StickerAllocator.allocate(taskDao.activeStickers().map { it.toSticker() })
@@ -46,6 +51,7 @@ class TaskRepository(
                     color = allocation.sticker.color.name,
                     scheduleType = TYPE_FIXED,
                     startDate = null,
+                    firm = firm && schedule is Schedule.Fixed,
                     createdAt = now(),
                 ).withSchedule(schedule),
             )
@@ -69,12 +75,15 @@ class TaskRepository(
      * Modifie une tâche (US-09) : le nom change partout, la planification seulement pour
      * les occurrences à venir ; l'historique (faites, manquées) est conservé.
      */
-    suspend fun updateTask(id: Long, rawName: String, schedule: Schedule) {
+    suspend fun updateTask(id: Long, rawName: String, schedule: Schedule, firm: Boolean = false) {
         validate(rawName, schedule)
         db.withTransaction {
             val entity = taskDao.byId(id)?.takeIf { it.active } ?: return@withTransaction
             val oldSchedule = entity.schedule()
-            taskDao.update(entity.copy(name = TaskRules.normalizeName(rawName)).withSchedule(schedule))
+            taskDao.update(
+                entity.copy(name = TaskRules.normalizeName(rawName), firm = firm && schedule is Schedule.Fixed)
+                    .withSchedule(schedule),
+            )
             if (oldSchedule == schedule) return@withTransaction
             val existing = occurrenceDao.forTask(id).map { it.toOccurrence() }
             val plan = OccurrenceEngine.reschedule(existing, oldSchedule, schedule, today())
@@ -84,16 +93,14 @@ class TaskRepository(
     }
 
     /**
-     * Supprime une tâche (US-10) : ses occurrences à venir non faites disparaissent,
-     * l'historique reste, sa gommette redevient disponible.
+     * Supprime une tâche (US-10) : ses occurrences non faites (à venir, ou en retard depuis
+     * l'incrément 3) disparaissent, l'historique reste, sa gommette redevient disponible.
      */
     suspend fun deleteTask(id: Long) {
         db.withTransaction {
             val entity = taskDao.byId(id)?.takeIf { it.active } ?: return@withTransaction
-            val today = today()
-            val upcoming = occurrenceDao.forTask(id).map { it.toOccurrence() }
-                .filter { it.status == OccurrenceStatus.TODO && !it.endDate.isBefore(today) }
-            if (upcoming.isNotEmpty()) occurrenceDao.deleteAll(upcoming.map { it.id })
+            val pending = occurrenceDao.forTask(id).filter { it.status == OccurrenceStatus.TODO.name }
+            if (pending.isNotEmpty()) occurrenceDao.deleteAll(pending.map { it.id })
             taskDao.update(entity.copy(active = false))
         }
     }
@@ -111,8 +118,44 @@ class TaskRepository(
         }
     }
 
+    /**
+     * Mise à jour des statuts au jour courant (US-19 à US-22) : décalage des dates flexibles,
+     * dates fermes et créneaux manqués. Rattrape les jours où l'app n'a pas été ouverte.
+     * Une occurrence en suspens d'une tâche supprimée est marquée manquée.
+     */
+    suspend fun refreshStatuses() {
+        db.withTransaction {
+            val today = today()
+            val overdue = occurrenceDao.overdue(today.toEpochDay())
+            if (overdue.isEmpty()) return@withTransaction
+            val tasks = taskDao.byIds(overdue.map { it.taskId }.distinct()).associateBy { it.id }
+            overdue.forEach { entity ->
+                val task = tasks[entity.taskId] ?: return@forEach
+                val occ = entity.toOccurrence()
+                val updated = if (!task.active) {
+                    occ.copy(status = OccurrenceStatus.MISSED)
+                } else {
+                    val next = occurrenceDao.nextStart(task.id, occ.originalDate.toEpochDay())?.toDate()
+                    val policy = DelayPolicy.of(isSlot = task.scheduleType == TYPE_SLOT, firm = task.firm)
+                    DelayEngine.update(occ, policy, next, today)
+                }
+                if (updated != occ) occurrenceDao.update(entity.withDelay(updated))
+            }
+        }
+    }
+
+    /** À chaque ouverture de l'app et à chaque changement de jour : horizon prolongé, puis statuts. */
+    suspend fun refreshDay() {
+        extendHorizon()
+        refreshStatuses()
+    }
+
     fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<OccurrenceView>> =
         occurrenceDao.observeBetween(from.toEpochDay(), to.toEpochDay()).map { rows -> rows.map { it.toView() } }
+
+    /** Créneaux en retard au jour [today], quelle que soit la semaine affichée (US-22). */
+    fun observeOverdue(today: LocalDate): Flow<List<OccurrenceView>> =
+        occurrenceDao.observeOverdue(today.toEpochDay()).map { rows -> rows.map { it.toView() } }
 
     /** Fixe un jour dans un créneau (US-15) ; [day] = null retire le jour fixé. */
     suspend fun pinDay(occurrenceId: Long, day: LocalDate?) {

@@ -30,6 +30,8 @@ data class TaskEntity(
     @ColumnInfo(name = "recurrence", defaultValue = "'NONE'") val recurrence: String = "NONE",
     /** Intervalle de « toutes les N semaines ». */
     @ColumnInfo(name = "interval_weeks", defaultValue = "1") val intervalWeeks: Int = 1,
+    /** Date ferme (US-05) ; faux = date flexible. Toujours faux pour un créneau. */
+    @ColumnInfo(name = "firm", defaultValue = "0") val firm: Boolean = false,
     /** Une tâche supprimée reste en base (historique) mais n'est plus active. */
     val active: Boolean = true,
     @ColumnInfo(name = "created_at") val createdAt: Long,
@@ -53,6 +55,8 @@ data class OccurrenceEntity(
     @ColumnInfo(name = "end_date") val endDate: Long? = null,
     /** Jour fixé dans le créneau (US-15), valable pour cette occurrence seulement. */
     @ColumnInfo(name = "pinned_date") val pinnedDate: Long? = null,
+    /** Nombre de décalages d'un jour subis par une date flexible (US-20) ; origine = date - shifts. */
+    @ColumnInfo(name = "shifts", defaultValue = "0") val shifts: Int = 0,
 )
 
 /** Ligne de lecture : occurrence + informations de sa tâche. */
@@ -67,4 +71,6 @@ data class OccurrenceRow(
     val pinnedDate: Long?,
     val scheduleType: String,
     val status: String,
+    val shifts: Int,
+    val firm: Boolean,
 )

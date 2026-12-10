@@ -9,6 +9,7 @@ import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.MIGRATION_1_2
+import com.idoz.taskmanager.data.MIGRATION_2_3
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -63,6 +64,31 @@ class DatabaseSchemaTest {
                 assertEquals(5L, c.getLong(1))
                 assertEquals(true, c.isNull(2))
                 assertEquals(true, c.isNull(3))
+            }
+        }
+    }
+
+    @Test
+    fun migration_2_3_dates_flexibles_et_aucun_decalage() {
+        context.deleteDatabase(dbName)
+        helper.createDatabase(dbName, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO task (id, name, shape, color, schedule_type, fixed_date, end_date, recurrence, " +
+                    "interval_weeks, active, created_at) VALUES (1, 'Loyer', 'CIRCLE', 'BLUE', 'FIXED', 20802, NULL, " +
+                    "'MONTHLY_DATE', 1, 1, 0)",
+            )
+            db.execSQL("INSERT INTO occurrence (id, task_id, date, status) VALUES (1, 1, 20802, 'TODO')")
+        }
+        helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3).use { db ->
+            db.query("SELECT firm, recurrence FROM task").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+                assertEquals("MONTHLY_DATE", c.getString(1))
+            }
+            db.query("SELECT shifts, status FROM occurrence").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+                assertEquals("TODO", c.getString(1))
             }
         }
     }

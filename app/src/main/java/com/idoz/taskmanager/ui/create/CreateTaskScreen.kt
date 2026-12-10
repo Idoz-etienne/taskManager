@@ -15,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.RadioButton
@@ -116,6 +118,7 @@ fun CreateTaskScreen(
 
         if (state.kind == ScheduleKind.FIXED) {
             DateField("Date", state.date.longLabel()) { datePicker = "start" }
+            FirmDateRow(firm = state.firm, onChange = viewModel::onFirmChange)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DateField("Début", state.date.shortLabel(), Modifier.weight(1f)) { datePicker = "start" }
@@ -235,6 +238,31 @@ fun CreateTaskScreen(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annuler") } },
         )
+    }
+}
+
+/** Date ferme / flexible (US-05), seulement pour une date fixe. */
+@Composable
+private fun FirmDateRow(firm: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = firm, onValueChange = onChange, role = Role.Switch),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Date ferme", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (firm) {
+                    "Non faite ce jour-là, elle sera manquée."
+                } else {
+                    "Date flexible : non faite, elle glisse au lendemain (2 fois au plus)."
+                },
+                color = Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(checked = firm, onCheckedChange = null)
     }
 }
 

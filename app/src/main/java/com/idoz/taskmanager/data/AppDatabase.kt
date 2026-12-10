@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [TaskEntity::class, OccurrenceEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,7 +28,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .addMigrations(*MIGRATIONS)
                 .build()
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
     }
 }
 
@@ -41,5 +41,16 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("UPDATE task SET schedule_type = 'FIXED' WHERE schedule_type = 'ONE_OFF'")
         db.execSQL("ALTER TABLE occurrence ADD COLUMN end_date INTEGER")
         db.execSQL("ALTER TABLE occurrence ADD COLUMN pinned_date INTEGER")
+    }
+}
+
+/**
+ * v2 → v3 (incrément 3) : date ferme / flexible et décalages. Les tâches existantes deviennent
+ * des dates flexibles (valeur par défaut de US-05), aucune occurrence n'est décalée.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE task ADD COLUMN firm INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN shifts INTEGER NOT NULL DEFAULT 0")
     }
 }

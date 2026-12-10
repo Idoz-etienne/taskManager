@@ -1,7 +1,9 @@
 package com.idoz.taskmanager.ui
 
+import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
+import com.idoz.taskmanager.core.StickerOutline
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.core.isRecurring
 import java.time.DayOfWeek
@@ -71,3 +73,15 @@ fun Schedule.summary(): String {
     }
     return if (isRecurring) "$what · ${recurrence.label(start)}" else what
 }
+
+/** Statut d'une gommette en clair (accessibilité, tests système). */
+fun stickerState(status: OccurrenceStatus, outline: StickerOutline): String =
+    when {
+        outline == StickerOutline.GHOST -> "décalée"
+        outline == StickerOutline.LATE -> "en retard"
+        status == OccurrenceStatus.DONE -> "faite"
+        status == OccurrenceStatus.MISSED -> "manquée"
+        status == OccurrenceStatus.CANCELLED -> "annulée"
+        outline == StickerOutline.PINNED -> "jour fixé"
+        else -> "à faire"
+    }
