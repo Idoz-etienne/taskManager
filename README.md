@@ -106,6 +106,27 @@ Intégration continue (GitHub Actions) :
 - les tables de traçabilité ci-dessous ;
 - un test de migration de base si le schéma change.
 
+## Outils de test (APK debug uniquement)
+
+Menu temporaire pour tester à la main ce qui dépend du temps, sans attendre. Il n'existe que dans l'APK **debug** (code dans `app/src/debug`) ; l'APK release ne le contient pas (vérifié à chaque build par la CI, étape « Menu de test présent en debug, absent de la release »).
+
+**Ouvrir** : appui long sur l'icône Hokori › **Outils de test** (ou `adb shell am start -n com.idoz.taskmanager/.debugtools.DebugToolsActivity`).
+
+| Bloc | Boutons | Effet |
+|---|---|---|
+| Date simulée | −1 jour, +1 jour, +7 jours, Date réelle | Décale la date vue par toute l'app (accueil, règles, notifications, alarmes reçues app fermée), puis applique les règles comme à l'ouverture de l'app ce jour-là : décalages notifiés, manquées, rappel recalculé. L'heure reste l'heure réelle. |
+| Alarme du réveil | Réveil réel, Aucune alarme, Réveil à 7 h 00, Réveil dans 2 min | Remplace la prochaine alarme lue par l'app (US-24). « Dans 2 min » réarme le rappel du jour : la vraie alarme Android le déclenche environ 2 min plus tard, s'il y a une tâche à faire. |
+| Rappel quotidien | Envoyer le rappel maintenant, Réarmer le rappel du jour | Affiche le dernier jour traité et le prochain passage. « Envoyer » montre tout de suite la notification du jour sans toucher à la programmation. |
+| Notification de décalage | Renvoyer les notifications de décalage | Renvoie la notification (avec « Déjà faite ») de chaque date flexible décalée encore à faire aujourd'hui. |
+| — | Tout remettre au réel, Ouvrir Hokori | Date et alarme réelles. |
+
+Précautions :
+- Le menu agit sur **vos vraies données** : avancer la date peut décaler ou marquer manquées vos tâches, et « Date réelle » ne l'annule pas. Exportez avant (Sauvegarde) ou utilisez des tâches de test.
+- Les réglages sont conservés jusqu'à « Tout remettre au réel », même après fermeture de l'app.
+- Ne pas forcer l'arrêt de l'app (Paramètres › Forcer l'arrêt) avant une alarme : Android annule alors ses alarmes.
+
+Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugToolsTest` (Robolectric, `app/src/testDebug`), `DebugToolsSystemTest` (émulateur). Ils entrent dans la campagne de régression comme les autres. Vérifications manuelles : D1 à D5 de la [campagne](docs/campagne-regression.md#4-outils-de-test-apk-debug).
+
 ## Traçabilité tests ↔ user stories
 
 ### Tests système (émulateur)
