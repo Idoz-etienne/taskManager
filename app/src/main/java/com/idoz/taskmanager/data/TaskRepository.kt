@@ -7,11 +7,9 @@ import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.Planner
 import com.idoz.taskmanager.core.Schedule
-import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerAllocation
 import com.idoz.taskmanager.core.StickerAllocator
-import com.idoz.taskmanager.core.StickerColor
-import com.idoz.taskmanager.core.StickerShape
+import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.core.TaskRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,14 +23,20 @@ class TaskRepository(
     private val taskDao = db.taskDao()
     private val occurrenceDao = db.occurrenceDao()
 
+    fun today(): LocalDate = clock.today()
+
     /** Gommette qui serait attribuée à la prochaine tâche créée. */
     fun observeNextSticker(): Flow<StickerAllocation> =
         taskDao.observeActiveStickers().map { rows -> StickerAllocator.allocate(rows.map { it.toSticker() }) }
 
-    /** Crée une tâche ponctuelle et matérialise son occurrence. Renvoie la gommette attribuée. */
-    suspend fun createOneOffTask(rawName: String, date: LocalDate): StickerAllocation {
+    private fun validate(rawName: String, schedule: Schedule) {
         require(TaskRules.validateName(rawName) == null) { "Nom invalide" }
-        val schedule = Schedule.OneOff(date)
+        require(TaskRules.validateSchedule(schedule) == null) { "Planification invalide" }
+    }
+
+    /** Crée une tâche et matérialise ses occurrences (US-01, US-03, US-04). Renvoie la gommette attribuée. */
+    suspend fun createTask(rawName: String, schedule: Schedule): StickerAllocation {
+        validate(rawName, schedule)
         return db.withTransaction {
             val allocation = StickerAllocator.allocate(taskDao.activeStickers().map { it.toSticker() })
             val taskId = taskDao.insert(
@@ -40,24 +44,92 @@ class TaskRepository(
                     name = TaskRules.normalizeName(rawName),
                     shape = allocation.sticker.shape.name,
                     color = allocation.sticker.color.name,
-                    scheduleType = "ONE_OFF",
-                    fixedDate = date.toEpochDay(),
+                    scheduleType = TYPE_FIXED,
+                    startDate = null,
                     createdAt = now(),
-                ),
+                ).withSchedule(schedule),
             )
             occurrenceDao.insertAll(
-                OccurrenceEngine.initialDates(schedule).map {
-                    OccurrenceEntity(taskId = taskId, date = it.toEpochDay(), status = OccurrenceStatus.TODO.name)
-                },
+                OccurrenceEngine.initialSpans(schedule, today()).map { it.toEntity(taskId, schedule) },
             )
             allocation
+        }
+    }
+
+    /** Raccourci de l'incrément 1. */
+    suspend fun createOneOffTask(rawName: String, date: LocalDate): StickerAllocation =
+        createTask(rawName, Schedule.Fixed(date))
+
+    suspend fun task(id: Long): Task? = taskDao.byId(id)?.takeIf { it.active }?.toTask()
+
+    /** Tâches actives, triées par nom (US-08). */
+    fun observeTasks(): Flow<List<Task>> = taskDao.observeActive().map { list -> list.map { it.toTask() } }
+
+    /**
+     * Modifie une tâche (US-09) : le nom change partout, la planification seulement pour
+     * les occurrences à venir ; l'historique (faites, manquées) est conservé.
+     */
+    suspend fun updateTask(id: Long, rawName: String, schedule: Schedule) {
+        validate(rawName, schedule)
+        db.withTransaction {
+            val entity = taskDao.byId(id)?.takeIf { it.active } ?: return@withTransaction
+            val oldSchedule = entity.schedule()
+            taskDao.update(entity.copy(name = TaskRules.normalizeName(rawName)).withSchedule(schedule))
+            if (oldSchedule == schedule) return@withTransaction
+            val existing = occurrenceDao.forTask(id).map { it.toOccurrence() }
+            val plan = OccurrenceEngine.reschedule(existing, oldSchedule, schedule, today())
+            if (plan.deleteIds.isNotEmpty()) occurrenceDao.deleteAll(plan.deleteIds)
+            occurrenceDao.insertAll(plan.create.map { it.toEntity(id, schedule) })
+        }
+    }
+
+    /**
+     * Supprime une tâche (US-10) : ses occurrences à venir non faites disparaissent,
+     * l'historique reste, sa gommette redevient disponible.
+     */
+    suspend fun deleteTask(id: Long) {
+        db.withTransaction {
+            val entity = taskDao.byId(id)?.takeIf { it.active } ?: return@withTransaction
+            val today = today()
+            val upcoming = occurrenceDao.forTask(id).map { it.toOccurrence() }
+                .filter { it.status == OccurrenceStatus.TODO && !it.endDate.isBefore(today) }
+            if (upcoming.isNotEmpty()) occurrenceDao.deleteAll(upcoming.map { it.id })
+            taskDao.update(entity.copy(active = false))
+        }
+    }
+
+    /** Prolonge les tâches récurrentes jusqu'à l'horizon d'un an (à chaque ouverture de l'app). */
+    suspend fun extendHorizon() {
+        db.withTransaction {
+            val today = today()
+            taskDao.activeRecurring().forEach { task ->
+                val schedule = task.schedule()
+                val last = occurrenceDao.lastStart(task.id)?.toDate()
+                val spans = OccurrenceEngine.extensionSpans(schedule, last, today)
+                if (spans.isNotEmpty()) occurrenceDao.insertAll(spans.map { it.toEntity(task.id, schedule) })
+            }
         }
     }
 
     fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<OccurrenceView>> =
         occurrenceDao.observeBetween(from.toEpochDay(), to.toEpochDay()).map { rows -> rows.map { it.toView() } }
 
-    fun today(): LocalDate = clock.today()
+    /** Fixe un jour dans un créneau (US-15) ; [day] = null retire le jour fixé. */
+    suspend fun pinDay(occurrenceId: Long, day: LocalDate?) {
+        db.withTransaction {
+            val occ = occurrenceDao.byId(occurrenceId) ?: return@withTransaction
+            val task = taskDao.byId(occ.taskId) ?: return@withTransaction
+            if (task.scheduleType != TYPE_SLOT) return@withTransaction
+            if (day != null) {
+                val view = OccurrenceView(
+                    occ.id, occ.taskId, task.name, task.sticker(), occ.date.toDate(),
+                    OccurrenceStatus.valueOf(occ.status), (occ.endDate ?: occ.date).toDate(), isSlot = true,
+                )
+                if (!Planner.canPin(view, day, today())) return@withTransaction
+            }
+            occurrenceDao.updatePinned(occurrenceId, day?.toEpochDay())
+        }
+    }
 
     suspend fun markDone(occurrenceId: Long) {
         val current = occurrenceDao.status(occurrenceId)?.let(OccurrenceStatus::valueOf) ?: return
@@ -70,15 +142,9 @@ class TaskRepository(
         val next = Planner.undoDone(current) ?: return
         occurrenceDao.updateStatus(occurrenceId, next.name, null)
     }
+
+    /** Export complet (US-34), lu dans une seule transaction pour rester cohérent. */
+    suspend fun exportJson(appVersion: String): String = db.withTransaction {
+        BackupFormat.export(taskDao.all(), occurrenceDao.all(), exportedAt = now(), appVersion = appVersion)
+    }
 }
-
-private fun StickerRow.toSticker() = Sticker(StickerShape.valueOf(shape), StickerColor.valueOf(color))
-
-private fun OccurrenceRow.toView() = OccurrenceView(
-    occurrenceId = occurrenceId,
-    taskId = taskId,
-    taskName = name,
-    sticker = Sticker(StickerShape.valueOf(shape), StickerColor.valueOf(color)),
-    date = LocalDate.ofEpochDay(date),
-    status = OccurrenceStatus.valueOf(status),
-)

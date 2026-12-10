@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -33,15 +36,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idoz.taskmanager.core.StickerAllocation
+import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.label
 import com.idoz.taskmanager.ui.longLabel
+import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
@@ -53,13 +61,15 @@ import java.time.ZoneOffset
 fun CreateTaskScreen(
     viewModel: CreateTaskViewModel,
     onBack: () -> Unit,
-    onSaved: (StickerAllocation) -> Unit,
+    onSaved: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val nextSticker by viewModel.nextSticker.collectAsStateWithLifecycle()
-    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    // Sélecteur de date ouvert : "start" (date ou début du créneau) ou "end" (fin du créneau).
+    var datePicker by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(state.saved) { state.saved?.let(onSaved) }
+    LaunchedEffect(state.finished) { if (state.finished) onSaved() }
 
     Column(
         Modifier
@@ -73,7 +83,7 @@ fun CreateTaskScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("‹ Retour") }
         }
-        Text("Nouvelle tâche", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(if (state.isEditing) "Modifier la tâche" else "Nouvelle tâche", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
         OutlinedTextField(
             value = state.name,
@@ -96,14 +106,77 @@ fun CreateTaskScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Date", style = MaterialTheme.typography.labelLarge, color = Muted)
-            OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(state.date.longLabel())
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Quand", style = MaterialTheme.typography.labelLarge, color = Muted)
+            ChoiceRow("Date fixe", state.kind == ScheduleKind.FIXED) { viewModel.onKindChange(ScheduleKind.FIXED) }
+            ChoiceRow("Créneau (période libre)", state.kind == ScheduleKind.SLOT) {
+                viewModel.onKindChange(ScheduleKind.SLOT)
             }
         }
 
-        nextSticker?.let { allocation ->
+        if (state.kind == ScheduleKind.FIXED) {
+            DateField("Date", state.date.longLabel()) { datePicker = "start" }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DateField("Début", state.date.shortLabel(), Modifier.weight(1f)) { datePicker = "start" }
+                DateField("Fin", state.endDate.shortLabel(), Modifier.weight(1f)) { datePicker = "end" }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Récurrence", style = MaterialTheme.typography.labelLarge, color = Muted)
+            RecurrenceChoice.entries.forEach { choice ->
+                val label = when (choice) {
+                    RecurrenceChoice.NONE -> Recurrence.None.label(state.date)
+                    RecurrenceChoice.WEEKLY -> Recurrence.EveryWeeks(1).label(state.date)
+                    RecurrenceChoice.EVERY_N_WEEKS -> "Toutes les N semaines"
+                    RecurrenceChoice.MONTHLY_DATE -> Recurrence.MonthlySameDate.label(state.date)
+                    RecurrenceChoice.MONTHLY_WEEKDAY -> Recurrence.MonthlySameWeekday.label(state.date)
+                }
+                ChoiceRow(label, state.recurrence == choice) { viewModel.onRecurrenceChange(choice) }
+            }
+            if (state.recurrence == RecurrenceChoice.EVERY_N_WEEKS) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 48.dp)) {
+                    OutlinedButton(
+                        onClick = { viewModel.onWeeksChange(state.weeks - 1) },
+                        enabled = state.weeks > 2,
+                        modifier = Modifier.semantics { contentDescription = "Moins de semaines" },
+                    ) { Text("−") }
+                    Text(
+                        "Toutes les ${state.weeks} semaines",
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                    OutlinedButton(
+                        onClick = { viewModel.onWeeksChange(state.weeks + 1) },
+                        enabled = state.weeks < TaskRules.MAX_WEEKS,
+                        modifier = Modifier.semantics { contentDescription = "Plus de semaines" },
+                    ) { Text("+") }
+                }
+            }
+        }
+
+        state.scheduleError?.let { error ->
+            Text(
+                when (error) {
+                    TaskRules.ScheduleError.END_BEFORE_START -> "La fin du créneau doit être après son début."
+                    TaskRules.ScheduleError.SLOT_TOO_LONG ->
+                        "Le créneau est plus long que l'écart entre deux occurrences : raccourcissez-le."
+                    TaskRules.ScheduleError.INVALID_INTERVAL -> "Choisissez entre 2 et ${TaskRules.MAX_WEEKS} semaines."
+                },
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+
+        if (state.isEditing) {
+            Text(
+                "Les changements de date s'appliquent aux occurrences à venir ; l'historique est conservé.",
+                color = Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
+        if (!state.isEditing) nextSticker?.let { allocation ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StickerView(allocation.sticker, size = 28.dp)
                 Spacer(Modifier.width(12.dp))
@@ -124,21 +197,68 @@ fun CreateTaskScreen(
         Spacer(Modifier.height(8.dp))
         Button(
             onClick = viewModel::save,
-            enabled = !state.saving,
+            enabled = !state.saving && state.scheduleError == null,
             colors = ButtonDefaults.buttonColors(containerColor = Ink),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text("Enregistrer") }
+
+        if (state.isEditing) {
+            TextButton(
+                onClick = { confirmDelete = true },
+                enabled = !state.saving,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Supprimer la tâche", color = MaterialTheme.colorScheme.error) }
+        }
     }
 
-    if (showDatePicker) {
+    datePicker?.let { which ->
         DateDialog(
-            initial = state.date,
-            onDismiss = { showDatePicker = false },
+            initial = if (which == "end") state.endDate else state.date,
+            onDismiss = { datePicker = null },
             onConfirm = {
-                viewModel.onDateChange(it)
-                showDatePicker = false
+                if (which == "end") viewModel.onEndDateChange(it) else viewModel.onDateChange(it)
+                datePicker = null
             },
         )
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Supprimer « ${state.name.trim()} » ?") },
+            text = { Text("Les occurrences à venir disparaissent ; les occurrences passées restent dans l'historique.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    viewModel.delete()
+                }) { Text("Supprimer") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annuler") } },
+        )
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .padding(vertical = 2.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(12.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun DateField(label: String, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = Muted)
+        OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+            Text(text, maxLines = 1)
+        }
     }
 }
 

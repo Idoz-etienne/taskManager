@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -32,6 +33,8 @@ fun StickerView(
     status: OccurrenceStatus = OccurrenceStatus.TODO,
     size: Dp = 16.dp,
     contentDescription: String? = null,
+    /** Jour fixé dans un créneau : contour noir plein (US-15). */
+    pinned: Boolean = false,
 ) {
     val fill = when (status) {
         OccurrenceStatus.TODO -> sticker.color.toColor()
@@ -47,11 +50,15 @@ fun StickerView(
     Canvas(modifier.size(size).then(semantics)) {
         val path = shapePath(sticker.shape, this.size)
         drawPath(path, fill, style = Fill)
-        drawPath(path, fill.copy(alpha = 1f).darken(), style = Stroke(width = 1.dp.toPx()))
+        if (pinned) {
+            drawPath(path, Color.Black, style = Stroke(width = 2.dp.toPx()))
+        } else {
+            drawPath(path, fill.copy(alpha = 1f).darken(), style = Stroke(width = 1.dp.toPx()))
+        }
     }
 }
 
-private fun androidx.compose.ui.graphics.Color.darken(): androidx.compose.ui.graphics.Color =
+private fun Color.darken(): Color =
     copy(red = red * 0.8f, green = green * 0.8f, blue = blue * 0.8f)
 
 private fun polygon(center: Offset, radius: Float, points: Int, startAngle: Double): Path = Path().apply {

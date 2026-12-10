@@ -1,5 +1,10 @@
 package com.idoz.taskmanager.ui
 
+import com.idoz.taskmanager.core.Recurrence
+import com.idoz.taskmanager.core.Schedule
+import com.idoz.taskmanager.core.TaskRules
+import com.idoz.taskmanager.core.isRecurring
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -24,4 +29,45 @@ fun weekTitle(start: LocalDate): String {
         start.year == end.year -> "${month(start)} – ${month(end)} ${end.year}"
         else -> "${month(start)} ${start.year} – ${month(end)} ${end.year}"
     }
+}
+
+private val shortDate = DateTimeFormatter.ofPattern("EEE d MMM", French)
+private val dayMonth = DateTimeFormatter.ofPattern("EEEE d MMMM", French)
+
+/** « mar. 15 déc. » */
+fun LocalDate.shortLabel(): String = format(shortDate)
+
+/** « Mercredi 16 décembre » */
+fun LocalDate.dayMonthLabel(): String = format(dayMonth).replaceFirstChar { it.titlecase(French) }
+
+fun DayOfWeek.label(): String = getDisplayName(TextStyle.FULL, French)
+
+private fun ordinalLabel(ordinal: Int): String = when (ordinal) {
+    -1 -> "dernier"
+    1 -> "1er"
+    else -> "${ordinal}e"
+}
+
+/** Libellé d'une récurrence, calculé à partir de la date de début. */
+fun Recurrence.label(start: LocalDate): String = when (this) {
+    Recurrence.None -> "Aucune (une seule fois)"
+    is Recurrence.EveryWeeks -> if (weeks == 1) "Chaque semaine" else "Toutes les $weeks semaines"
+    Recurrence.MonthlySameDate ->
+        if (start.dayOfMonth >= 29) "Chaque mois, le ${start.dayOfMonth} (ou le dernier jour)"
+        else "Chaque mois, le ${if (start.dayOfMonth == 1) "1er" else start.dayOfMonth.toString()}"
+    Recurrence.MonthlySameWeekday ->
+        "Chaque mois, le ${ordinalLabel(TaskRules.weekdayOrdinal(start))} ${start.dayOfWeek.label()}"
+}
+
+/** Résumé d'une planification pour la liste « Mes tâches ». */
+fun Schedule.summary(): String {
+    val what = when (this) {
+        is Schedule.Fixed -> if (isRecurring) "Date fixe dès le ${start.shortLabel()}" else "Le ${start.shortLabel()}"
+        is Schedule.Slot -> if (isRecurring) {
+            "Créneau ${start.shortLabel()} → ${end.shortLabel()}"
+        } else {
+            "Créneau du ${start.shortLabel()} au ${end.shortLabel()}"
+        }
+    }
+    return if (isRecurring) "$what · ${recurrence.label(start)}" else what
 }

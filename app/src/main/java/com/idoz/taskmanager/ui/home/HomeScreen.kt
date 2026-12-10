@@ -1,6 +1,18 @@
 package com.idoz.taskmanager.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.idoz.taskmanager.core.OccurrenceStatus
+import com.idoz.taskmanager.core.Planner
+import com.idoz.taskmanager.ui.dayMonthLabel
+import com.idoz.taskmanager.ui.shortLabel
+import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,8 +72,15 @@ import kotlinx.coroutines.launch
 private const val MAX_STICKERS_PER_DAY = 4
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, onCreateTask: () -> Unit) {
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    onCreateTask: () -> Unit,
+    onOpenTasks: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
+    onEditTask: (Long) -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -88,7 +107,15 @@ fun HomeScreen(viewModel: HomeViewModel, onCreateTask: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text("Bonjour,", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Bonjour,",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MainMenu(onOpenTasks = onOpenTasks, onOpenBackup = onOpenBackup)
+                }
             }
             item {
                 WeekHeader(
@@ -99,7 +126,7 @@ fun HomeScreen(viewModel: HomeViewModel, onCreateTask: () -> Unit) {
                     onToday = viewModel::backToToday,
                 )
             }
-            item { WeekStrip(state.days) }
+            item { WeekStrip(state.days, onDayClick = { selectedDay = it }) }
             item {
                 Spacer(Modifier.height(8.dp))
                 Text("À faire aujourd'hui", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -116,6 +143,7 @@ fun HomeScreen(viewModel: HomeViewModel, onCreateTask: () -> Unit) {
             items(state.todayItems, key = { it.occurrenceId }) { item ->
                 SwipeToDoneRow(
                     item = item,
+                    daysLeft = Planner.daysLeft(item, state.today),
                     onDone = {
                         viewModel.markDone(item.occurrenceId)
                         scope.launch {
@@ -132,6 +160,96 @@ fun HomeScreen(viewModel: HomeViewModel, onCreateTask: () -> Unit) {
             }
         }
     }
+
+    val day = selectedDay?.let { d -> state.days.firstOrNull { it.date == d } }
+    if (day != null) {
+        DayDialog(
+            day = day,
+            today = state.today,
+            onDismiss = { selectedDay = null },
+            onPin = { occ, date ->
+                viewModel.pinDay(occ.occurrenceId, date)
+                selectedDay = null
+            },
+            onEdit = { occ ->
+                selectedDay = null
+                onEditTask(occ.taskId)
+            },
+        )
+    }
+}
+
+@Composable
+private fun MainMenu(onOpenTasks: () -> Unit, onOpenBackup: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = "Menu" }) {
+            Text("☰", fontSize = 22.sp, color = Ink)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("Mes tâches") }, onClick = {
+                open = false
+                onOpenTasks()
+            })
+            DropdownMenuItem(text = { Text("Sauvegarde") }, onClick = {
+                open = false
+                onOpenBackup()
+            })
+        }
+    }
+}
+
+/** Détail d'un jour : fixer ou retirer le jour d'un créneau, ouvrir une tâche. */
+@Composable
+private fun DayDialog(
+    day: DayPlan,
+    today: LocalDate,
+    onDismiss: () -> Unit,
+    onPin: (OccurrenceView, LocalDate?) -> Unit,
+    onEdit: (OccurrenceView) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(day.date.dayMonthLabel()) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (day.entries.isEmpty()) Text("Aucune tâche ce jour-là.", color = Muted)
+                day.entries.forEach { occ ->
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            StickerView(
+                                occ.sticker,
+                                status = occ.status,
+                                size = 20.dp,
+                                pinned = Planner.isPinnedOn(occ, day.date),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(occ.taskName, style = MaterialTheme.typography.bodyLarge)
+                                if (occ.isSlot) {
+                                    Text(
+                                        "Créneau du ${occ.date.shortLabel()} au ${occ.endDate.shortLabel()}",
+                                        color = Muted,
+                                        fontSize = 12.sp,
+                                    )
+                                }
+                            }
+                        }
+                        Row {
+                            when {
+                                Planner.isPinnedOn(occ, day.date) && occ.status == OccurrenceStatus.TODO ->
+                                    TextButton(onClick = { onPin(occ, null) }) { Text("Retirer le jour fixé") }
+                                occ.pinnedDate == null && Planner.canPin(occ, day.date, today) ->
+                                    TextButton(onClick = { onPin(occ, day.date) }) { Text("Fixer ce jour") }
+                            }
+                            TextButton(onClick = { onEdit(occ) }) { Text("Modifier la tâche") }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
+    )
 }
 
 @Composable
@@ -162,17 +280,22 @@ private fun WeekHeader(
 }
 
 @Composable
-private fun WeekStrip(days: List<DayPlan>) {
+private fun WeekStrip(days: List<DayPlan>, onDayClick: (LocalDate) -> Unit) {
     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, tonalElevation = 0.dp, shadowElevation = 1.dp) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp)) {
-            days.forEach { day -> DayColumn(day, Modifier.weight(1f)) }
+            days.forEach { day -> DayColumn(day, Modifier.weight(1f), onClick = { onDayClick(day.date) }) }
         }
     }
 }
 
 @Composable
-private fun DayColumn(day: DayPlan, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun DayColumn(day: DayPlan, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clickable(onClickLabel = "Voir le jour", onClick = onClick)
+            .semantics { contentDescription = day.date.dayMonthLabel() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(day.date.dayInitial(), color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(4.dp))
         Box(
@@ -195,7 +318,13 @@ private fun DayColumn(day: DayPlan, modifier: Modifier) {
             modifier = Modifier.heightIn(min = 20.dp),
         ) {
             day.entries.take(MAX_STICKERS_PER_DAY).forEach { entry ->
-                StickerView(entry.sticker, status = entry.status, size = 16.dp, contentDescription = entry.taskName)
+                StickerView(
+                    entry.sticker,
+                    status = entry.status,
+                    size = 16.dp,
+                    contentDescription = entry.taskName,
+                    pinned = Planner.isPinnedOn(entry, day.date),
+                )
             }
             val extra = day.entries.size - MAX_STICKERS_PER_DAY
             if (extra > 0) Text("+$extra", fontSize = 11.sp, color = Muted)
@@ -205,7 +334,7 @@ private fun DayColumn(day: DayPlan, modifier: Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeToDoneRow(item: OccurrenceView, onDone: () -> Unit) {
+private fun SwipeToDoneRow(item: OccurrenceView, daysLeft: Long?, onDone: () -> Unit) {
     val state = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.StartToEnd) {
@@ -239,7 +368,16 @@ private fun SwipeToDoneRow(item: OccurrenceView, onDone: () -> Unit) {
             ) {
                 StickerView(item.sticker, size = 22.dp)
                 Spacer(Modifier.width(14.dp))
-                Text(item.taskName, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(item.taskName, style = MaterialTheme.typography.bodyLarge)
+                    if (daysLeft != null) {
+                        Text(
+                            if (daysLeft <= 1L) "Dernier jour du créneau" else "Il vous reste $daysLeft j",
+                            color = Muted,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
                 Text("→ glisser", color = Muted, fontSize = 12.sp)
             }
         }
