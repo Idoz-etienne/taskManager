@@ -51,10 +51,10 @@ class ImportRepositoryTest {
     private suspend fun sample() {
         repo.createTask("Balai", Schedule.Slot(day(14), day(20), Recurrence.EveryWeeks(1)))
         repo.createTask("Loyer", Schedule.Fixed(day(22), Recurrence.MonthlySameDate))
-        repo.createTask("Poubelles", Schedule.Fixed(day(14), Recurrence.EveryWeeks(1)), firm = true, awayOk = true)
+        repo.createTask("Poubelles", Schedule.Fixed(DEMO_DAY, Recurrence.EveryWeeks(1)), firm = true, awayOk = true)
         val balai = all().first { it.taskName == "Balai" }
         repo.pinDay(balai.occurrenceId, day(16))
-        repo.markDone(all().first { it.taskName == "Poubelles" && it.date == day(14) }.occurrenceId)
+        repo.markDone(all().first { it.taskName == "Poubelles" && it.date == DEMO_DAY }.occurrenceId)
         repo.addAbsence("Vacances", day(21), day(30))
         repo.resolveConflicts(emptyMap())
     }

@@ -112,7 +112,8 @@ class Increment6ScenarioTest {
     @Test
     fun demo_vue_mois_jours_voisins_estompes_et_navigation() {
         runBlocking {
-            repository.createTask("Loyer", Schedule.Fixed(day(1), Recurrence.MonthlySameDate))
+            repository.createTask("Loyer", Schedule.Fixed(day(18), Recurrence.MonthlySameDate))
+            repository.createTask("Vitres", Schedule.Fixed(LocalDate.of(2027, 1, 2)))
             repository.createTask("Balai", Schedule.Slot(day(14), day(20), Recurrence.EveryWeeks(1)))
         }
         launch()
@@ -122,8 +123,9 @@ class Increment6ScenarioTest {
         // US-16 : grille du lundi 30 novembre au dimanche 3 janvier, jours voisins estompés.
         waitForNode("Lundi 30 novembre", "autre mois")
         waitForNode("Dimanche 3 janvier", "autre mois")
-        // Loyer du 1er décembre et du 1er janvier (jour voisin), balai sur chaque jour de ses créneaux.
-        compose.waitUntil(5_000) { countStickers("Loyer") == 2 }
+        // Loyer le 18, vitres le samedi 2 janvier (jour voisin), balai sur chaque jour de ses créneaux.
+        compose.waitUntil(5_000) { countStickers("Loyer") == 1 }
+        compose.waitUntil(5_000) { countStickers("Vitres") == 1 }
         compose.waitUntil(5_000) { countStickers("Balai") >= 21 }
 
         // Mois suivant : janvier, bouton « Aujourd'hui » pour revenir.
@@ -134,7 +136,7 @@ class Increment6ScenarioTest {
         waitForText("Décembre 2026")
 
         // Toucher un jour du mois ouvre son détail.
-        compose.onNodeWithContentDescription("Mardi 1 décembre").performClick()
+        compose.onNodeWithContentDescription("Vendredi 18 décembre").performClick()
         waitForText("Loyer")
         tap("Fermer")
 

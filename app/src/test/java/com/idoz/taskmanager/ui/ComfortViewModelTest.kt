@@ -72,7 +72,7 @@ class ComfortViewModelTest {
 
     @Test
     fun `bascule en vue mois - grille de 5 semaines, gommettes et retour en semaine`() {
-        runBlocking { repo.createTask("Loyer", Schedule.Fixed(day(1), Recurrence.MonthlySameDate)) }
+        runBlocking { repo.createTask("Loyer", Schedule.Fixed(day(18), Recurrence.MonthlySameDate)) }
         val vm = HomeViewModel(repo)
         vm.await { it.view == PeriodKind.WEEK }
         vm.showView(PeriodKind.MONTH)
@@ -80,13 +80,13 @@ class ComfortViewModelTest {
         assertEquals(YearMonth.of(2026, 12), month.month)
         assertEquals(35, month.days.size)
         assertEquals(LocalDate.of(2026, 11, 30), month.days.first().date)
-        assertEquals(listOf("Loyer"), month.days.first { it.date == day(1) }.entries.map { it.taskName })
+        assertEquals(listOf("Loyer"), month.days.first { it.date == day(18) }.entries.map { it.taskName })
         assertTrue(month.showsToday)
 
-        vm.next() // janvier 2027 : le loyer du 1er, aujourd'hui hors période
+        vm.next() // janvier 2027 : le loyer du 18, aujourd'hui hors période
         val jan = vm.await { it.month == YearMonth.of(2027, 1) }
         assertFalse(jan.showsToday)
-        assertEquals(listOf("Loyer"), jan.days.first { it.date == LocalDate.of(2027, 1, 1) }.entries.map { it.taskName })
+        assertEquals(listOf("Loyer"), jan.days.first { it.date == LocalDate.of(2027, 1, 18) }.entries.map { it.taskName })
         // La liste du jour reste celle d'aujourd'hui.
         assertEquals(DEMO_DAY, jan.today)
 
