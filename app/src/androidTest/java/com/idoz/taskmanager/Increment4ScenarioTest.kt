@@ -68,6 +68,7 @@ class Increment4ScenarioTest {
 
     @Before fun setUp() {
         manager.cancelAll()
+        waitUntil { manager.activeNotifications.isEmpty() } // retrait asynchrone
         app.getSharedPreferences(STORE, Context.MODE_PRIVATE).edit().clear().commit()
         db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         repository = TaskRepository(db, clock, events = app.notifier)
@@ -153,7 +154,7 @@ class Increment4ScenarioTest {
         // 6 h : rien encore, passage programmé à 9 h 30 (pas d'alarme du réveil).
         syncAt(today.atTime(6, 0))
         assertEquals(today.atTime(9, 30), scheduled.last())
-        assertTrue(active(Notifier.CHANNEL_REMINDER).isEmpty())
+        waitUntil { active(Notifier.CHANNEL_REMINDER).isEmpty() }
 
         // 9 h 30 : rappel avec la tâche du jour (US-23), prochain passage demain 9 h 30.
         syncAt(today.atTime(9, 30))
@@ -165,7 +166,8 @@ class Increment4ScenarioTest {
 
         // Mercredi, aucune tâche (le loyer, date ferme, est manqué) : aucun rappel.
         syncAt(day(16).atTime(9, 30))
-        assertTrue(active(Notifier.CHANNEL_REMINDER).isEmpty())
+        // Android applique les retraits de notification de façon asynchrone (visible sur API 30).
+        waitUntil { active(Notifier.CHANNEL_REMINDER).isEmpty() }
         assertEquals(day(16), store.lastHandledDay)
     }
 
