@@ -171,9 +171,11 @@ class Increment2ScenarioTest {
         waitForText("Toutes les 2 semaines")
         click("Enregistrer")
 
-        // Retour à la liste, renommée.
+        // Retour à la liste, renommée (attendre la liste : le champ du formulaire contient aussi le nom).
+        waitForText("Rechercher")
         waitForText("Balai cuisine")
         compose.onNodeWithText("‹ Retour").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Semaine précédente"), timeoutMillis = 5_000)
 
         // Semaine en cours : plus de créneau ; semaine passée : l'occurrence faite reste ; suivante : créneau.
         waitForStickers("Balai cuisine", 0)
