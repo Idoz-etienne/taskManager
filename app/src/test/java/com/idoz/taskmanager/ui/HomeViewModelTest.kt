@@ -68,7 +68,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `swipe = faite, quitte la liste, gommette verte ; annuler la remet`() {
+    fun `swipe = faite, quitte la liste, gommette verte, annuler la remet`() {
         runBlocking { env.repository.createOneOffTask("Payer le loyer", DEMO_DAY) }
         val id = awaitState { it.todayItems.isNotEmpty() }.todayItems.single().occurrenceId
 
