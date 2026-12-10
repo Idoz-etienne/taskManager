@@ -39,6 +39,8 @@ import com.idoz.taskmanager.ui.home.HomeViewModel
 import com.idoz.taskmanager.ui.tasks.TaskListScreen
 import com.idoz.taskmanager.ui.tasks.TaskListViewModel
 import com.idoz.taskmanager.ui.theme.TaskManagerTheme
+import com.idoz.taskmanager.ui.settings.SettingsScreen
+import com.idoz.taskmanager.core.PeriodKind
 
 /**
  * Navigation par état : une pile d'écrans encodée en texte (sauvegardable telle quelle),
@@ -51,6 +53,7 @@ private object Nav {
     const val BACKUP = "BACKUP"
     const val ABSENCES = "ABSENCES"
     const val CONFLICTS = "CONFLICTS"
+    const val SETTINGS = "SETTINGS"
     fun edit(id: Long) = "EDIT:$id"
 }
 
@@ -115,13 +118,15 @@ class MainActivity : ComponentActivity() {
         // Filet de sécurité : le rappel quotidien est (re)programmé à chaque ouverture de l'app.
         lifecycleScope.launch { (application as TaskManagerApp).reminder.sync() }
         enableEdgeToEdge()
-        val repository = (application as TaskManagerApp).repository
+        val app = application as TaskManagerApp
+        val repository = app.repository
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
         val factory = viewModelFactory {
-            initializer { HomeViewModel(repository) }
+            initializer { HomeViewModel(repository, app.settings.firstName) }
             initializer { CreateTaskViewModel(repository) }
             initializer { TaskListViewModel(repository) }
-            initializer { BackupViewModel(repository, version) }
+            // Après un import, le rappel du jour est recalculé sur les nouvelles données.
+            initializer { BackupViewModel(repository, version, onImported = { app.reminder.sync() }) }
             initializer { AbsencesViewModel(repository) }
             initializer { ConflictsViewModel(repository) }
         }
@@ -167,6 +172,7 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(openToday) {
                         if (openToday > 0) {
                             stack = Nav.HOME
+                            home.showView(PeriodKind.WEEK)
                             home.backToToday()
                         }
                     }
@@ -178,10 +184,15 @@ class MainActivity : ComponentActivity() {
                     when {
                         screen == Nav.HOME -> HomeScreen(
                             home,
-                            onCreateTask = {
-                                form.reset() // formulaire neuf à chaque ouverture
+                            onCreateTask = { date ->
+                                form.reset(date) // formulaire neuf, pré-rempli sur la période affichée (US-18)
                                 push(Nav.CREATE)
                             },
+                            onCreateAbsence = { span ->
+                                absences.prefill(span.start, span.end)
+                                push(Nav.ABSENCES)
+                            },
+                            onOpenSettings = { push(Nav.SETTINGS) },
                             onOpenTasks = {
                                 tasks.reset()
                                 push(Nav.TASKS)
@@ -216,6 +227,7 @@ class MainActivity : ComponentActivity() {
                         screen == Nav.BACKUP -> BackupScreen(backup, onBack = ::pop)
                         screen == Nav.ABSENCES -> AbsencesScreen(absences, onBack = ::pop, onOpenConflicts = ::openConflicts)
                         screen == Nav.CONFLICTS -> ConflictsScreen(conflicts, onBack = ::pop)
+                        screen == Nav.SETTINGS -> SettingsScreen(app.settings, onBack = ::pop)
                     }
                 }
             }

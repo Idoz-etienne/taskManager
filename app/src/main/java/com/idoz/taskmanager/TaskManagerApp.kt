@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.annotation.VisibleForTesting
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
+import com.idoz.taskmanager.data.UserSettings
 import com.idoz.taskmanager.notify.DailyReminder
 import com.idoz.taskmanager.notify.Notifier
 import com.idoz.taskmanager.notify.ReminderStore
@@ -16,6 +17,9 @@ class TaskManagerApp : Application() {
 
     /** Horloge réelle ; en variante debug, décalable depuis le menu de test (voir `VariantHooks`). */
     private val clock by lazy { VariantHooks.clock(this) }
+
+    /** Réglages (prénom de l'accueil). */
+    val settings: UserSettings by lazy { UserSettings(this) }
 
     /** Notifications (rappel du jour, décalages). */
     val notifier: Notifier by lazy { Notifier(this) { repository.today() } }

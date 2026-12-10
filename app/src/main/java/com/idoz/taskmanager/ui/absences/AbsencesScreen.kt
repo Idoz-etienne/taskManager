@@ -82,12 +82,22 @@ fun AbsencesScreen(
         }
     }
 
+    // Bouton + › Nouvelle absence (US-18) : on arrive directement sur le formulaire pré-rempli.
+    val scroll = rememberScrollState()
+    val focusForm by viewModel.focusForm.collectAsStateWithLifecycle()
+    LaunchedEffect(focusForm, scroll.maxValue) {
+        if (focusForm && scroll.maxValue > 0) {
+            scroll.animateScrollTo(scroll.maxValue)
+            viewModel.formFocused()
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
             .systemBarsPadding()
             .imePadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

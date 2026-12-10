@@ -47,6 +47,17 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.core.Recurrence
+import com.idoz.taskmanager.core.Sticker
+import com.idoz.taskmanager.core.StickerChoice
+import com.idoz.taskmanager.core.StickerColor
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.stateDescription
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.components.DateRangeDialog
 import com.idoz.taskmanager.ui.components.StickerView
@@ -72,6 +83,8 @@ fun CreateTaskScreen(
     // Sélecteur de date ouvert : "start" (date ou début du créneau) ou "end" (fin du créneau).
     var datePicker by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var stickerPicker by rememberSaveable { mutableStateOf(false) }
+    val stickerChoices by viewModel.stickerChoices.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.finished) { if (state.finished) onSaved() }
 
@@ -181,21 +194,28 @@ fun CreateTaskScreen(
             )
         }
 
-        if (!state.isEditing) nextSticker?.let { allocation ->
+        // Gommette (US-02, US-07) : attribuée automatiquement, modifiable parmi les couples libres.
+        val shown = state.sticker ?: nextSticker?.sticker
+        if (shown != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StickerView(allocation.sticker, size = 28.dp)
+                StickerView(shown, size = 28.dp)
                 Spacer(Modifier.width(12.dp))
-                Column {
-                    Text("Gommette attribuée", style = MaterialTheme.typography.labelLarge, color = Muted)
+                Column(Modifier.weight(1f)) {
                     Text(
-                        if (allocation.isDuplicate) {
+                        if (state.sticker == null) "Gommette attribuée" else "Gommette",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Muted,
+                    )
+                    Text(
+                        if (state.sticker == null && nextSticker?.isDuplicate == true) {
                             "Toutes les gommettes sont prises : celle-ci sera partagée avec une autre tâche."
                         } else {
-                            "Couleur ${allocation.sticker.color.label()}"
+                            shown.label()
                         },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                TextButton(onClick = { stickerPicker = true }) { Text("Changer") }
             }
         }
 
@@ -235,6 +255,18 @@ fun CreateTaskScreen(
             onConfirm = {
                 if (which == "end") viewModel.onEndDateChange(it) else viewModel.onDateChange(it)
                 datePicker = null
+            },
+        )
+    }
+
+    if (stickerPicker) {
+        StickerPickerDialog(
+            choices = stickerChoices,
+            selected = state.sticker ?: nextSticker?.sticker,
+            onDismiss = { stickerPicker = false },
+            onPick = {
+                viewModel.onStickerChange(it)
+                stickerPicker = false
             },
         )
     }
@@ -352,4 +384,62 @@ internal fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onConfirm: (L
     ) {
         DatePicker(state = pickerState)
     }
+}
+
+/**
+ * Choix de gommette (US-07) : les 64 couples forme × couleur ; seuls les couples libres sont
+ * proposés (les autres sont estompés et inactifs). Si les 64 sont pris, tous sont permis (doublon).
+ */
+@Composable
+private fun StickerPickerDialog(
+    choices: List<StickerChoice>,
+    selected: Sticker?,
+    onDismiss: () -> Unit,
+    onPick: (Sticker) -> Unit,
+) {
+    val allTaken = choices.isNotEmpty() && choices.none { it.free }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Choisir la gommette") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    if (allTaken) {
+                        "Toutes les gommettes sont prises : la vôtre sera partagée avec une autre tâche."
+                    } else {
+                        "Les gommettes estompées sont déjà prises par une autre tâche."
+                    },
+                    color = Muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                choices.chunked(StickerColor.entries.size).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { choice ->
+                            val enabled = choice.free || allTaken
+                            val isSelected = choice.sticker == selected
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .then(if (isSelected) Modifier.border(2.dp, Ink, CircleShape) else Modifier)
+                                    .clickable(enabled = enabled) { onPick(choice.sticker) }
+                                    .semantics(mergeDescendants = true) {
+                                        contentDescription = "Gommette ${choice.sticker.label()}"
+                                        stateDescription = when {
+                                            isSelected -> "choisie"
+                                            enabled -> "libre"
+                                            else -> "prise"
+                                        }
+                                    },
+                            ) {
+                                StickerView(choice.sticker, size = 20.dp, modifier = Modifier.alpha(if (enabled) 1f else 0.2f))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
+    )
 }

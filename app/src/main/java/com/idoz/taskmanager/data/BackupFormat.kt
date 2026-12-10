@@ -11,6 +11,7 @@ import java.time.Instant
  * Incrément 3 : clés `firm` (tâche) et `shifts` (occurrence) ajoutées, absentes = false / 0.
  * Incrément 5 : clés `absences` (racine), `awayOk` (tâche), `awayAction` et `origin`
  * (occurrence : décision de conflit d'absence et état d'origine) ; absentes = aucune absence.
+ * Incrément 6 : lecture ([parse]) pour l'import (US-35). Format inchangé (version 1).
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
@@ -84,4 +85,173 @@ object BackupFormat {
         }
         put("doneAt", doneAt?.let { Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL)
     }
+
+    // ------------------------------------------------------------------ Import (US-35)
+
+    /**
+     * Lit un export. Toute anomalie (JSON invalide, autre format, version plus récente,
+     * valeur inconnue, occurrence sans tâche…) donne [ImportParse.Invalid] : rien n'est importé.
+     * Les clés ajoutées après la 1ʳᵉ version (firm, shifts, awayOk, absences…) sont facultatives.
+     */
+    fun parse(text: String): ImportParse = try {
+        ImportParse.Valid(read(text))
+    } catch (e: InvalidBackup) {
+        ImportParse.Invalid(e.message ?: "fichier invalide")
+    } catch (e: org.json.JSONException) {
+        ImportParse.Invalid("ce n'est pas un fichier JSON lisible")
+    }
+
+    private class InvalidBackup(message: String) : Exception(message)
+
+    private fun invalid(message: String): Nothing = throw InvalidBackup(message)
+
+    private val SCHEDULE_TYPES = setOf("FIXED", "SLOT", "ONE_OFF")
+    private val RECURRENCES = setOf("NONE", "WEEKS", "MONTHLY_DATE", "MONTHLY_WEEKDAY")
+    private val STATUSES = com.idoz.taskmanager.core.OccurrenceStatus.entries.map { it.name }.toSet()
+    private val AWAY_ACTIONS = setOf(AWAY_PENDING, AWAY_CANCELLED, AWAY_REDUCED, "BEFORE", "AFTER", "CANCEL", "MISS")
+    private val SHAPES = com.idoz.taskmanager.core.StickerShape.entries.map { it.name }.toSet()
+    private val COLORS = com.idoz.taskmanager.core.StickerColor.entries.map { it.name }.toSet()
+
+    private fun read(text: String): BackupData {
+        val root = JSONObject(text)
+        if (root.optString("format") != FORMAT) invalid("ce fichier n'est pas une sauvegarde Hokori")
+        val version = root.optInt("formatVersion", -1)
+        if (version < 1) invalid("version de format absente")
+        if (version > FORMAT_VERSION) invalid("sauvegarde d'une version plus récente de l'app : mettez Hokori à jour")
+
+        val tasks = array(root, "tasks", required = true).map { readTask(it) }
+        val taskIds = tasks.map { it.id }.toSet()
+        if (taskIds.size != tasks.size) invalid("tâches en double")
+        val slotTasks = tasks.filter { it.scheduleType == TYPE_SLOT }.map { it.id }.toSet()
+        val occurrences = array(root, "occurrences", required = true).map { readOccurrence(it, slotTasks) }
+        if (occurrences.map { it.id }.toSet().size != occurrences.size) invalid("occurrences en double")
+        occurrences.firstOrNull { it.taskId !in taskIds }?.let { invalid("occurrence ${it.id} sans tâche") }
+        val absences = array(root, "absences", required = false).map { readAbsence(it) }
+        if (absences.map { it.id }.toSet().size != absences.size) invalid("absences en double")
+        return BackupData(
+            tasks = tasks,
+            occurrences = occurrences,
+            absences = absences,
+            exportedAt = root.optString("exportedAt").takeIf { it.isNotEmpty() },
+            appVersion = root.optString("appVersion").takeIf { it.isNotEmpty() },
+        )
+    }
+
+    private fun array(root: JSONObject, key: String, required: Boolean): List<JSONObject> {
+        if (!root.has(key)) return if (required) invalid("clé « $key » absente") else emptyList()
+        val a = root.optJSONArray(key) ?: invalid("clé « $key » invalide")
+        return (0 until a.length()).map { a.optJSONObject(it) ?: invalid("élément de « $key » invalide") }
+    }
+
+    private fun JSONObject.id(): Long {
+        val v = opt("id")
+        if (v !is Number || v.toLong() <= 0) invalid("identifiant invalide")
+        return v.toLong()
+    }
+
+    private fun JSONObject.day(key: String, required: Boolean = true): Long? {
+        if (!has(key) || isNull(key)) return if (required) invalid("date « $key » absente") else null
+        return try {
+            java.time.LocalDate.parse(getString(key)).toEpochDay()
+        } catch (e: java.time.format.DateTimeParseException) {
+            invalid("date « $key » invalide")
+        }
+    }
+
+    private fun JSONObject.instant(key: String): Long? {
+        if (!has(key) || isNull(key)) return null
+        return try {
+            Instant.parse(getString(key)).toEpochMilli()
+        } catch (e: java.time.format.DateTimeParseException) {
+            invalid("horodatage « $key » invalide")
+        }
+    }
+
+    private fun JSONObject.oneOf(key: String, allowed: Set<String>, default: String? = null): String {
+        val v = if (has(key) && !isNull(key)) getString(key) else default ?: invalid("« $key » absent")
+        if (v !in allowed) invalid("valeur « $v » inconnue pour « $key »")
+        return v
+    }
+
+    private fun readTask(o: JSONObject): TaskEntity {
+        val name = o.optString("name").trim()
+        if (name.isEmpty() || name.length > com.idoz.taskmanager.core.TaskRules.MAX_NAME_LENGTH) invalid("nom de tâche invalide")
+        val sticker = o.optJSONObject("sticker") ?: invalid("gommette absente")
+        val type = o.oneOf("type", SCHEDULE_TYPES).let { if (it == "ONE_OFF") TYPE_FIXED else it }
+        val start = o.day("start")!!
+        val end = o.day("end", required = false)
+        if (type == TYPE_SLOT && (end == null || end < start)) invalid("créneau invalide")
+        val weeks = o.optInt("intervalWeeks", 1)
+        if (weeks !in 1..com.idoz.taskmanager.core.TaskRules.MAX_WEEKS) invalid("intervalle invalide")
+        return TaskEntity(
+            id = o.id(),
+            name = name,
+            shape = sticker.oneOf("shape", SHAPES),
+            color = sticker.oneOf("color", COLORS),
+            scheduleType = type,
+            startDate = start,
+            endDate = if (type == TYPE_SLOT) end else null,
+            recurrence = o.oneOf("recurrence", RECURRENCES, default = "NONE"),
+            intervalWeeks = weeks,
+            firm = o.optBoolean("firm", false) && type == TYPE_FIXED,
+            awayOk = o.optBoolean("awayOk", false),
+            active = o.optBoolean("active", true),
+            createdAt = o.instant("createdAt") ?: 0L,
+        )
+    }
+
+    /** [slotTasks] : tâches sur créneau, seules à avoir une fin d'occurrence stockée. */
+    private fun readOccurrence(o: JSONObject, slotTasks: Set<Long>): OccurrenceEntity {
+        val taskId = o.optLong("taskId", -1)
+        val slot = taskId in slotTasks
+        val start = o.day("start")!!
+        val end = o.day("end", required = false) ?: start
+        if (end < start) invalid("occurrence ${o.id()} : fin avant début")
+        val shifts = o.optInt("shifts", 0)
+        if (shifts !in 0..10) invalid("décalages invalides")
+        val action = if (o.has("awayAction") && !o.isNull("awayAction")) o.oneOf("awayAction", AWAY_ACTIONS) else null
+        val origin = if (action != null) o.optJSONObject("origin") else null
+        val status = o.oneOf("status", STATUSES)
+        return OccurrenceEntity(
+            id = o.id(),
+            taskId = taskId,
+            date = start,
+            status = status,
+            doneAt = o.instant("doneAt"),
+            // Date fixe : pas de fin stockée (fin = début à l'export).
+            endDate = if (slot) end else null,
+            pinnedDate = o.day("pinned", required = false),
+            shifts = shifts,
+            awayAction = action,
+            originDate = origin?.day("start", required = false),
+            originEnd = if (slot) origin?.day("end", required = false) else null,
+            originPinned = origin?.day("pinned", required = false),
+            originShifts = origin?.optInt("shifts", 0),
+        )
+    }
+
+    private fun readAbsence(o: JSONObject): AbsenceEntity {
+        val start = o.day("start")!!
+        val end = o.day("end")!!
+        if (end < start) invalid("absence : fin avant début")
+        val name = o.optString("name").trim().ifEmpty { "Absence" }
+        return AbsenceEntity(id = o.id(), name = name, startDate = start, endDate = end, createdAt = o.instant("createdAt") ?: 0L)
+    }
+}
+
+/** Contenu d'un export lu par [BackupFormat.parse]. */
+data class BackupData(
+    val tasks: List<TaskEntity>,
+    val occurrences: List<OccurrenceEntity>,
+    val absences: List<AbsenceEntity>,
+    val exportedAt: String? = null,
+    val appVersion: String? = null,
+) {
+    /** Tâches actives (celles qu'on voit dans « Mes tâches »). */
+    val activeTasks: Int get() = tasks.count { it.active }
+}
+
+sealed interface ImportParse {
+    data class Valid(val data: BackupData) : ImportParse
+    data class Invalid(val reason: String) : ImportParse
 }

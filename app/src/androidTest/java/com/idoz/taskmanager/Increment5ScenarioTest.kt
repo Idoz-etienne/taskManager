@@ -158,7 +158,9 @@ class Increment5ScenarioTest {
     @Test
     fun creneau_choisi_sur_le_calendrier_et_faisable_hors_domicile() {
         launch()
-        compose.onNodeWithContentDescription("Nouvelle tâche").performClick()
+        // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
         compose.onNode(hasSetTextAction()).performTextInput("Plantes")
         click("Créneau (période libre)")

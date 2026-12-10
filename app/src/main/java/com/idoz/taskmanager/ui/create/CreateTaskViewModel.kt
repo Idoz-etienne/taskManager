@@ -5,7 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.idoz.taskmanager.core.Planner
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
+import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerAllocation
+import com.idoz.taskmanager.core.StickerChoice
+import com.idoz.taskmanager.core.StickerPicker
+import kotlinx.coroutines.flow.combine
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.data.TaskRepository
@@ -36,6 +40,10 @@ data class CreateTaskUiState(
     val firm: Boolean = false,
     /** Faisable hors domicile (US-06) : « non » par défaut. */
     val awayOk: Boolean = false,
+    /** Gommette choisie (US-07) ; null = attribution automatique (création) ou inchangée (modification). */
+    val sticker: Sticker? = null,
+    /** Gommette actuelle de la tâche modifiée. */
+    val ownSticker: Sticker? = null,
     /** Tâche modifiée, ou null pour une création. */
     val editingId: Long? = null,
     /** Erreur affichée seulement après une tentative d'enregistrement ou une saisie. */
@@ -74,10 +82,18 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
     val nextSticker: StateFlow<StickerAllocation?> = repository.observeNextSticker()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Formulaire neuf pour une création. */
-    fun reset() {
-        _state.value = CreateTaskUiState(date = repository.today())
+    /** Les 64 gommettes, libres ou prises par une autre tâche active (US-07). */
+    val stickerChoices: StateFlow<List<StickerChoice>> =
+        combine(repository.observeUsedStickers(), _state) { used, s -> StickerPicker.choices(used, s.ownSticker) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Formulaire neuf pour une création, à la date [date] (bouton + pré-rempli, US-18). */
+    fun reset(date: LocalDate = repository.today()) {
+        _state.value = CreateTaskUiState(date = date)
     }
+
+    /** Gommette choisie dans le sélecteur (US-07). */
+    fun onStickerChange(sticker: Sticker) = _state.update { it.copy(sticker = sticker) }
 
     /** Formulaire pré-rempli pour modifier une tâche existante (US-09). */
     fun startEdit(taskId: Long) {
@@ -111,6 +127,8 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
             firm = task.firm,
             awayOk = task.awayOk,
             editingId = task.id,
+            sticker = task.sticker,
+            ownSticker = task.sticker,
         )
     }
 
@@ -169,6 +187,7 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
                     current.schedule(),
                     current.firm && current.kind == ScheduleKind.FIXED,
                     awayOk = current.awayOk,
+                    sticker = current.sticker,
                 )
                 _state.update { it.copy(saving = false, saved = allocation, finished = true) }
             } else {
@@ -178,6 +197,7 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
                     current.schedule(),
                     current.firm && current.kind == ScheduleKind.FIXED,
                     awayOk = current.awayOk,
+                    sticker = current.sticker,
                 )
                 _state.update { it.copy(saving = false, finished = true) }
             }

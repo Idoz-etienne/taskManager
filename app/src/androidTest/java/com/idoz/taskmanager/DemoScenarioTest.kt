@@ -79,7 +79,9 @@ class DemoScenarioTest {
         waitForText("Rien de prévu aujourd'hui", substring = true)
 
         // Créer : sans nom, l'enregistrement est bloqué.
-        compose.onNodeWithContentDescription("Nouvelle tâche").performClick()
+        // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
         compose.onNodeWithText("Mardi 15 décembre 2026").assertIsDisplayed()
         compose.onNodeWithText("Enregistrer").performScrollTo().performClick()
@@ -108,11 +110,15 @@ class DemoScenarioTest {
     @Test
     fun retour_sans_enregistrer_ne_cree_rien() {
         launch()
-        compose.onNodeWithContentDescription("Nouvelle tâche").performClick()
+        // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Brouillon")
         compose.onNodeWithText("‹ Retour").performClick()
         waitForText("Rien de prévu aujourd'hui", substring = true)
-        compose.onNodeWithContentDescription("Nouvelle tâche").performClick()
+        // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
         // Formulaire neuf : le brouillon n'a pas été conservé ni enregistré.
         compose.onNodeWithText("Brouillon").assertDoesNotExist()
     }

@@ -12,6 +12,7 @@ import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.ShiftNotice
 import com.idoz.taskmanager.core.StickerAllocation
 import com.idoz.taskmanager.core.StickerAllocator
+import com.idoz.taskmanager.core.StickerPicker
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.core.Absence
@@ -64,6 +65,10 @@ class TaskRepository(
 
     fun today(): LocalDate = clock.today()
 
+    /** Gommettes des tâches actives (choix de gommette, US-07). */
+    fun observeUsedStickers(): Flow<List<com.idoz.taskmanager.core.Sticker>> =
+        taskDao.observeActiveStickers().map { rows -> rows.map { it.toSticker() } }
+
     /** Gommette qui serait attribuée à la prochaine tâche créée. */
     fun observeNextSticker(): Flow<StickerAllocation> =
         taskDao.observeActiveStickers().map { rows -> StickerAllocator.allocate(rows.map { it.toSticker() }) }
@@ -75,19 +80,25 @@ class TaskRepository(
 
     /**
      * Crée une tâche et matérialise ses occurrences (US-01, US-03, US-04). [firm] : date ferme
-     * (US-05), ignoré pour un créneau. Renvoie la gommette attribuée.
+     * (US-05), ignoré pour un créneau. [sticker] : gommette choisie (US-07), retenue si elle est
+     * libre (ou si les 64 sont prises) ; sinon, ou si null, attribution automatique.
+     * Renvoie la gommette attribuée.
      */
     suspend fun createTask(
         rawName: String,
         schedule: Schedule,
         firm: Boolean = false,
         awayOk: Boolean = false,
+        sticker: com.idoz.taskmanager.core.Sticker? = null,
     ): StickerAllocation {
         validate(rawName, schedule)
         val changes = ConflictChanges()
         val result = db.withTransaction {
             changes.reset()
-            val allocation = StickerAllocator.allocate(taskDao.activeStickers().map { it.toSticker() })
+            val used = taskDao.activeStickers().map { it.toSticker() }
+            val allocation = sticker?.takeIf { StickerPicker.canChoose(it, used) }
+                ?.let { StickerAllocation(it, isDuplicate = it in used) }
+                ?: StickerAllocator.allocate(used)
             val taskId = taskDao.insert(
                 TaskEntity(
                     name = TaskRules.normalizeName(rawName),
@@ -129,6 +140,7 @@ class TaskRepository(
         schedule: Schedule,
         firm: Boolean = false,
         awayOk: Boolean? = null,
+        sticker: com.idoz.taskmanager.core.Sticker? = null,
     ) {
         validate(rawName, schedule)
         val changes = ConflictChanges()
@@ -138,9 +150,19 @@ class TaskRepository(
             val oldSchedule = entity.schedule()
             val newFirm = firm && schedule is Schedule.Fixed
             val newAwayOk = awayOk ?: entity.awayOk
+            // Nouvelle gommette (US-07) seulement si elle est libre ; sinon la gommette actuelle reste.
+            val own = entity.sticker()
+            val newSticker = sticker
+                ?.takeIf { StickerPicker.canChoose(it, taskDao.activeStickers().map { r -> r.toSticker() }, own) }
+                ?: own
             taskDao.update(
-                entity.copy(name = TaskRules.normalizeName(rawName), firm = newFirm, awayOk = newAwayOk)
-                    .withSchedule(schedule),
+                entity.copy(
+                    name = TaskRules.normalizeName(rawName),
+                    firm = newFirm,
+                    awayOk = newAwayOk,
+                    shape = newSticker.shape.name,
+                    color = newSticker.color.name,
+                ).withSchedule(schedule),
             )
             val rulesChanged = newFirm != entity.firm || newAwayOk != entity.awayOk
             if (oldSchedule == schedule && !rulesChanged) return@withTransaction
@@ -313,6 +335,24 @@ class TaskRepository(
             exportedAt = now(),
             appVersion = appVersion,
         )
+    }
+
+    /**
+     * Import (US-35) : remplace toutes les données par celles de [data], dans une seule
+     * transaction (en cas d'erreur, rien ne change). Les statuts, l'horizon et les conflits sont
+     * ensuite remis au jour courant, comme à l'ouverture de l'app.
+     */
+    suspend fun importBackup(data: BackupData) {
+        db.withTransaction {
+            occurrenceDao.clear()
+            absenceDao.clear()
+            taskDao.clear()
+            taskDao.insertAll(data.tasks)
+            occurrenceDao.insertAll(data.occurrences)
+            absenceDao.insertAll(data.absences)
+        }
+        refreshDay()
+        events.onConflicts(0, occurrenceDao.pendingCount())
     }
 
     // ---------------------------------------------------------------- Absences (incrément 5)

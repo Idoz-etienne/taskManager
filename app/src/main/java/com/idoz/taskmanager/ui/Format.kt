@@ -33,6 +33,10 @@ fun weekTitle(start: LocalDate): String {
     }
 }
 
+/** « Décembre 2026 » (vue mois). */
+fun monthTitle(month: java.time.YearMonth): String =
+    month.month.getDisplayName(TextStyle.FULL_STANDALONE, French).replaceFirstChar { it.titlecase(French) } + " ${month.year}"
+
 private val shortDate = DateTimeFormatter.ofPattern("EEE d MMM", French)
 private val dayMonth = DateTimeFormatter.ofPattern("EEEE d MMMM", French)
 

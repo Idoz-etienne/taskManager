@@ -34,6 +34,13 @@ interface TaskDao {
 
     @Query("SELECT shape, color FROM task WHERE active = 1")
     fun observeActiveStickers(): Flow<List<StickerRow>>
+
+    /** Import (US-35) : tâches restaurées avec leurs identifiants. */
+    @Insert
+    suspend fun insertAll(tasks: List<TaskEntity>)
+
+    @Query("DELETE FROM task")
+    suspend fun clear()
 }
 
 data class StickerRow(val shape: String, val color: String)
@@ -148,6 +155,9 @@ interface OccurrenceDao {
 
     @Query("DELETE FROM occurrence WHERE id IN (:ids)")
     suspend fun deleteAll(ids: List<Long>)
+
+    @Query("DELETE FROM occurrence")
+    suspend fun clear()
 }
 
 @Dao
@@ -169,4 +179,10 @@ interface AbsenceDao {
 
     @Query("SELECT * FROM absence ORDER BY start_date, id")
     fun observeAll(): Flow<List<AbsenceEntity>>
+
+    @Insert
+    suspend fun insertAll(absences: List<AbsenceEntity>)
+
+    @Query("DELETE FROM absence")
+    suspend fun clear()
 }
