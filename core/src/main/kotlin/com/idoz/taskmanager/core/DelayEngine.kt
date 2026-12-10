@@ -69,4 +69,38 @@ object DelayEngine {
         nextStart ?: slot.endDate.plusDays(ONE_OFF_SLOT_GRACE_DAYS)
 
     private fun Occurrence.missed() = copy(status = OccurrenceStatus.MISSED)
+
+    /**
+     * Bouton « Déjà faite » de la notification de décalage (US-25) : le décalage est annulé et
+     * l'occurrence est faite à sa date d'origine (le fantôme redevient une gommette verte).
+     * Valable pour une date décalée encore à faire, ou manquée après ses décalages (notification
+     * restée sans réponse). Renvoie null si rien ne change (pas décalée, déjà faite, annulée).
+     */
+    fun doneAtOrigin(o: Occurrence): Occurrence? {
+        if (o.shifts == 0 || o.status == OccurrenceStatus.DONE || o.status == OccurrenceStatus.CANCELLED) return null
+        val origin = o.originalDate
+        return o.copy(date = origin, endDate = origin, shifts = 0, status = OccurrenceStatus.DONE)
+    }
+
+    /**
+     * Décalage à notifier (US-25) entre l'état [before] et l'état [after] d'une même mise à jour :
+     * l'occurrence a glissé et reste à faire. Un rattrapage qui la fait glisser puis la rend
+     * manquée ne notifie rien (le décalage n'est plus d'actualité).
+     */
+    fun shiftToNotify(before: Occurrence, after: Occurrence): Boolean =
+        after.status == OccurrenceStatus.TODO && after.shifts > before.shifts
+}
+
+/** Décalage d'une date flexible, à notifier (US-25). */
+data class ShiftNotice(
+    val occurrenceId: Long,
+    val taskName: String,
+    /** Date d'origine de l'occurrence. */
+    val originalDate: LocalDate,
+    /** Nouvelle date. */
+    val newDate: LocalDate,
+    val shifts: Int,
+) {
+    /** Dernier décalage possible : non faite à cette date, l'occurrence sera manquée. */
+    val isLast: Boolean get() = shifts >= DelayEngine.MAX_SHIFTS
 }

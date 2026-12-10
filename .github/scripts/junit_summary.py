@@ -30,6 +30,10 @@ def main() -> int:
                         failed += 1
                         message = (problem.get("message") or problem.text or "").strip().splitlines()
                         failures.append(f"- ❌ **{name}** : {message[0][:300] if message else ''}")
+                        # Lignes du projet dans la pile d'appels : situent l'échec sans télécharger les rapports.
+                        frames = [l.strip() for l in (problem.text or "").splitlines()
+                                  if l.strip().startswith("at com.idoz.")][:5]
+                        failures += [f"  - `{f}`" for f in frames]
                         rows.append(f"| ❌ | {name} |")
                     elif case.find("skipped") is not None:
                         skipped += 1

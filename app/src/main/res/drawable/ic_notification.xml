@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône de notification (monochrome) : gommette ronde au coin décollé, comme l'icône de l'app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Gommette : disque dont le coin supérieur droit est replié. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.5 C13.6,2.5 15.1,2.9 16.4,3.6 L16.4,8.6 L21.2,8.6 C21.4,9.7 21.5,10.8 21.5,12 C21.5,17.2 17.2,21.5 12,21.5 C6.8,21.5 2.5,17.2 2.5,12 C2.5,6.8 6.8,2.5 12,2.5 Z" />
+    <!-- Coin décollé. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.9,4.6 L20.4,7.1 L17.9,7.1 Z" />
+</vector>

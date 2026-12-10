@@ -1,6 +1,14 @@
 package com.idoz.taskmanager
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -10,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,8 +49,61 @@ private object Nav {
 }
 
 class MainActivity : ComponentActivity() {
+
+    /** Incrémenté à chaque appui sur une notification : retour à l'accueil, semaine du jour. */
+    private val openTodayRequests = mutableIntStateOf(0)
+
+    /** Notifications autorisées ; relu à chaque retour dans l'app (l'utilisateur a pu changer le réglage). */
+    private val notificationsEnabled = mutableStateOf(true)
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshNotificationsEnabled() }
+
+    private fun refreshNotificationsEnabled() {
+        notificationsEnabled.value = (application as TaskManagerApp).notifier.enabled()
+    }
+
+    /**
+     * Bandeau « Activer les notifications » : demande système sur Android 13+ (tant qu'elle
+     * est possible), sinon réglages des notifications de l'app.
+     */
+    private fun enableNotifications() {
+        val canAsk = Build.VERSION.SDK_INT >= 33 &&
+            (!askedBefore() || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))
+        if (canAsk) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean(KEY_ASKED, true).apply()
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            val settings = if (Build.VERSION.SDK_INT >= 26) {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+            }
+            startActivity(settings)
+        }
+    }
+
+    private fun askedBefore() = getPreferences(MODE_PRIVATE).getBoolean(KEY_ASKED, false)
+
+    private fun handle(intent: Intent?) {
+        if (intent?.action == ACTION_OPEN_TODAY) openTodayRequests.intValue++
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshNotificationsEnabled()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handle(intent)
+        // Filet de sécurité : le rappel quotidien est (re)programmé à chaque ouverture de l'app.
+        lifecycleScope.launch { (application as TaskManagerApp).reminder.sync() }
         enableEdgeToEdge()
         val repository = (application as TaskManagerApp).repository
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
@@ -73,6 +135,14 @@ class MainActivity : ComponentActivity() {
                     }
 
                     if (screen != Nav.HOME) BackHandler { pop() }
+                    // Appui sur une notification : accueil et liste du jour (US-23).
+                    val openToday = openTodayRequests.intValue
+                    LaunchedEffect(openToday) {
+                        if (openToday > 0) {
+                            stack = Nav.HOME
+                            home.backToToday()
+                        }
+                    }
                     // Après une recréation de l'activité, le formulaire de modification est rechargé.
                     LaunchedEffect(screen) {
                         val id = screen.removePrefix("EDIT:").toLongOrNull()
@@ -94,6 +164,8 @@ class MainActivity : ComponentActivity() {
                                 push(Nav.BACKUP)
                             },
                             onEditTask = ::openEdit,
+                            notificationsOff = !notificationsEnabled.value,
+                            onEnableNotifications = ::enableNotifications,
                         )
                         screen == Nav.CREATE || screen.startsWith("EDIT:") -> CreateTaskScreen(
                             viewModel = form,
@@ -114,5 +186,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        /** Action des notifications : ouvrir l'accueil sur la liste du jour. */
+        const val ACTION_OPEN_TODAY = "com.idoz.taskmanager.action.OPEN_TODAY"
+        private const val KEY_ASKED = "notification_permission_asked"
     }
 }
