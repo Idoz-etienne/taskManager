@@ -18,6 +18,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Tests unitaires (moteur + app Robolectric) et build de l'APK
         run: ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug --stacktrace
+      - name: Résumé des tests unitaires
+        if: always()
+        run: python3 .github/scripts/junit_summary.py "Tests unitaires" core/build/test-results app/build/test-results
       - name: Rapports des tests unitaires
         if: always()
         uses: actions/upload-artifact@v5
@@ -63,9 +66,9 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
-      - name: Détail des échecs
-        if: failure()
-        run: find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; || true
+      - name: Résumé des tests système
+        if: always()
+        run: python3 .github/scripts/junit_summary.py "Tests système — API 34" app/build/outputs/androidTest-results
       - name: Rapports des tests système
         if: always()
         uses: actions/upload-artifact@v5
