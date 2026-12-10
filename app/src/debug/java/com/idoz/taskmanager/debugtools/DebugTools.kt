@@ -1,0 +1,131 @@
+package com.idoz.taskmanager.debugtools
+
+import com.idoz.taskmanager.TaskManagerApp
+import com.idoz.taskmanager.core.OccurrenceStatus
+import com.idoz.taskmanager.core.SimulatedAlarm
+import com.idoz.taskmanager.core.ShiftNotice
+import com.idoz.taskmanager.notify.DailyReminder
+import com.idoz.taskmanager.notify.Notifier
+import com.idoz.taskmanager.notify.ReminderStore
+import com.idoz.taskmanager.data.TaskRepository
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/**
+ * Actions du menu « Outils de test » (variante debug). Chaque réglage du temps est suivi de
+ * ce que fait l'app à un vrai changement de jour ou d'alarme : statuts du jour (décalages,
+ * manquées, notifications de décalage) puis rappel quotidien recalculé.
+ */
+class DebugTools(
+    private val settings: DebugSettings,
+    private val repository: () -> TaskRepository,
+    private val reminder: () -> DailyReminder,
+    private val store: ReminderStore,
+    private val notifier: Notifier,
+    private val realNow: () -> LocalDateTime = LocalDateTime::now,
+    private val realNextAlarm: () -> LocalDateTime? = { null },
+) {
+    data class State(
+        val realDate: LocalDate,
+        val simulatedNow: LocalDateTime,
+        val offsetDays: Long,
+        val alarm: SimulatedAlarm,
+        /** Prochaine alarme du réveil telle que l'app la voit. */
+        val seenAlarm: LocalDateTime?,
+        val lastHandledDay: LocalDate?,
+        val planned: LocalDateTime?,
+    )
+
+    fun state(): State {
+        val time = settings.time
+        val now = realNow()
+        return State(
+            realDate = now.toLocalDate(),
+            simulatedNow = time.now(now),
+            offsetDays = time.offsetDays,
+            alarm = time.alarm,
+            seenAlarm = time.nextAlarm(now, realNextAlarm()),
+            lastHandledDay = store.lastHandledDay,
+            planned = store.planned,
+        )
+    }
+
+    /** Avance (ou recule) la date simulée de [days] jours. */
+    suspend fun moveDays(days: Long) = setOffset(settings.time.offsetDays + days)
+
+    /** Retour à la vraie date (les décalages déjà appliqués restent). */
+    suspend fun backToRealDate() = setOffset(0)
+
+    private suspend fun setOffset(days: Long) {
+        settings.time = settings.time.withOffset(days)
+        applyTimeChange()
+    }
+
+    /** Remplace l'alarme du réveil vue par l'app, puis recalcule le rappel (comme un changement de réveil). */
+    suspend fun setAlarm(alarm: SimulatedAlarm) {
+        settings.time = settings.time.copy(alarm = alarm)
+        reminder().sync()
+    }
+
+    /**
+     * Réveil simulé dans [minutes] minutes, rappel du jour réarmé : le vrai rappel part à
+     * cette heure (si au moins une tâche est à faire), par une vraie alarme Android.
+     */
+    suspend fun alarmIn(minutes: Long) {
+        settings.time = settings.time.copy(alarm = SimulatedAlarm.inMinutes(realNow(), minutes))
+        rearmToday()
+    }
+
+    /** Oublie que le rappel du jour a été traité, puis rejoue la règle du rappel. */
+    suspend fun rearmToday() {
+        store.lastHandledDay = null
+        store.planned = null
+        reminder().sync()
+    }
+
+    /** Envoie le rappel du jour maintenant, sans toucher à sa programmation. Renvoie le nombre de tâches. */
+    suspend fun sendReminderNow(): Int {
+        val repo = repository()
+        repo.refreshDay()
+        val items = repo.todayItems()
+        notifier.showReminder(items)
+        return items.size
+    }
+
+    /**
+     * Renvoie la notification de décalage (avec « Déjà faite ») de chaque date flexible
+     * décalée encore à faire aujourd'hui. Renvoie leur nombre (0 : rien à notifier).
+     */
+    suspend fun resendShiftNotices(): Int {
+        val repo = repository()
+        repo.refreshDay()
+        val notices = repo.todayItems()
+            .filter { !it.isSlot && it.shifts > 0 && it.status == OccurrenceStatus.TODO }
+            .map { ShiftNotice(it.occurrenceId, it.taskName, it.originalDate, it.date, it.shifts) }
+        if (notices.isNotEmpty()) notifier.onShifted(notices)
+        return notices.size
+    }
+
+    /** Remet le temps réel et l'alarme réelle. */
+    suspend fun resetAll() {
+        settings.clear()
+        applyTimeChange()
+    }
+
+    private suspend fun applyTimeChange() {
+        // Comme à l'ouverture de l'app un nouveau jour : décalages / manquées, puis rappel.
+        repository().refreshDay()
+        reminder().sync()
+    }
+
+    companion object {
+        fun from(app: TaskManagerApp, realNextAlarm: () -> LocalDateTime?) = DebugTools(
+            settings = DebugSettings(app),
+            repository = { app.repository },
+            reminder = { app.reminder },
+            store = ReminderStore(app),
+            notifier = app.notifier,
+            realNextAlarm = realNextAlarm,
+        )
+    }
+}

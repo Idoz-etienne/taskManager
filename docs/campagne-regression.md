@@ -58,3 +58,15 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.3.0 | 3 | Date ferme / flexible, décalage et fantômes, manquées, créneau en retard, rattrapage ; migration v2 → v3 ; M9–M13 |
 | 0.4.0 | 4 | Rappel quotidien (9 h 30 ou alarme du réveil), reprogrammation (redémarrage, changement d'alarme), notification de décalage et « Déjà faite », bandeau notifications coupées ; M14–M20 |
 | 0.5.0 | 5 | Absences (hachures, liste, modification, suppression), faisable hors domicile, règles d'absence et conflits à arbitrer, choix par défaut à l'échéance, notifications d'absence, sélecteur de plage sur calendrier ; migration v3 → v4 ; M21–M27 |
+
+## 4. Outils de test (APK debug)
+
+Le menu « Outils de test » (appui long sur l'icône Hokori, APK debug seulement, voir le README) sert à dérouler plus vite les vérifications M9–M20 sans attendre minuit ni 9 h 30. Ses propres tests automatiques (`SimulatedTimeTest`, `DebugToolsTest`, `DebugToolsSystemTest`) font partie de la partie automatique ; la CI vérifie aussi qu'il est absent de l'APK release.
+
+| # | Vérification |
+|---|---|
+| D1 | Appui long sur l'icône Hokori : raccourci « Outils de test » ; une seule icône Hokori dans le tiroir d'applications |
+| D2 | Créer une date flexible pour aujourd'hui, Outils › **+1 jour** : notification « décalée » ; Ouvrir Hokori : la tâche est dans la liste du jour avec un fantôme sur la veille ; **Déjà faite** depuis le volet : verte sur la veille |
+| D3 | Avec une tâche du jour : **Réveil dans 2 min**, écran verrouillé : le rappel arrive environ 2 min plus tard |
+| D4 | **Envoyer le rappel maintenant** sans tâche : message « Aucune tâche », pas de notification ; avec une tâche : notification « 1 tâche aujourd'hui » |
+| D5 | **Tout remettre au réel** : la date de l'app redevient la vraie date ; l'APK release (`assembleRelease`) n'a pas le raccourci |
