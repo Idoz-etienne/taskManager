@@ -59,6 +59,8 @@ object Planner {
     ): Boolean = when {
         isLate(occurrence, today) -> day == today
         !occurrence.isSlot -> occurrence.date == day
+        // Créneau annulé (absence) : une seule gommette grise, sur son premier jour.
+        occurrence.status == OccurrenceStatus.CANCELLED -> occurrence.date == day
         occurrence.pinnedDate != null -> occurrence.pinnedDate == day
         !occurrence.awayOk && absences.isBlocked(day) -> false
         else -> !day.isBefore(occurrence.date) && !day.isAfter(occurrence.endDate)

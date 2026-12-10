@@ -201,4 +201,12 @@ class AbsenceEngineTest {
         assertEquals(o.copy(date = day(23)), AbsenceEngine.applyAuto(o, AbsenceOutcome.Reduced(day(23), day(23))))
         assertNull(AbsenceEngine.applyAuto(o, AbsenceOutcome.Untouched))
     }
+
+    @Test
+    fun `occurrence suivante calculee au-dela de l horizon`() {
+        val weekly = Schedule.Fixed(day(14), Recurrence.EveryWeeks(1))
+        assertEquals(day(28), OccurrenceEngine.nextStartAfter(weekly, day(21)))
+        assertEquals(day(21), OccurrenceEngine.nextStartAfter(weekly, day(15)))
+        assertNull(OccurrenceEngine.nextStartAfter(Schedule.Fixed(day(14)), day(1)))
+    }
 }

@@ -42,4 +42,11 @@ class AbsencePlannerTest {
         // Sans absence : décalée normalement.
         assertEquals(1, DelayEngine.update(o, DelayPolicy.FLEXIBLE, null, day(16)).shifts)
     }
+
+    @Test
+    fun `creneau annule - une seule gommette grise sur son premier jour`() {
+        val cancelled = slot(1).copy(status = OccurrenceStatus.CANCELLED)
+        val week = Planner.week(day(14), day(15), listOf(cancelled), cal)
+        assertEquals(listOf(1, 0, 0, 0, 0, 0, 0), week.map { it.entries.size })
+    }
 }

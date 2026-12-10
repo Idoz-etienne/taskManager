@@ -531,12 +531,15 @@ class TaskRepository(
         val origin = entity.originDate ?: (entity.date - entity.shifts)
         val previous = siblings.filter { (it.originDate ?: (it.date - it.shifts)) < origin }
             .maxOfOrNull { maxOf(it.endDate ?: it.date, it.originEnd ?: it.originDate ?: Long.MIN_VALUE) }
+        val schedule = task.schedule()
+        // Dernière occurrence matérialisée (horizon d'un an) : la suivante est calculée.
         val next = siblings.map { it.originDate ?: (it.date - it.shifts) }.filter { it > origin }.minOrNull()
+            ?: OccurrenceEngine.nextStartAfter(schedule, origin.toDate())?.toEpochDay()
         return AbsenceInput(
             occurrence = entity.toOccurrence(),
             isSlot = task.scheduleType == TYPE_SLOT,
             firm = task.firm && task.scheduleType != TYPE_SLOT,
-            recurring = task.schedule().isRecurring,
+            recurring = schedule.isRecurring,
             awayOk = task.awayOk,
             previousEnd = previous?.toDate(),
             nextStart = next?.toDate(),

@@ -10,6 +10,7 @@ import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.MIGRATION_1_2
 import com.idoz.taskmanager.data.MIGRATION_2_3
+import com.idoz.taskmanager.data.MIGRATION_3_4
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -89,6 +90,36 @@ class DatabaseSchemaTest {
                 c.moveToFirst()
                 assertEquals(0, c.getInt(0))
                 assertEquals("TODO", c.getString(1))
+            }
+        }
+    }
+
+    @Test
+    fun migration_3_4_domicile_uniquement_et_table_des_absences() {
+        context.deleteDatabase(dbName)
+        helper.createDatabase(dbName, 3).use { db ->
+            db.execSQL(
+                "INSERT INTO task (id, name, shape, color, schedule_type, fixed_date, end_date, recurrence, " +
+                    "interval_weeks, firm, active, created_at) VALUES (1, 'Balai', 'CIRCLE', 'BLUE', 'SLOT', 20801, 20807, " +
+                    "'WEEKS', 1, 0, 1, 0)",
+            )
+            db.execSQL("INSERT INTO occurrence (id, task_id, date, status, end_date, shifts) VALUES (1, 1, 20801, 'TODO', 20807, 0)")
+        }
+        helper.runMigrationsAndValidate(dbName, 4, true, MIGRATION_3_4).use { db ->
+            db.query("SELECT away_ok FROM task").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+            }
+            db.query("SELECT away_action, origin_date, status, end_date FROM occurrence").use { c ->
+                c.moveToFirst()
+                assertEquals(true, c.isNull(0))
+                assertEquals(true, c.isNull(1))
+                assertEquals("TODO", c.getString(2))
+                assertEquals(20807L, c.getLong(3))
+            }
+            db.query("SELECT COUNT(*) FROM absence").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
             }
         }
     }
