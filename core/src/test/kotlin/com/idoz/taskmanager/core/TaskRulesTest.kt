@@ -27,12 +27,12 @@ class TaskRulesTest {
     @Test
     fun `tache ponctuelle = une seule occurrence a sa date`() {
         val date = LocalDate.of(2026, 12, 15)
-        assertEquals(listOf(date), OccurrenceEngine.initialDates(Schedule.OneOff(date)))
+        assertEquals(listOf(date), OccurrenceEngine.initialSpans(Schedule.Fixed(date), date.plusDays(10)).map { it.start })
     }
 
     @Test
     fun `dates planifiees limitees a la plage demandee`() {
-        val s = Schedule.OneOff(LocalDate.of(2026, 12, 15))
+        val s = Schedule.Fixed(LocalDate.of(2026, 12, 15))
         assertEquals(1, OccurrenceEngine.plannedDates(s, LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 20)).size)
         assertEquals(0, OccurrenceEngine.plannedDates(s, LocalDate.of(2026, 12, 16), LocalDate.of(2026, 12, 20)).size)
     }

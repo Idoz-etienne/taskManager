@@ -2,6 +2,7 @@ package com.idoz.taskmanager.core
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 data class DayPlan(val date: LocalDate, val isToday: Boolean, val entries: List<OccurrenceView>)
@@ -14,23 +15,56 @@ object Planner {
 
     fun weekDays(weekStart: LocalDate): List<LocalDate> = (0L until 7L).map { weekStart.plusDays(it) }
 
+    /**
+     * Jour(s) où la gommette d'une occurrence s'affiche :
+     * date fixe → sa date ; créneau → chaque jour de la période, ou seulement le jour fixé (US-14, US-15).
+     */
+    fun appearsOn(occurrence: OccurrenceView, day: LocalDate): Boolean = when {
+        !occurrence.isSlot -> occurrence.date == day
+        occurrence.pinnedDate != null -> occurrence.pinnedDate == day
+        else -> !day.isBefore(occurrence.date) && !day.isAfter(occurrence.endDate)
+    }
+
+    /** Vrai si la gommette de ce jour est celle d'un jour fixé (contour noir plein). */
+    fun isPinnedOn(occurrence: OccurrenceView, day: LocalDate): Boolean =
+        occurrence.isSlot && occurrence.pinnedDate == day
+
     /** Les 7 jours (lundi → dimanche) avec leurs gommettes, dans l'ordre de création des tâches. */
     fun week(weekStart: LocalDate, today: LocalDate, occurrences: List<OccurrenceView>): List<DayPlan> {
-        val byDate = occurrences.groupBy { it.date }
+        val sorted = occurrences.sortedWith(compareBy({ it.taskId }, { it.occurrenceId }))
         return weekDays(weekStart).map { day ->
-            DayPlan(
-                date = day,
-                isToday = day == today,
-                entries = byDate[day].orEmpty().sortedWith(compareBy({ it.taskId }, { it.occurrenceId })),
-            )
+            DayPlan(date = day, isToday = day == today, entries = sorted.filter { appearsOn(it, day) })
         }
     }
 
-    /** « À faire aujourd'hui » : les occurrences du jour encore à faire. */
+    /**
+     * « À faire aujourd'hui » : occurrences encore à faire prévues aujourd'hui. Un créneau y
+     * figure chaque jour de sa période, sauf avant le jour fixé s'il y en a un.
+     */
     fun todayList(today: LocalDate, occurrences: List<OccurrenceView>): List<OccurrenceView> =
         occurrences
-            .filter { it.date == today && it.status == OccurrenceStatus.TODO }
+            .filter { it.status == OccurrenceStatus.TODO && isDueToday(it, today) }
             .sortedWith(compareBy({ it.taskId }, { it.occurrenceId }))
+
+    private fun isDueToday(o: OccurrenceView, today: LocalDate): Boolean = when {
+        !o.isSlot -> o.date == today
+        today.isBefore(o.date) || today.isAfter(o.endDate) -> false
+        else -> o.pinnedDate == null || !today.isBefore(o.pinnedDate)
+    }
+
+    /** « Il vous reste X j » : jours restants du créneau, aujourd'hui compris ; null hors créneau. */
+    fun daysLeft(occurrence: OccurrenceView, today: LocalDate): Long? {
+        if (!occurrence.isSlot || today.isAfter(occurrence.endDate) || today.isBefore(occurrence.date)) return null
+        return ChronoUnit.DAYS.between(today, occurrence.endDate) + 1
+    }
+
+    /** Un jour peut être fixé s'il est dans le créneau, pas encore passé, et le créneau à faire. */
+    fun canPin(occurrence: OccurrenceView, day: LocalDate, today: LocalDate): Boolean =
+        occurrence.isSlot &&
+            occurrence.status == OccurrenceStatus.TODO &&
+            !day.isBefore(today) &&
+            !day.isBefore(occurrence.date) &&
+            !day.isAfter(occurrence.endDate)
 
     /** Transition déclenchée par le swipe : seule une occurrence à faire peut passer à « faite ». */
     fun markDone(status: OccurrenceStatus): OccurrenceStatus? =

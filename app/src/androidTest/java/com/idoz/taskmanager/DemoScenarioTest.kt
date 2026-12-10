@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
@@ -80,11 +81,11 @@ class DemoScenarioTest {
         compose.onNodeWithContentDescription("Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
         compose.onNodeWithText("Mardi 15 décembre 2026").assertIsDisplayed()
-        compose.onNodeWithText("Enregistrer").performClick()
+        compose.onNodeWithText("Enregistrer").performScrollTo().performClick()
         waitForText("Donnez un nom à la tâche.")
 
         compose.onNode(hasSetTextAction()).performTextInput("Payer le loyer")
-        compose.onNodeWithText("Enregistrer").performClick()
+        compose.onNodeWithText("Enregistrer").performScrollTo().performClick()
 
         // Voir : dans la liste du jour et en gommette sous le mardi.
         waitForText("Payer le loyer")

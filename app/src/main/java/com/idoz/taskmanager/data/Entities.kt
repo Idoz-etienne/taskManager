@@ -7,9 +7,8 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Tâche. Les énumérations sont stockées par leur nom (lisible dans l'export JSON futur).
- * `scheduleType` vaut "ONE_OFF" en incrément 1 ; les colonnes de récurrence arriveront
- * avec une migration à l'incrément 2.
+ * Tâche. Les énumérations sont stockées par leur nom (lisibles dans l'export JSON).
+ * Dates en jours depuis le 1970-01-01.
  */
 @Entity(tableName = "task")
 data class TaskEntity(
@@ -17,9 +16,20 @@ data class TaskEntity(
     val name: String,
     val shape: String,
     val color: String,
+    /** "FIXED" (date fixe) ou "SLOT" (créneau). Valait "ONE_OFF" en v1. */
     @ColumnInfo(name = "schedule_type") val scheduleType: String,
-    /** Date de la tâche ponctuelle, en jours depuis le 1970-01-01. */
-    @ColumnInfo(name = "fixed_date") val fixedDate: Long?,
+    /**
+     * Date de début : la date (date fixe) ou le premier jour du créneau, première occurrence
+     * de la récurrence. Colonne nommée « fixed_date » depuis la v1 (pas de renommage
+     * possible en SQLite avant Android 11).
+     */
+    @ColumnInfo(name = "fixed_date") val startDate: Long?,
+    /** Dernier jour du premier créneau ; null pour une date fixe. */
+    @ColumnInfo(name = "end_date") val endDate: Long? = null,
+    /** "NONE", "WEEKS", "MONTHLY_DATE" ou "MONTHLY_WEEKDAY". */
+    @ColumnInfo(name = "recurrence", defaultValue = "'NONE'") val recurrence: String = "NONE",
+    /** Intervalle de « toutes les N semaines ». */
+    @ColumnInfo(name = "interval_weeks", defaultValue = "1") val intervalWeeks: Int = 1,
     /** Une tâche supprimée reste en base (historique) mais n'est plus active. */
     val active: Boolean = true,
     @ColumnInfo(name = "created_at") val createdAt: Long,
@@ -35,10 +45,14 @@ data class TaskEntity(
 data class OccurrenceEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "task_id") val taskId: Long,
-    /** Jours depuis le 1970-01-01. */
+    /** Date (date fixe) ou premier jour de la période (créneau). */
     val date: Long,
     val status: String,
     @ColumnInfo(name = "done_at") val doneAt: Long? = null,
+    /** Dernier jour de la période d'un créneau ; null pour une date fixe. */
+    @ColumnInfo(name = "end_date") val endDate: Long? = null,
+    /** Jour fixé dans le créneau (US-15), valable pour cette occurrence seulement. */
+    @ColumnInfo(name = "pinned_date") val pinnedDate: Long? = null,
 )
 
 /** Ligne de lecture : occurrence + informations de sa tâche. */
@@ -49,5 +63,8 @@ data class OccurrenceRow(
     val shape: String,
     val color: String,
     val date: Long,
+    val endDate: Long?,
+    val pinnedDate: Long?,
+    val scheduleType: String,
     val status: String,
 )

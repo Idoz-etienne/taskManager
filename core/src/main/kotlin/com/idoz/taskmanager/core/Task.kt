@@ -2,10 +2,52 @@ package com.idoz.taskmanager.core
 
 import java.time.LocalDate
 
-/** Planification d'une tâche. L'incrément 1 ne gère que la tâche ponctuelle à date fixe. */
-sealed interface Schedule {
-    data class OneOff(val date: LocalDate) : Schedule
+/**
+ * Récurrence d'une tâche, appliquée à sa date (date fixe) ou à sa période (créneau).
+ * Le point de départ est toujours la date de début saisie à la création.
+ */
+sealed interface Recurrence {
+    /** Tâche ponctuelle : une seule occurrence. */
+    data object None : Recurrence
+
+    /** Toutes les [weeks] semaines (1 = chaque semaine). */
+    data class EveryWeeks(val weeks: Int) : Recurrence
+
+    /** Chaque mois, même numéro de jour ; le 31 devient le dernier jour des mois plus courts. */
+    data object MonthlySameDate : Recurrence
+
+    /** Chaque mois, même rang de jour de semaine (ex. 1er samedi) ; un 5ᵉ devient « le dernier ». */
+    data object MonthlySameWeekday : Recurrence
 }
+
+/** Intervalle de dates inclusif. */
+data class DateSpan(val start: LocalDate, val end: LocalDate) {
+    init {
+        require(!end.isBefore(start)) { "fin avant début" }
+    }
+
+    operator fun contains(day: LocalDate): Boolean = !day.isBefore(start) && !day.isAfter(end)
+}
+
+/** Planification d'une tâche. */
+sealed interface Schedule {
+    val start: LocalDate
+    val recurrence: Recurrence
+
+    /** Date fixe : une date (première occurrence), éventuellement répétée. */
+    data class Fixed(override val start: LocalDate, override val recurrence: Recurrence = Recurrence.None) : Schedule
+
+    /** Créneau : période [start, end] où la tâche peut être faite, éventuellement répétée. */
+    data class Slot(
+        override val start: LocalDate,
+        val end: LocalDate,
+        override val recurrence: Recurrence = Recurrence.None,
+    ) : Schedule
+
+}
+
+val Schedule.isRecurring: Boolean get() = recurrence != Recurrence.None
+val Schedule.isSlot: Boolean get() = this is Schedule.Slot
 
 data class Task(
     val id: Long,
@@ -16,12 +58,18 @@ data class Task(
 
 enum class OccurrenceStatus { TODO, DONE, MISSED, CANCELLED }
 
-/** Une occurrence = une fois où la tâche doit être faite. Elles sont matérialisées en base. */
+/**
+ * Une occurrence = une fois où la tâche doit être faite. Elles sont matérialisées en base.
+ * Pour un créneau, [date] est le premier jour de la période et [endDate] le dernier ;
+ * [pinnedDate] est le jour fixé par l'utilisateur dans la période (US-15).
+ */
 data class Occurrence(
     val id: Long,
     val taskId: Long,
     val date: LocalDate,
     val status: OccurrenceStatus,
+    val endDate: LocalDate = date,
+    val pinnedDate: LocalDate? = null,
 )
 
 /** Occurrence enrichie des informations de sa tâche, pour l'affichage. */
@@ -32,4 +80,7 @@ data class OccurrenceView(
     val sticker: Sticker,
     val date: LocalDate,
     val status: OccurrenceStatus,
+    val endDate: LocalDate = date,
+    val pinnedDate: LocalDate? = null,
+    val isSlot: Boolean = false,
 )

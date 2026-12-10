@@ -4,44 +4,89 @@ import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.idoz.taskmanager.core.FixedClock
+import com.idoz.taskmanager.core.OccurrenceStatus
+import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.AppDatabase
+import com.idoz.taskmanager.data.MIGRATION_1_2
+import com.idoz.taskmanager.data.TaskRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 /**
- * Vérifie que la base réelle correspond au schéma exporté (app/schemas). À chaque nouvelle
- * version, ajouter ici un test `runMigrationsAndValidate(version)` avec des données existantes.
+ * Migrations de la base (T-01) : chaque version créée depuis son schéma exporté (app/schemas)
+ * doit migrer vers la version courante sans perte de données.
  */
 @RunWith(AndroidJUnit4::class)
 class DatabaseSchemaTest {
 
     private val dbName = "schema-test.db"
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @get:Rule
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
 
-    @Test
-    fun la_version_1_creee_depuis_le_schema_exporte_s_ouvre_avec_room_et_garde_ses_donnees() {
+    private fun createV1WithData() {
+        context.deleteDatabase(dbName)
         helper.createDatabase(dbName, 1).use { db ->
+            // 20802 = 15/12/2026
             db.execSQL(
                 "INSERT INTO task (id, name, shape, color, schedule_type, fixed_date, active, created_at) " +
                     "VALUES (1, 'Payer le loyer', 'CIRCLE', 'BLUE', 'ONE_OFF', 20802, 1, 0)",
             )
-            db.execSQL("INSERT INTO occurrence (id, task_id, date, status, done_at) VALUES (1, 1, 20802, 'TODO', NULL)")
+            db.execSQL("INSERT INTO occurrence (id, task_id, date, status, done_at) VALUES (1, 1, 20802, 'DONE', 5)")
         }
-        helper.runMigrationsAndValidate(dbName, 1, true).close()
+    }
 
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, dbName).build()
-        try {
-            room.openHelper.readableDatabase.query("SELECT name FROM task").use { c ->
+    @Test
+    fun migration_1_2_valide_le_schema_et_garde_les_donnees() {
+        createV1WithData()
+        helper.runMigrationsAndValidate(dbName, 2, true, MIGRATION_1_2).use { db ->
+            db.query("SELECT schedule_type, fixed_date, end_date, recurrence, interval_weeks FROM task").use { c ->
                 c.moveToFirst()
-                assertEquals("Payer le loyer", c.getString(0))
+                assertEquals("FIXED", c.getString(0))
+                assertEquals(20802L, c.getLong(1))
+                assertEquals(true, c.isNull(2))
+                assertEquals("NONE", c.getString(3))
+                assertEquals(1, c.getInt(4))
+            }
+            db.query("SELECT status, done_at, end_date, pinned_date FROM occurrence").use { c ->
+                c.moveToFirst()
+                assertEquals("DONE", c.getString(0))
+                assertEquals(5L, c.getLong(1))
+                assertEquals(true, c.isNull(2))
+                assertEquals(true, c.isNull(3))
+            }
+        }
+    }
+
+    @Test
+    fun une_base_v1_migree_s_utilise_normalement_dans_l_application() {
+        createV1WithData()
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
+            .addMigrations(*AppDatabase.MIGRATIONS)
+            .build()
+        try {
+            val repo = TaskRepository(room, FixedClock(LocalDate.of(2026, 12, 15)))
+            runBlocking {
+                val task = repo.observeTasks().first().single()
+                assertEquals("Payer le loyer", task.name)
+                assertEquals(Schedule.Fixed(LocalDate.of(2026, 12, 15)), task.schedule)
+                val occ = repo.observeBetween(LocalDate.of(2026, 12, 15), LocalDate.of(2026, 12, 15)).first().single()
+                assertEquals(OccurrenceStatus.DONE, occ.status)
+                assertFalse(occ.isSlot)
+                assertNull(occ.pinnedDate)
             }
         } finally {
             room.close()
+            context.deleteDatabase(dbName)
         }
     }
 }

@@ -56,6 +56,8 @@ class HomeViewModel(private val repository: TaskRepository) : ViewModel() {
 
     /** À appeler au retour dans l'app : la date du jour a pu changer depuis. */
     fun refreshToday() {
+        // Les tâches récurrentes sont prolongées jusqu'à un an devant aujourd'hui.
+        viewModelScope.launch { repository.extendHorizon() }
         val now = repository.today()
         period.update { p ->
             if (now == p.today) return@update p
@@ -70,6 +72,11 @@ class HomeViewModel(private val repository: TaskRepository) : ViewModel() {
 
     fun markDone(occurrenceId: Long) {
         viewModelScope.launch { repository.markDone(occurrenceId) }
+    }
+
+    /** Fixe [day] dans le créneau, ou retire le jour fixé si [day] est null (US-15). */
+    fun pinDay(occurrenceId: Long, day: LocalDate?) {
+        viewModelScope.launch { repository.pinDay(occurrenceId, day) }
     }
 
     fun undoDone(occurrenceId: Long) {
