@@ -83,6 +83,8 @@ fun HomeScreen(
     onOpenTasks: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onEditTask: (Long) -> Unit = {},
+    notificationsOff: Boolean = false,
+    onEnableNotifications: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -128,6 +130,9 @@ fun HomeScreen(
                     )
                     MainMenu(onOpenTasks = onOpenTasks, onOpenBackup = onOpenBackup)
                 }
+            }
+            if (notificationsOff) {
+                item { NotificationsBanner(onEnableNotifications) }
             }
             item {
                 WeekHeader(
@@ -189,6 +194,24 @@ fun HomeScreen(
                 onEditTask(occ.taskId)
             },
         )
+    }
+}
+
+/** Notifications coupées : sans elles, ni rappel du jour ni avis de décalage (US-23, US-25). */
+@Composable
+private fun NotificationsBanner(onEnable: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        ) {
+            Text(
+                "Notifications coupées : pas de rappel du jour.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onEnable) { Text("Activer") }
+        }
     }
 }
 

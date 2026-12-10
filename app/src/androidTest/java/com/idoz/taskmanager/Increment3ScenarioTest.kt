@@ -41,6 +41,7 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class Increment3ScenarioTest {
 
+    @get:Rule val notifications = NotificationsAllowed()
     @get:Rule val compose = createEmptyComposeRule()
 
     private val today = LocalDate.of(2026, 12, 15) // mardi

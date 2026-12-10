@@ -9,18 +9,37 @@ import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.Planner
 import com.idoz.taskmanager.core.Schedule
+import com.idoz.taskmanager.core.ShiftNotice
 import com.idoz.taskmanager.core.StickerAllocation
 import com.idoz.taskmanager.core.StickerAllocator
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.core.TaskRules
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
+
+/**
+ * Événements d'occurrences utiles aux notifications (US-25), appelés hors transaction.
+ * Le dépôt ne connaît pas Android : l'app branche ici ses notifications.
+ */
+interface OccurrenceEvents {
+    /** Des dates flexibles viennent d'être décalées et restent à faire. */
+    fun onShifted(notices: List<ShiftNotice>) {}
+
+    /** Une occurrence est réglée (faite) : son éventuelle notification de décalage n'a plus lieu d'être. */
+    fun onSettled(occurrenceId: Long) {}
+
+    companion object {
+        val NONE = object : OccurrenceEvents {}
+    }
+}
 
 class TaskRepository(
     private val db: AppDatabase,
     private val clock: Clock,
     private val now: () -> Long = System::currentTimeMillis,
+    private val events: OccurrenceEvents = OccurrenceEvents.NONE,
 ) {
     private val taskDao = db.taskDao()
     private val occurrenceDao = db.occurrenceDao()
@@ -124,7 +143,9 @@ class TaskRepository(
      * Une occurrence en suspens d'une tâche supprimée est marquée manquée.
      */
     suspend fun refreshStatuses() {
+        val notices = mutableListOf<ShiftNotice>()
         db.withTransaction {
+            notices.clear() // transaction rejouée : on repart de zéro
             val today = today()
             val overdue = occurrenceDao.overdue(today.toEpochDay())
             if (overdue.isEmpty()) return@withTransaction
@@ -140,8 +161,12 @@ class TaskRepository(
                     DelayEngine.update(occ, policy, next, today)
                 }
                 if (updated != occ) occurrenceDao.update(entity.withDelay(updated))
+                if (DelayEngine.shiftToNotify(occ, updated)) {
+                    notices += ShiftNotice(updated.id, task.name, updated.originalDate, updated.date, updated.shifts)
+                }
             }
         }
+        if (notices.isNotEmpty()) events.onShifted(notices.toList())
     }
 
     /** À chaque ouverture de l'app et à chaque changement de jour : horizon prolongé, puis statuts. */
@@ -178,6 +203,29 @@ class TaskRepository(
         val current = occurrenceDao.status(occurrenceId)?.let(OccurrenceStatus::valueOf) ?: return
         val next = Planner.markDone(current) ?: return
         occurrenceDao.updateStatus(occurrenceId, next.name, now())
+        events.onSettled(occurrenceId)
+    }
+
+    /**
+     * « Déjà faite » depuis la notification de décalage (US-25) : décalage annulé, occurrence
+     * faite à sa date d'origine. Renvoie vrai si l'occurrence a changé.
+     */
+    suspend fun markDoneAtOrigin(occurrenceId: Long): Boolean {
+        val changed = db.withTransaction {
+            val entity = occurrenceDao.byId(occurrenceId) ?: return@withTransaction false
+            val done = DelayEngine.doneAtOrigin(entity.toOccurrence()) ?: return@withTransaction false
+            occurrenceDao.update(entity.withDelay(done).copy(doneAt = now()))
+            true
+        }
+        events.onSettled(occurrenceId)
+        return changed
+    }
+
+    /** Occurrences de « À faire aujourd'hui » (US-11), pour le rappel quotidien (US-23). */
+    suspend fun todayItems(): List<OccurrenceView> {
+        val today = today()
+        val occurrences = observeBetween(today, today).first() + observeOverdue(today).first()
+        return Planner.todayList(today, occurrences.distinctBy { it.occurrenceId })
     }
 
     suspend fun undoDone(occurrenceId: Long) {
