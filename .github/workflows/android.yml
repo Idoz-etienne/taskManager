@@ -35,6 +35,18 @@ jobs:
         with:
           name: taskmanager-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: Menu de test présent en debug, absent de la release
+        run: |
+          ./gradlew :app:assembleRelease --stacktrace
+          debug_apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          release_apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          unzip -p "$debug_apk" 'classes*.dex' | grep -a -q 'com/idoz/taskmanager/debugtools/DebugToolsActivity' \
+            || { echo "::error::Outils de test introuvables dans l'APK debug (contrôle invalide)"; exit 1; }
+          if unzip -p "$release_apk" 'classes*.dex' | grep -a -q 'com/idoz/taskmanager/debugtools'; then
+            echo "::error::Les outils de test sont présents dans l'APK release"
+            exit 1
+          fi
+          echo "OK : outils de test dans $debug_apk, absents de $release_apk"
       - name: Schéma Room à jour dans le dépôt
         run: |
           if [ -n "$(git status --porcelain app/schemas)" ]; then

@@ -2,7 +2,6 @@ package com.idoz.taskmanager
 
 import android.app.Application
 import androidx.annotation.VisibleForTesting
-import com.idoz.taskmanager.core.SystemClock
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.notify.DailyReminder
@@ -10,11 +9,13 @@ import com.idoz.taskmanager.notify.Notifier
 import com.idoz.taskmanager.notify.ReminderStore
 import com.idoz.taskmanager.notify.SystemNextAlarm
 import com.idoz.taskmanager.notify.SystemReminderAlarm
+import com.idoz.taskmanager.variant.VariantHooks
 
 /** Injection manuelle : suffisante pour l'app, sans framework de DI. */
 class TaskManagerApp : Application() {
 
-    private val clock = SystemClock()
+    /** Horloge réelle ; en variante debug, décalable depuis le menu de test (voir `VariantHooks`). */
+    private val clock by lazy { VariantHooks.clock(this) }
 
     /** Notifications (rappel du jour, décalages). */
     val notifier: Notifier by lazy { Notifier(this) { repository.today() } }
@@ -38,9 +39,10 @@ class TaskManagerApp : Application() {
         get() = currentReminder ?: DailyReminder(
             repository = { repository },
             store = ReminderStore(this),
-            alarms = SystemNextAlarm(this),
-            scheduler = SystemReminderAlarm(this),
+            alarms = VariantHooks.nextAlarm(this, SystemNextAlarm(this)),
+            scheduler = VariantHooks.scheduler(this, SystemReminderAlarm(this)),
             notifier = notifier,
+            now = VariantHooks.now(this),
         ).also { currentReminder = it }
         @VisibleForTesting set(value) {
             currentReminder = value
