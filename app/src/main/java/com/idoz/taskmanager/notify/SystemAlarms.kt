@@ -28,7 +28,7 @@ class SystemReminderAlarm(private val context: Context) : ReminderAlarm {
 
     override fun scheduleAt(at: LocalDateTime) {
         val trigger = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val intent = pendingIntent(context)
+        val intent = checkNotNull(pendingIntent(context))
         val exact = Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms()
         if (exact) {
             manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, intent)
