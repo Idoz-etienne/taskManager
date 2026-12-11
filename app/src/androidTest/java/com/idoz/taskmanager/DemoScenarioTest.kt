@@ -92,7 +92,13 @@ class DemoScenarioTest {
 
         // Voir : dans la liste du jour et en gommette sous le mardi.
         waitForText("Payer le loyer")
-        compose.onNodeWithContentDescription("Payer le loyer", useUnmergedTree = true).assertIsDisplayed()
+        // Au retour du formulaire, le clavier peut encore se refermer : l'accueil est redimensionné
+        // pendant l'animation. On attend que la gommette soit visible au lieu de vérifier tout de suite.
+        compose.waitUntil(5_000) {
+            runCatching {
+                compose.onNodeWithContentDescription("Payer le loyer", useUnmergedTree = true).assertIsDisplayed()
+            }.isSuccess
+        }
 
         // Cocher d'un swipe : la ligne quitte la liste, « Annuler » est proposé.
         compose.onNodeWithText("Payer le loyer").performTouchInput { swipeRight() }
