@@ -1,7 +1,9 @@
 package com.idoz.taskmanager.data
 
 import androidx.room.withTransaction
+import com.idoz.taskmanager.core.AheadRules
 import com.idoz.taskmanager.core.Clock
+import com.idoz.taskmanager.core.TaskAhead
 import com.idoz.taskmanager.core.DelayEngine
 import com.idoz.taskmanager.core.DelayPolicy
 import com.idoz.taskmanager.core.OccurrenceEngine
@@ -291,11 +293,32 @@ class TaskRepository(
         }
     }
 
-    suspend fun markDone(occurrenceId: Long) {
-        val current = occurrenceDao.status(occurrenceId)?.let(OccurrenceStatus::valueOf) ?: return
-        val next = Planner.markDone(current) ?: return
-        occurrenceDao.updateStatus(occurrenceId, next.name, now())
-        events.onSettled(occurrenceId)
+    /**
+     * Marque une occurrence faite : swipe de l'accueil (occurrence due), ou prise d'avance
+     * (US-36) si c'est la prochaine à faire de sa tâche. Un conflit d'absence en attente
+     * n'a plus lieu d'être : il disparaît. Renvoie vrai si l'occurrence a changé.
+     */
+    suspend fun markDone(occurrenceId: Long): Boolean {
+        var conflictCleared = false
+        val changed = db.withTransaction {
+            conflictCleared = false
+            val entity = occurrenceDao.byId(occurrenceId) ?: return@withTransaction false
+            val siblings = occurrenceDao.forTask(entity.taskId).map { it.toOccurrence() }
+            if (!AheadRules.canMarkDone(entity.toOccurrence(), siblings, today())) return@withTransaction false
+            conflictCleared = entity.awayAction == AWAY_PENDING
+            occurrenceDao.update(
+                entity.copy(
+                    status = OccurrenceStatus.DONE.name,
+                    doneAt = now(),
+                    awayAction = if (conflictCleared) null else entity.awayAction,
+                    conflictSince = if (conflictCleared) null else entity.conflictSince,
+                ),
+            )
+            true
+        }
+        if (changed) events.onSettled(occurrenceId)
+        if (conflictCleared) events.onConflicts(0, occurrenceDao.pendingCount())
+        return changed
     }
 
     /**
@@ -320,11 +343,34 @@ class TaskRepository(
         return Planner.todayList(today, occurrences.distinctBy { it.occurrenceId }, calendar())
     }
 
+    /**
+     * Annule « faite » : swipe de l'accueil (bouton « Annuler »), ou prise d'avance (US-36),
+     * seulement pour la dernière occurrence cochée en avance de sa tâche. Une occurrence à venir
+     * revient à faire et les absences lui sont de nouveau appliquées.
+     */
     suspend fun undoDone(occurrenceId: Long) {
-        val current = occurrenceDao.status(occurrenceId)?.let(OccurrenceStatus::valueOf) ?: return
-        val next = Planner.undoDone(current) ?: return
-        occurrenceDao.updateStatus(occurrenceId, next.name, null)
+        val changes = ConflictChanges()
+        db.withTransaction {
+            changes.reset()
+            val entity = occurrenceDao.byId(occurrenceId) ?: return@withTransaction
+            val current = OccurrenceStatus.valueOf(entity.status)
+            val next = Planner.undoDone(current) ?: return@withTransaction
+            val today = today()
+            val ahead = entity.date.toDate().isAfter(today)
+            if (ahead) {
+                val siblings = occurrenceDao.forTask(entity.taskId).map { it.toOccurrence() }
+                if (!AheadRules.canUndoAhead(entity.toOccurrence(), siblings, today)) return@withTransaction
+            }
+            occurrenceDao.updateStatus(occurrenceId, next.name, null)
+            if (ahead) reconcile(changes) { it.id == occurrenceId }
+        }
+        changes.notify()
     }
+
+    /** Prise d'avance (US-36) : prochaine occurrence à faire et dernière faite en avance, par tâche. */
+    fun observeAhead(today: LocalDate): Flow<Map<Long, TaskAhead>> =
+        occurrenceDao.observeAheadCandidates(today.toEpochDay())
+            .map { rows -> AheadRules.summarize(rows.map { it.toOccurrence() }, today) }
 
     /** Export complet (US-34), lu dans une seule transaction pour rester cohérent. */
     suspend fun exportJson(appVersion: String): String = db.withTransaction {

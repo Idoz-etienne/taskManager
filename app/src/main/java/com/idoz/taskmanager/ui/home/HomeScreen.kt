@@ -28,6 +28,8 @@ import com.idoz.taskmanager.ui.stickerState
 import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -235,7 +237,26 @@ fun HomeScreen(
         DayDialog(
             day = day,
             today = state.today,
+            canMarkDone = state::canMarkDone,
+            canUndoAhead = state::canUndoAhead,
             onDismiss = { selectedDay = null },
+            onMarkDone = { occ ->
+                selectedDay = null
+                viewModel.markDone(occ.occurrenceId)
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val result = snackbar.showSnackbar(
+                        message = "« ${occ.taskName} » faite",
+                        actionLabel = "Annuler",
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoDone(occ.occurrenceId)
+                }
+            },
+            onUndo = { occ ->
+                selectedDay = null
+                viewModel.undoDone(occ.occurrenceId)
+            },
             onPin = { occ, date ->
                 viewModel.pinDay(occ.occurrenceId, date)
                 selectedDay = null
@@ -337,12 +358,20 @@ private fun MainMenu(
     }
 }
 
-/** Détail d'un jour : fixer ou retirer le jour d'un créneau, ouvrir une tâche. */
+/**
+ * Détail d'un jour : fixer ou retirer le jour d'un créneau, ouvrir une tâche, marquer faite
+ * (y compris en avance, US-36) ou remettre à faire une occurrence cochée en avance.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DayDialog(
     day: DayPlan,
     today: LocalDate,
+    canMarkDone: (OccurrenceView) -> Boolean,
+    canUndoAhead: (OccurrenceView) -> Boolean,
     onDismiss: () -> Unit,
+    onMarkDone: (OccurrenceView) -> Unit,
+    onUndo: (OccurrenceView) -> Unit,
     onPin: (OccurrenceView, LocalDate?) -> Unit,
     onEdit: (OccurrenceView) -> Unit,
 ) {
@@ -375,7 +404,13 @@ private fun DayDialog(
                                 if (occ.pendingConflict) Text("Conflit avec une absence, à arbitrer", color = ConflictText, fontSize = 12.sp)
                             }
                         }
-                        Row {
+                        FlowRow {
+                            if (canMarkDone(occ)) {
+                                TextButton(onClick = { onMarkDone(occ) }) { Text("Marquer faite") }
+                            }
+                            if (canUndoAhead(occ)) {
+                                TextButton(onClick = { onUndo(occ) }) { Text("Remettre à faire") }
+                            }
                             when {
                                 Planner.isPinnedOn(occ, day.date) && occ.status == OccurrenceStatus.TODO ->
                                     TextButton(onClick = { onPin(occ, null) }) { Text("Retirer le jour fixé") }
