@@ -6,7 +6,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 
 ## Fonctionnalités livrées
 
-Version actuelle : **0.6.1** (incrément 6 sur 6 : le MVP est complet, plus des correctifs ; découpage en user stories US-xx).
+Version actuelle : **0.6.2** (incrément 6 sur 6 : le MVP est complet, plus des correctifs et la prise d'avance ; découpage en user stories US-xx).
 
 ### Incrément 1 : squelette (0.1.0)
 
@@ -82,7 +82,7 @@ Version actuelle : **0.6.1** (incrément 6 sur 6 : le MVP est complet, plus des 
 - **Valeurs proposées** : le bouton + depuis une semaine ou un mois passé propose aujourd'hui ; passer de « Créneau » à « Date fixe » ne reprend pas le lundi passé mais aujourd'hui ; passer en créneau depuis une date d'origine passée propose la semaine en cours.
 - Inchangé : le jour fixé dans un créneau (US-15) et les absences refusaient déjà le passé. L'import d'une sauvegarde n'est pas concerné (il restaure l'historique tel quel).
 
-### Après le MVP : prendre de l'avance (US-36)
+### 0.6.2 : prendre de l'avance (US-36)
 
 - **Marquer faite en avance** : toucher un jour du calendrier (semaine ou mois) ouvre sa fenêtre ; à côté de « Fixer ce jour » et « Modifier la tâche », un bouton **Marquer faite** coche l'occurrence, avec « Annuler » quelques secondes.
 - Règles (choix du 11 déc.) : **seule la prochaine occurrence à faire** d'une tâche se coche, et **7 jours à l'avance au plus** (premier jour pour un créneau). Un créneau en retard passe avant : tant qu'il est à faire, la fois suivante ne se coche pas. Les occurrences annulées ou manquées ne comptent pas. Une occurrence déjà due (aujourd'hui, en retard) se coche aussi depuis cette fenêtre.
