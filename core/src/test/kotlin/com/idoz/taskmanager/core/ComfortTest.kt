@@ -126,11 +126,11 @@ class ComfortTest {
     private val sunday = day(12, 20)
 
     @Test
-    fun `tache - aujourd'hui si la periode le contient, sinon son premier jour`() {
+    fun `tache - aujourd'hui si la periode le contient, sinon son premier jour non passe`() {
         assertEquals(today, QuickAdd.taskDate(monday, sunday, today))
         assertEquals(day(12, 21), QuickAdd.taskDate(day(12, 21), day(12, 27), today))
         assertEquals(LocalDate.of(2027, 1, 1), QuickAdd.taskDate(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), today))
-        assertEquals(day(12, 7), QuickAdd.taskDate(day(12, 7), day(12, 13), today)) // semaine passée
+        assertEquals(today, QuickAdd.taskDate(day(12, 7), day(12, 13), today)) // semaine passée : jamais dans le passé
     }
 
     @Test
