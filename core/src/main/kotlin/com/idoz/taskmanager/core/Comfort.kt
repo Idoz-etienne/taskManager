@@ -122,9 +122,12 @@ enum class PeriodKind { WEEK, MONTH }
  */
 object QuickAdd {
 
-    /** Date proposée : aujourd'hui si la période le contient, sinon son premier jour. */
+    /**
+     * Date proposée : aujourd'hui si la période le contient, sinon son premier jour ; jamais
+     * dans le passé (période passée → aujourd'hui).
+     */
     fun taskDate(start: LocalDate, end: LocalDate, today: LocalDate): LocalDate =
-        if (today in DateSpan(start, end)) today else start
+        if (today in DateSpan(start, end)) today else maxOf(start, today)
 
     /**
      * Dates proposées pour une absence. Début comme pour une tâche, mais jamais dans le passé
@@ -132,7 +135,7 @@ object QuickAdd {
      * seul depuis la vue mois.
      */
     fun absence(start: LocalDate, end: LocalDate, kind: PeriodKind, today: LocalDate): DateSpan {
-        val from = maxOf(taskDate(start, end, today), today)
+        val from = taskDate(start, end, today)
         val to = if (kind == PeriodKind.WEEK) maxOf(end, from) else from
         return DateSpan(from, to)
     }

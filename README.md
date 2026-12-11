@@ -6,7 +6,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 
 ## Fonctionnalités livrées
 
-Version actuelle : **0.6.0** (incrément 6 sur 6 : le MVP est complet ; découpage en user stories US-xx).
+Version actuelle : **0.6.1** (incrément 6 sur 6 : le MVP est complet, plus des correctifs ; découpage en user stories US-xx).
 
 ### Incrément 1 : squelette (0.1.0)
 
@@ -70,9 +70,17 @@ Version actuelle : **0.6.0** (incrément 6 sur 6 : le MVP est complet ; découpa
 - **Message d'accueil** (US-17) : « Bonjour Camille, » suivi d'un message tiré d'une liste fixe de 14 messages positifs. Le message ne dépend que de la date (stable dans la journée) et n'est jamais le même deux jours de suite ; tous les messages passent une fois par cycle de 14 jours.
 - **Réglages** (menu ☰ › Réglages) : prénom affiché dans l'accueil (30 caractères au plus) ; vide = « Bonjour, ».
 - **Choisir sa gommette** (US-07) : dans le formulaire de tâche (création et modification), « Changer » ouvre les 64 gommettes forme × couleur ; celles déjà prises par une autre tâche active sont estompées et inactives. Si les 64 sont prises, toutes sont permises (doublon signalé, comme l'attribution automatique). Sans choix, la gommette est attribuée automatiquement comme avant.
-- **Bouton +** (US-18) : propose **Nouvelle tâche** ou **Nouvelle absence**, pré-remplies sur la période affichée. Tâche : aujourd'hui si la semaine ou le mois affiché le contient, sinon son premier jour. Absence : même début (jamais dans le passé), jusqu'au dimanche depuis la vue semaine, un seul jour depuis la vue mois. « Nouvelle absence » ouvre l'écran Absences sur le formulaire pré-rempli.
+- **Bouton +** (US-18) : propose **Nouvelle tâche** ou **Nouvelle absence**, pré-remplies sur la période affichée. Tâche : aujourd'hui si la semaine ou le mois affiché le contient, sinon son premier jour (jamais dans le passé depuis 0.6.1). Absence : même début (jamais dans le passé), jusqu'au dimanche depuis la vue semaine, un seul jour depuis la vue mois. « Nouvelle absence » ouvre l'écran Absences sur le formulaire pré-rempli.
 - **Restaurer** (US-35) : menu ☰ › Sauvegarde › **Importer une sauvegarde**. Le fichier est vérifié entièrement avant toute modification ; un fichier invalide (pas du JSON, pas une sauvegarde Hokori, version plus récente, valeur inconnue, occurrence sans tâche…) est refusé avec la raison, sans rien changer. Un fichier valide affiche son contenu (N tâches, N absences) et **remplace toutes les données** après confirmation. Les exports des versions précédentes (0.2.0 et suivantes) sont acceptés. Après l'import, les statuts sont remis au jour courant (décalages, manquées, conflits échus) et le rappel du jour est recalculé.
 - Pas de changement de schéma de base (reste v4) ni du format d'export (`formatVersion` 1).
+
+### Correctif 0.6.1 : pas de tâche dans le passé
+
+- **Sélecteurs de date** : dans le formulaire de tâche, les jours avant aujourd'hui sont grisés et inactifs (date fixe et calendrier du créneau), comme pour les absences.
+- **Règle** (`TaskRules.validateNotPast`, vérifiée aussi à l'enregistrement) : une date fixe doit être aujourd'hui ou plus tard ; un créneau ne doit pas être déjà terminé. Le créneau en cours reste permis (ex. la semaine proposée par défaut, du lundi déjà passé au dimanche). Message d'erreur sous le formulaire, bouton « Enregistrer » inactif.
+- **Modification d'une tâche ancienne** : ses dates d'origine, même passées, restent acceptées telles quelles (on peut la renommer ou changer sa récurrence sans toucher à sa date) ; toute autre date passée est refusée. Dans le sélecteur, la date d'origine reste sélectionnable.
+- **Valeurs proposées** : le bouton + depuis une semaine ou un mois passé propose aujourd'hui ; passer de « Créneau » à « Date fixe » ne reprend pas le lundi passé mais aujourd'hui ; passer en créneau depuis une date d'origine passée propose la semaine en cours.
+- Inchangé : le jour fixé dans un créneau (US-15) et les absences refusaient déjà le passé. L'import d'une sauvegarde n'est pas concerné (il restaure l'historique tel quel).
 
 ### Après le MVP : prendre de l'avance (US-36)
 
@@ -211,6 +219,10 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `AheadScenarioTest.prise_d_avance_le_jour_venu_la_tache_n_est_plus_a_faire` | US-36, US-11, US-20 |
 | `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3 et v3 → v4 avec données) | T-01, US-06 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
+| `PastDateScenarioTest.date_fixe_les_jours_passes_sont_grises_dans_le_selecteur` | US-01 (correctif 0.6.1) |
+| `PastDateScenarioTest.creneau_les_jours_passes_sont_indisponibles_sur_le_calendrier` | US-04 (correctif 0.6.1) |
+| `PastDateScenarioTest.bouton_plus_depuis_une_semaine_passee_propose_aujourd_hui` | US-18 (correctif 0.6.1) |
+| `PastDateScenarioTest.modifier_une_tache_ancienne_sans_changer_sa_date` | US-09 (correctif 0.6.1) |
 
 ### Tests unitaires (incrément 1)
 
@@ -278,6 +290,14 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `app` `ComfortViewModelTest` | US-16 (bascule et navigation), US-17 (prénom, message du jour, réglage), US-18 (tâche et absence pré-remplies), US-07 (sélecteur), US-35 (lecture, confirmation, annulation, refus) |
 
 Tests système existants mis à jour : le bouton + ouvre désormais un menu (« Ajouter » › « Nouvelle tâche »).
+
+### Tests unitaires (correctif 0.6.1 : pas de tâche dans le passé)
+
+| Classe | User stories |
+|---|---|
+| `core` `PastDateRulesTest` | US-01, US-04 (date fixe passée, créneau terminé, créneau en cours permis), US-09 (dates d'origine acceptées, autre date passée refusée), US-18 (jamais de date passée proposée) |
+| `core` `ComfortTest` (mis à jour) | US-18 : depuis une semaine passée, aujourd'hui est proposé |
+| `app` `PastDateFormViewModelTest` | US-01, US-04 (enregistrement bloqué), US-09 (tâche ancienne renommée sans toucher à sa date, autre date passée refusée), US-18 (formulaire pré-rempli) |
 
 ### Tests unitaires (prise d'avance, US-36)
 

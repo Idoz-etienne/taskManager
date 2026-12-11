@@ -8,7 +8,7 @@ Workflow GitHub **Régression** (Actions › Régression › Run workflow ; auto
 
 | Lot | Contenu | Où |
 |---|---|---|
-| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage, grille du mois, message du jour, choix de gommette, bouton +, prise d'avance | `core/src/test` |
+| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage, grille du mois, message du jour, choix de gommette, bouton +, pas de date passée, prise d'avance | `core/src/test` |
 | Tests unitaires app | Dépôt Room, ViewModels, export et import JSON, notifications et alarmes, réglages (Robolectric) | `app/src/test` |
 | Tests système | Scénarios bout en bout sur émulateur API 26, 30 et 34, dont notifications réelles et une vraie alarme Android | `app/src/androidTest` |
 | Migration de base | Base v1 avec données → v2, v2 → v3, v3 → v4, puis utilisation normale | `DatabaseSchemaTest` |
@@ -54,8 +54,9 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M31 | Bouton + depuis la semaine suivante et depuis un autre mois : dates proposées correctes | US-18 | Ergonomie |
 | M32 | Exporter vers **Google Drive**, désinstaller, réinstaller, **Importer** depuis Drive : tâches, historique et absences retrouvés | US-34, US-35 | Vrai sélecteur de fichiers, vrai changement de téléphone |
 | M33 | Importer un fichier qui n'est pas une sauvegarde (photo, texte) : refusé, données intactes | US-35 | Vrai sélecteur de fichiers |
-| M34 | Toucher le jour d'une tâche hebdomadaire prévue dans 3 jours › **Marquer faite** : gommette verte ; la fois suivante (dans 10 jours) n'offre pas le bouton ; **Remettre à faire** la remet | US-36 | Geste et rendu |
-| M35 | Cocher en avance une tâche prévue demain ; le lendemain : pas de rappel pour elle, rien dans « À faire aujourd'hui » | US-36, US-23 | Vrai passage de minuit, vraie notification |
+| M34 | Nouvelle tâche : dans le sélecteur de date et le calendrier du créneau, les jours passés sont grisés et ne se sélectionnent pas ; une tâche ancienne se modifie (nom, récurrence) sans erreur | US-01, US-04, US-09 | Rendu visuel du sélecteur Android selon la langue du téléphone |
+| M35 | Toucher le jour d'une tâche hebdomadaire prévue dans 3 jours › **Marquer faite** : gommette verte ; la fois suivante (dans 10 jours) n'offre pas le bouton ; **Remettre à faire** la remet | US-36 | Geste et rendu |
+| M36 | Cocher en avance une tâche prévue demain ; le lendemain : pas de rappel pour elle, rien dans « À faire aujourd'hui » | US-36, US-23 | Vrai passage de minuit, vraie notification |
 
 ## 3. Historique
 
@@ -67,7 +68,8 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.4.0 | 4 | Rappel quotidien (9 h 30 ou alarme du réveil), reprogrammation (redémarrage, changement d'alarme), notification de décalage et « Déjà faite », bandeau notifications coupées ; M14–M20 |
 | 0.5.0 | 5 | Absences (hachures, liste, modification, suppression), faisable hors domicile, règles d'absence et conflits à arbitrer, choix par défaut à l'échéance, notifications d'absence, sélecteur de plage sur calendrier ; migration v3 → v4 ; M21–M27 |
 | 0.6.0 | 6 | Vue mois, message d'accueil et réglage du prénom, choix de gommette, bouton + pré-rempli (tâche ou absence), import d'une sauvegarde ; pas de migration ; M28–M33 |
-| 0.6.0+ | après MVP | Prise d'avance depuis la fenêtre du jour (US-36) : `AheadRulesTest`, `AheadRepositoryTest`, `AheadScenarioTest` ; M34–M35
+| 0.6.1 | correctif | Pas de tâche dans le passé (sélecteurs, validation, bouton +, modification d'une tâche ancienne) : `PastDateRulesTest`, `PastDateFormViewModelTest`, `PastDateScenarioTest` ; M34 |
+| 0.6.1+ | après MVP | Prise d'avance depuis la fenêtre du jour (US-36) : `AheadRulesTest`, `AheadRepositoryTest`, `AheadScenarioTest` ; M35–M36 |
 
 ## 4. Outils de test (APK debug)
 

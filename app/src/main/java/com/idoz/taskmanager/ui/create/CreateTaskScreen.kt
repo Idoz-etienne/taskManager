@@ -30,10 +30,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.SelectableDates
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -180,6 +182,12 @@ fun CreateTaskScreen(
                     TaskRules.ScheduleError.SLOT_TOO_LONG ->
                         "Le créneau est plus long que l'écart entre deux occurrences : raccourcissez-le."
                     TaskRules.ScheduleError.INVALID_INTERVAL -> "Choisissez entre 2 et ${TaskRules.MAX_WEEKS} semaines."
+                    TaskRules.ScheduleError.IN_THE_PAST ->
+                        if (state.kind == ScheduleKind.SLOT) {
+                            "Ce créneau est déjà terminé : choisissez une période qui n'est pas passée."
+                        } else {
+                            "Cette date est passée : choisissez aujourd'hui ou une date à venir."
+                        }
                 },
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
@@ -241,6 +249,7 @@ fun CreateTaskScreen(
             title = "Période du créneau",
             initialStart = state.date,
             initialEnd = state.endDate,
+            minDate = state.today,
             onDismiss = { datePicker = null },
             onConfirm = { start, end ->
                 viewModel.onRangeChange(start, end)
@@ -251,6 +260,8 @@ fun CreateTaskScreen(
     datePicker?.takeIf { it != "range" }?.let { which ->
         DateDialog(
             initial = if (which == "end") state.endDate else state.date,
+            minDate = state.today,
+            alsoAllowed = state.allowedPastDate,
             onDismiss = { datePicker = null },
             onConfirm = {
                 if (which == "end") viewModel.onEndDateChange(it) else viewModel.onDateChange(it)
@@ -363,10 +374,19 @@ private fun DateField(label: String, text: String, modifier: Modifier = Modifier
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onConfirm: (LocalDate) -> Unit) {
+internal fun DateDialog(
+    initial: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit,
+    minDate: LocalDate? = null,
+    alsoAllowed: LocalDate? = null,
+) {
     // Le DatePicker manipule des millisecondes UTC à minuit.
+    // Jours avant [minDate] grisés (pas de tâche dans le passé), sauf [alsoAllowed] (date d'origine).
+    val selectable = remember(minDate, alsoAllowed) { NotBefore(minDate, alsoAllowed) }
     val pickerState = rememberDatePickerState(
         initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        selectableDates = selectable,
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -384,6 +404,17 @@ internal fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onConfirm: (L
     ) {
         DatePicker(state = pickerState)
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+private class NotBefore(private val minDate: LocalDate?, private val alsoAllowed: LocalDate?) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+        val day = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
+        return minDate == null || !day.isBefore(minDate) || day == alsoAllowed
+    }
+
+    override fun isSelectableYear(year: Int): Boolean =
+        minDate == null || year >= minDate.year || year == alsoAllowed?.year
 }
 
 /**
