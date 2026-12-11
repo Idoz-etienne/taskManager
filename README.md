@@ -87,7 +87,7 @@ Version actuelle : **0.6.1** (incrément 6 sur 6 : le MVP est complet, plus des 
 - **Marquer faite en avance** : toucher un jour du calendrier (semaine ou mois) ouvre sa fenêtre ; à côté de « Fixer ce jour » et « Modifier la tâche », un bouton **Marquer faite** coche l'occurrence, avec « Annuler » quelques secondes.
 - Règles (choix du 11 déc.) : **seule la prochaine occurrence à faire** d'une tâche se coche, et **7 jours à l'avance au plus** (premier jour pour un créneau). Un créneau en retard passe avant : tant qu'il est à faire, la fois suivante ne se coche pas. Les occurrences annulées ou manquées ne comptent pas. Une occurrence déjà due (aujourd'hui, en retard) se coche aussi depuis cette fenêtre.
 - Cochée en avance, l'occurrence est verte sur son jour prévu, sort du « À faire aujourd'hui » et du rappel, n'est ni décalée ni manquée ; un **conflit d'absence en attente** sur elle disparaît.
-- **Remettre à faire** : dans la fenêtre du jour, tant que l'occurrence cochée en avance n'a pas commencé (la dernière cochée en avance de la tâche). Les absences lui sont réappliquées : le conflit revient s'il y a lieu.
+- **Corriger une erreur** : seulement avec « Annuler », proposé quelques secondes juste après avoir coché (décision du 11 déc. : pas de bouton « Remettre à faire »). L'occurrence redevient à faire et les absences lui sont réappliquées : un conflit revient s'il y a lieu.
 - Fixer le jour d'un créneau ne change pas. Pas de changement de schéma de base (reste v4) ni du format d'export.
 
 ### Code visuel des gommettes
@@ -213,7 +213,7 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment6ScenarioTest.bouton_plus_pre_rempli_sur_la_semaine_affichee_tache_puis_absence` | US-18, US-26, US-27 |
 | `Increment6ScenarioTest.restaurer_une_sauvegarde_apres_confirmation` | US-35 |
 | `Increment6ScenarioTest.fichier_invalide_refuse_sans_rien_changer` | US-35 |
-| `AheadScenarioTest.prise_d_avance_marquer_faite_depuis_la_fenetre_du_jour_puis_remettre_a_faire` | US-36, US-13 |
+| `AheadScenarioTest.prise_d_avance_marquer_faite_depuis_la_fenetre_du_jour_sans_remettre_a_faire` | US-36, US-13 |
 | `AheadScenarioTest.prise_d_avance_prochaine_fois_seulement_et_7_jours_au_plus` | US-36 |
 | `AheadScenarioTest.prise_d_avance_bandeau_annuler` | US-36 |
 | `AheadScenarioTest.prise_d_avance_le_jour_venu_la_tache_n_est_plus_a_faire` | US-36, US-11, US-20 |
@@ -304,4 +304,4 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | Classe | User stories |
 |---|---|
 | `core` `AheadRulesTest` | US-36 (prochaine seulement, 7 jours au plus, retard prioritaire, annulées et manquées ignorées, dernière faite en avance seule annulable) |
-| `app` `AheadRepositoryTest` | US-36 (prochaine seulement, 7 jours au plus, remettre à faire), US-11, US-20, US-22 (ni dans le jour, ni décalée, ni en retard), US-31 (conflit effacé puis rétabli) |
+| `app` `AheadRepositoryTest` | US-36 (prochaine seulement, 7 jours au plus, annulation juste après), US-11, US-20, US-22 (ni dans le jour, ni décalée, ni en retard), US-31 (conflit effacé puis rétabli) |

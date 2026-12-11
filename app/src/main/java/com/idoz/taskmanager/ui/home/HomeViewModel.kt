@@ -52,9 +52,6 @@ data class HomeUiState(
     fun canMarkDone(o: OccurrenceView): Boolean =
         AheadRules.canMarkDone(o.occurrenceId, o.date, o.status, ahead[o.taskId]?.next?.id, today)
 
-    /** « Remettre à faire » proposé dans la fenêtre du jour (US-36). */
-    fun canUndoAhead(o: OccurrenceView): Boolean = ahead[o.taskId]?.doneAhead?.id == o.occurrenceId
-
     /** « Bonjour Camille, » ou « Bonjour, ». */
     val greeting: String get() = if (firstName.isBlank()) "Bonjour," else "Bonjour $firstName,"
 
@@ -203,7 +200,7 @@ class HomeViewModel(
         viewModelScope.launch { repository.pinDay(occurrenceId, day) }
     }
 
-    /** Annule « faite » : bouton « Annuler » du swipe, ou « Remettre à faire » (US-36). */
+    /** Annule « faite » : bouton « Annuler » proposé juste après avoir coché (swipe ou fenêtre du jour). */
     fun undoDone(occurrenceId: Long) {
         viewModelScope.launch { repository.undoDone(occurrenceId) }
     }

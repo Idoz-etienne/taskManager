@@ -344,9 +344,9 @@ class TaskRepository(
     }
 
     /**
-     * Annule « faite » : swipe de l'accueil (bouton « Annuler »), ou prise d'avance (US-36),
-     * seulement pour la dernière occurrence cochée en avance de sa tâche. Une occurrence à venir
-     * revient à faire et les absences lui sont de nouveau appliquées.
+     * Annule « faite » : bouton « Annuler » proposé juste après avoir coché (swipe de l'accueil
+     * ou fenêtre du jour, US-36). Une occurrence cochée en avance revient à faire si c'est la
+     * dernière cochée en avance de sa tâche, et les absences lui sont de nouveau appliquées.
      */
     suspend fun undoDone(occurrenceId: Long) {
         val changes = ConflictChanges()
