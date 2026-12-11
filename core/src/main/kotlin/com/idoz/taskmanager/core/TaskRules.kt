@@ -25,6 +25,9 @@ object TaskRules {
 
         /** Nombre de semaines hors de 1..52. */
         INVALID_INTERVAL,
+
+        /** Date fixe passée, ou créneau déjà terminé. */
+        IN_THE_PAST,
     }
 
     /** Le nom est obligatoire ; sans nom, l'enregistrement est bloqué. */
@@ -47,6 +50,30 @@ object TaskRules {
         val days = ChronoUnit.DAYS.between(schedule.start, schedule.end) + 1
         return if (days > maxSlotDays(r)) ScheduleError.SLOT_TOO_LONG else null
     }
+
+    /**
+     * Pas de tâche dans le passé : une date fixe doit être aujourd'hui ou plus tard, un créneau
+     * ne doit pas être déjà terminé (le créneau en cours, ex. la semaine commencée lundi, reste
+     * permis). En modification, les dates d'origine de la tâche ([original]) restent acceptées
+     * telles quelles, même passées : on ne casse pas une tâche ancienne dont on change le nom.
+     */
+    fun validateNotPast(schedule: Schedule, today: LocalDate, original: Schedule? = null): ScheduleError? {
+        if (original != null && sameDates(schedule, original)) return null
+        val last = when (schedule) {
+            is Schedule.Fixed -> schedule.start
+            is Schedule.Slot -> schedule.end
+        }
+        return if (last.isBefore(today)) ScheduleError.IN_THE_PAST else null
+    }
+
+    private fun sameDates(a: Schedule, b: Schedule): Boolean = when (a) {
+        is Schedule.Fixed -> b is Schedule.Fixed && a.start == b.start
+        is Schedule.Slot -> b is Schedule.Slot && a.start == b.start && a.end == b.end
+    }
+
+    /** Validation complète du formulaire : règles de forme, puis pas de date passée. */
+    fun validateSchedule(schedule: Schedule, today: LocalDate, original: Schedule? = null): ScheduleError? =
+        validateSchedule(schedule) ?: validateNotPast(schedule, today, original)
 
     /** Un créneau ne doit pas chevaucher le suivant. Mois : 28 jours, le plus court. */
     fun maxSlotDays(recurrence: Recurrence): Long = when (recurrence) {
