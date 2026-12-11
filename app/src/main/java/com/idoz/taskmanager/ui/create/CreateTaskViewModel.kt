@@ -30,6 +30,8 @@ data class CreateTaskUiState(
     val name: String = "",
     /** Date fixe, ou premier jour du créneau. */
     val date: LocalDate,
+    /** Aujourd'hui : aucune date antérieure ne peut être choisie. */
+    val today: LocalDate = date,
     val kind: ScheduleKind = ScheduleKind.FIXED,
     /** Dernier jour du créneau. */
     val endDate: LocalDate = date,
@@ -46,6 +48,8 @@ data class CreateTaskUiState(
     val ownSticker: Sticker? = null,
     /** Tâche modifiée, ou null pour une création. */
     val editingId: Long? = null,
+    /** Planification d'origine de la tâche modifiée : ses dates, même passées, restent permises. */
+    val original: Schedule? = null,
     /** Erreur affichée seulement après une tentative d'enregistrement ou une saisie. */
     val nameError: TaskRules.NameError? = null,
     val saving: Boolean = false,
@@ -70,8 +74,14 @@ data class CreateTaskUiState(
         }
     }
 
-    /** Erreur de planification, affichée en direct (fin avant début, créneau trop long…). */
-    val scheduleError: TaskRules.ScheduleError? get() = TaskRules.validateSchedule(schedule())
+    /** Erreur de planification, affichée en direct (fin avant début, créneau trop long, passé…). */
+    val scheduleError: TaskRules.ScheduleError? get() = TaskRules.validateSchedule(schedule(), today, original)
+
+    /** Date d'origine encore sélectionnable bien que passée (modification d'une tâche ancienne). */
+    val allowedPastDate: LocalDate? get() = original?.start?.takeIf { it.isBefore(today) }
+
+    /** Date jamais antérieure à aujourd'hui, sauf la date d'origine de la tâche modifiée. */
+    fun notPast(day: LocalDate): LocalDate = if (day.isBefore(today) && day != allowedPastDate) today else day
 }
 
 class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() {
@@ -89,7 +99,8 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
 
     /** Formulaire neuf pour une création, à la date [date] (bouton + pré-rempli, US-18). */
     fun reset(date: LocalDate = repository.today()) {
-        _state.value = CreateTaskUiState(date = date)
+        val today = repository.today()
+        _state.value = CreateTaskUiState(date = maxOf(date, today), today = today)
     }
 
     /** Gommette choisie dans le sélecteur (US-07). */
@@ -98,17 +109,18 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
     /** Formulaire pré-rempli pour modifier une tâche existante (US-09). */
     fun startEdit(taskId: Long) {
         _state.value = CreateTaskUiState(date = repository.today(), editingId = taskId, saving = true)
+        val today = repository.today()
         viewModelScope.launch {
             val task = repository.task(taskId)
             _state.value = if (task == null) {
                 CreateTaskUiState(date = repository.today(), finished = true)
             } else {
-                stateOf(task)
+                stateOf(task, today)
             }
         }
     }
 
-    private fun stateOf(task: Task): CreateTaskUiState {
+    private fun stateOf(task: Task, today: LocalDate): CreateTaskUiState {
         val s = task.schedule
         val (choice, weeks) = when (val r = s.recurrence) {
             Recurrence.None -> RecurrenceChoice.NONE to 2
@@ -120,6 +132,8 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
         return CreateTaskUiState(
             name = task.name,
             date = s.start,
+            today = today,
+            original = s,
             kind = if (s is Schedule.Slot) ScheduleKind.SLOT else ScheduleKind.FIXED,
             endDate = (s as? Schedule.Slot)?.end ?: s.start,
             recurrence = choice,
@@ -154,10 +168,12 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
         when {
             kind == it.kind -> it
             kind == ScheduleKind.SLOT -> {
-                val monday = Planner.weekStart(it.date)
+                // Semaine de la date choisie, ou la semaine en cours si cette date est passée.
+                val monday = Planner.weekStart(maxOf(it.date, it.today))
                 it.copy(kind = kind, date = monday, endDate = monday.plusDays(6))
             }
-            else -> it.copy(kind = kind, endDate = it.date)
+            // Le lundi du créneau peut être passé : la date fixe repart alors d'aujourd'hui.
+            else -> it.notPast(it.date).let { d -> it.copy(kind = kind, date = d, endDate = d) }
         }
     }
 
