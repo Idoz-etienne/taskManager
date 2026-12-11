@@ -31,7 +31,7 @@ import kotlin.test.assertEquals
 
 /**
  * Tests système de la prise d'avance (US-36) : dans la fenêtre d'un jour, marquer faite la
- * prochaine occurrence d'une tâche (7 jours au plus), puis la remettre à faire.
+ * prochaine occurrence d'une tâche (7 jours au plus) ; « Annuler » juste après pour une erreur.
  * Aujourd'hui : mardi 15 décembre 2026.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -83,7 +83,7 @@ class AheadScenarioTest {
     }
 
     @Test
-    fun prise_d_avance_marquer_faite_depuis_la_fenetre_du_jour_puis_remettre_a_faire() {
+    fun prise_d_avance_marquer_faite_depuis_la_fenetre_du_jour_sans_remettre_a_faire() {
         runBlocking { repository.createTask("Balai", Schedule.Fixed(day(18), Recurrence.EveryWeeks(1))) }
         launch()
         waitForSticker("Balai", "à faire")
@@ -96,11 +96,14 @@ class AheadScenarioTest {
         assertEquals(OccurrenceStatus.DONE, statusOn("Balai", day(18)))
         waitForText("Rien de prévu aujourd'hui", substring = true)
 
-        // Remettre à faire depuis la même fenêtre.
+        // Plus tard, la fenêtre du jour ne propose ni de recocher ni de remettre à faire :
+        // seule l'annulation juste après avoir coché corrige une erreur (décision du 11 déc.).
         openDay("Vendredi 18 décembre")
-        compose.onNodeWithText("Remettre à faire").performClick()
-        waitForSticker("Balai", "à faire")
-        assertEquals(OccurrenceStatus.TODO, statusOn("Balai", day(18)))
+        waitForText("Modifier la tâche")
+        compose.onNodeWithText("Marquer faite").assertDoesNotExist()
+        compose.onNodeWithText("Remettre à faire").assertDoesNotExist()
+        compose.onNodeWithText("Fermer").performClick()
+        assertEquals(OccurrenceStatus.DONE, statusOn("Balai", day(18)))
     }
 
     @Test

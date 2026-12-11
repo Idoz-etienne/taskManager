@@ -55,7 +55,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M32 | Exporter vers **Google Drive**, désinstaller, réinstaller, **Importer** depuis Drive : tâches, historique et absences retrouvés | US-34, US-35 | Vrai sélecteur de fichiers, vrai changement de téléphone |
 | M33 | Importer un fichier qui n'est pas une sauvegarde (photo, texte) : refusé, données intactes | US-35 | Vrai sélecteur de fichiers |
 | M34 | Nouvelle tâche : dans le sélecteur de date et le calendrier du créneau, les jours passés sont grisés et ne se sélectionnent pas ; une tâche ancienne se modifie (nom, récurrence) sans erreur | US-01, US-04, US-09 | Rendu visuel du sélecteur Android selon la langue du téléphone |
-| M35 | Toucher le jour d'une tâche hebdomadaire prévue dans 3 jours › **Marquer faite** : gommette verte ; la fois suivante (dans 10 jours) n'offre pas le bouton ; **Remettre à faire** la remet | US-36 | Geste et rendu |
+| M35 | Toucher le jour d'une tâche hebdomadaire prévue dans 3 jours › **Marquer faite** : gommette verte ; la fois suivante (dans 10 jours) n'offre pas le bouton ; « Annuler » juste après la remet à faire ; rouvrir le jour : aucun bouton pour la décocher | US-36 | Geste et rendu |
 | M36 | Cocher en avance une tâche prévue demain ; le lendemain : pas de rappel pour elle, rien dans « À faire aujourd'hui » | US-36, US-23 | Vrai passage de minuit, vraie notification |
 
 ## 3. Historique

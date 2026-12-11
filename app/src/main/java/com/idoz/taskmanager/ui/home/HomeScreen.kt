@@ -238,7 +238,6 @@ fun HomeScreen(
             day = day,
             today = state.today,
             canMarkDone = state::canMarkDone,
-            canUndoAhead = state::canUndoAhead,
             onDismiss = { selectedDay = null },
             onMarkDone = { occ ->
                 selectedDay = null
@@ -252,10 +251,6 @@ fun HomeScreen(
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoDone(occ.occurrenceId)
                 }
-            },
-            onUndo = { occ ->
-                selectedDay = null
-                viewModel.undoDone(occ.occurrenceId)
             },
             onPin = { occ, date ->
                 viewModel.pinDay(occ.occurrenceId, date)
@@ -360,7 +355,7 @@ private fun MainMenu(
 
 /**
  * Détail d'un jour : fixer ou retirer le jour d'un créneau, ouvrir une tâche, marquer faite
- * (y compris en avance, US-36) ou remettre à faire une occurrence cochée en avance.
+ * (y compris en avance, US-36). Une erreur se corrige seulement avec « Annuler », juste après.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -368,10 +363,8 @@ private fun DayDialog(
     day: DayPlan,
     today: LocalDate,
     canMarkDone: (OccurrenceView) -> Boolean,
-    canUndoAhead: (OccurrenceView) -> Boolean,
     onDismiss: () -> Unit,
     onMarkDone: (OccurrenceView) -> Unit,
-    onUndo: (OccurrenceView) -> Unit,
     onPin: (OccurrenceView, LocalDate?) -> Unit,
     onEdit: (OccurrenceView) -> Unit,
 ) {
@@ -407,9 +400,6 @@ private fun DayDialog(
                         FlowRow {
                             if (canMarkDone(occ)) {
                                 TextButton(onClick = { onMarkDone(occ) }) { Text("Marquer faite") }
-                            }
-                            if (canUndoAhead(occ)) {
-                                TextButton(onClick = { onUndo(occ) }) { Text("Remettre à faire") }
                             }
                             when {
                                 Planner.isPinnedOn(occ, day.date) && occ.status == OccurrenceStatus.TODO ->
