@@ -3,6 +3,8 @@ package com.idoz.taskmanager.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.idoz.taskmanager.core.Absence
+import com.idoz.taskmanager.core.AheadRules
+import com.idoz.taskmanager.core.TaskAhead
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.DayPlan
 import com.idoz.taskmanager.core.Greetings
@@ -43,7 +45,16 @@ data class HomeUiState(
     val firstName: String = "",
     /** Message du jour (US-17). */
     val message: String = "",
+    /** Prise d'avance (US-36) : prochaine occurrence à faire et dernière faite en avance, par tâche. */
+    val ahead: Map<Long, TaskAhead> = emptyMap(),
 ) {
+    /** « Marquer faite » proposé dans la fenêtre du jour (US-36). */
+    fun canMarkDone(o: OccurrenceView): Boolean =
+        AheadRules.canMarkDone(o.occurrenceId, o.date, o.status, ahead[o.taskId]?.next?.id, today)
+
+    /** « Remettre à faire » proposé dans la fenêtre du jour (US-36). */
+    fun canUndoAhead(o: OccurrenceView): Boolean = ahead[o.taskId]?.doneAhead?.id == o.occurrenceId
+
     /** « Bonjour Camille, » ou « Bonjour, ». */
     val greeting: String get() = if (firstName.isBlank()) "Bonjour," else "Bonjour $firstName,"
 
@@ -98,10 +109,10 @@ class HomeViewModel(
             combine(
                 repository.observeBetween(from, to),
                 repository.observeOverdue(t),
-                repository.observeCalendar(),
-                repository.observePendingCount(),
+                combine(repository.observeCalendar(), repository.observePendingCount(), ::Pair),
+                repository.observeAhead(t),
                 firstName,
-            ) { inRange, overdue, calendar, conflicts, name ->
+            ) { inRange, overdue, (calendar, conflicts), ahead, name ->
                 val occurrences = (inRange + overdue).distinctBy { it.occurrenceId }
                 HomeUiState(
                     today = t,
@@ -115,6 +126,7 @@ class HomeViewModel(
                     absentToday = calendar.absencesOn(t),
                     firstName = name,
                     message = greetings.messageFor(t),
+                    ahead = ahead,
                 )
             }
         }
@@ -191,6 +203,7 @@ class HomeViewModel(
         viewModelScope.launch { repository.pinDay(occurrenceId, day) }
     }
 
+    /** Annule « faite » : bouton « Annuler » du swipe, ou « Remettre à faire » (US-36). */
     fun undoDone(occurrenceId: Long) {
         viewModelScope.launch { repository.undoDone(occurrenceId) }
     }

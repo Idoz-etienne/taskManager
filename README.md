@@ -74,6 +74,14 @@ Version actuelle : **0.6.0** (incrément 6 sur 6 : le MVP est complet ; découpa
 - **Restaurer** (US-35) : menu ☰ › Sauvegarde › **Importer une sauvegarde**. Le fichier est vérifié entièrement avant toute modification ; un fichier invalide (pas du JSON, pas une sauvegarde Hokori, version plus récente, valeur inconnue, occurrence sans tâche…) est refusé avec la raison, sans rien changer. Un fichier valide affiche son contenu (N tâches, N absences) et **remplace toutes les données** après confirmation. Les exports des versions précédentes (0.2.0 et suivantes) sont acceptés. Après l'import, les statuts sont remis au jour courant (décalages, manquées, conflits échus) et le rappel du jour est recalculé.
 - Pas de changement de schéma de base (reste v4) ni du format d'export (`formatVersion` 1).
 
+### Après le MVP : prendre de l'avance (US-36)
+
+- **Marquer faite en avance** : toucher un jour du calendrier (semaine ou mois) ouvre sa fenêtre ; à côté de « Fixer ce jour » et « Modifier la tâche », un bouton **Marquer faite** coche l'occurrence, avec « Annuler » quelques secondes.
+- Règles (choix du 11 déc.) : **seule la prochaine occurrence à faire** d'une tâche se coche, et **7 jours à l'avance au plus** (premier jour pour un créneau). Un créneau en retard passe avant : tant qu'il est à faire, la fois suivante ne se coche pas. Les occurrences annulées ou manquées ne comptent pas. Une occurrence déjà due (aujourd'hui, en retard) se coche aussi depuis cette fenêtre.
+- Cochée en avance, l'occurrence est verte sur son jour prévu, sort du « À faire aujourd'hui » et du rappel, n'est ni décalée ni manquée ; un **conflit d'absence en attente** sur elle disparaît.
+- **Remettre à faire** : dans la fenêtre du jour, tant que l'occurrence cochée en avance n'a pas commencé (la dernière cochée en avance de la tâche). Les absences lui sont réappliquées : le conflit revient s'il y a lieu.
+- Fixer le jour d'un créneau ne change pas. Pas de changement de schéma de base (reste v4) ni du format d'export.
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -197,6 +205,10 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment6ScenarioTest.bouton_plus_pre_rempli_sur_la_semaine_affichee_tache_puis_absence` | US-18, US-26, US-27 |
 | `Increment6ScenarioTest.restaurer_une_sauvegarde_apres_confirmation` | US-35 |
 | `Increment6ScenarioTest.fichier_invalide_refuse_sans_rien_changer` | US-35 |
+| `AheadScenarioTest.prise_d_avance_marquer_faite_depuis_la_fenetre_du_jour_puis_remettre_a_faire` | US-36, US-13 |
+| `AheadScenarioTest.prise_d_avance_prochaine_fois_seulement_et_7_jours_au_plus` | US-36 |
+| `AheadScenarioTest.prise_d_avance_bandeau_annuler` | US-36 |
+| `AheadScenarioTest.prise_d_avance_le_jour_venu_la_tache_n_est_plus_a_faire` | US-36, US-11, US-20 |
 | `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3 et v3 → v4 avec données) | T-01, US-06 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
 
@@ -266,3 +278,10 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `app` `ComfortViewModelTest` | US-16 (bascule et navigation), US-17 (prénom, message du jour, réglage), US-18 (tâche et absence pré-remplies), US-07 (sélecteur), US-35 (lecture, confirmation, annulation, refus) |
 
 Tests système existants mis à jour : le bouton + ouvre désormais un menu (« Ajouter » › « Nouvelle tâche »).
+
+### Tests unitaires (prise d'avance, US-36)
+
+| Classe | User stories |
+|---|---|
+| `core` `AheadRulesTest` | US-36 (prochaine seulement, 7 jours au plus, retard prioritaire, annulées et manquées ignorées, dernière faite en avance seule annulable) |
+| `app` `AheadRepositoryTest` | US-36 (prochaine seulement, 7 jours au plus, remettre à faire), US-11, US-20, US-22 (ni dans le jour, ni décalée, ni en retard), US-31 (conflit effacé puis rétabli) |

@@ -125,6 +125,22 @@ interface OccurrenceDao {
     @Update
     suspend fun update(occurrence: OccurrenceEntity)
 
+    /**
+     * Prise d'avance (US-36) : pour chaque tâche, sa prochaine occurrence à faire, et les
+     * occurrences faites qui commencent après [today]. Le choix final est fait par AheadRules.
+     */
+    @Query(
+        """
+        SELECT * FROM occurrence o
+        WHERE (o.status = 'TODO' AND NOT EXISTS (
+                  SELECT 1 FROM occurrence p WHERE p.task_id = o.task_id AND p.status = 'TODO'
+                  AND (p.date < o.date OR (p.date = o.date AND p.id < o.id))))
+           OR (o.status = 'DONE' AND o.date > :today)
+        ORDER BY o.task_id, o.date, o.id
+        """
+    )
+    fun observeAheadCandidates(today: Long): Flow<List<OccurrenceEntity>>
+
     @Query("SELECT * FROM occurrence WHERE id = :id")
     suspend fun byId(id: Long): OccurrenceEntity?
 
