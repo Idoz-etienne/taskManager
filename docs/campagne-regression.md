@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : prise d'avance (US-36), après l'incrément 6.
+Mise à jour : 0.6.2 (prise d'avance, US-36).
 
 ## 1. Partie automatique
 
@@ -69,7 +69,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.5.0 | 5 | Absences (hachures, liste, modification, suppression), faisable hors domicile, règles d'absence et conflits à arbitrer, choix par défaut à l'échéance, notifications d'absence, sélecteur de plage sur calendrier ; migration v3 → v4 ; M21–M27 |
 | 0.6.0 | 6 | Vue mois, message d'accueil et réglage du prénom, choix de gommette, bouton + pré-rempli (tâche ou absence), import d'une sauvegarde ; pas de migration ; M28–M33 |
 | 0.6.1 | correctif | Pas de tâche dans le passé (sélecteurs, validation, bouton +, modification d'une tâche ancienne) : `PastDateRulesTest`, `PastDateFormViewModelTest`, `PastDateScenarioTest` ; M34 |
-| 0.6.1+ | après MVP | Prise d'avance depuis la fenêtre du jour (US-36) : `AheadRulesTest`, `AheadRepositoryTest`, `AheadScenarioTest` ; M35–M36 |
+| 0.6.2 | après MVP | Prise d'avance depuis la fenêtre du jour (US-36) : `AheadRulesTest`, `AheadRepositoryTest`, `AheadScenarioTest` ; M35–M36 |
 
 ## 4. Outils de test (APK debug)
 
