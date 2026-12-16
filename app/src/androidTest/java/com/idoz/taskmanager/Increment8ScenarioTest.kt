@@ -224,7 +224,7 @@ class Increment8ScenarioTest {
         waitForText("Nom de la catégorie")
         // Le champ du nom a le focus : on tape directement.
         compose.waitUntil(5_000) {
-            compose.onAllNodes(hasSetTextAction() and hasText("Nom de la catégorie") and isFocused())
+            compose.onAllNodes(hasSetTextAction() and isFocused() and hasAnyAncestor(isDialog()), useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
     }
