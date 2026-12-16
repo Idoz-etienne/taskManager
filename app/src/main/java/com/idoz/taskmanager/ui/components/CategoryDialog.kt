@@ -16,7 +16,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -67,6 +71,9 @@ fun CategoryDialog(
     var tried by rememberSaveable { mutableStateOf(false) }
     val error = CategoryRules.validateName(name, existing, editing?.id)
         .takeIf { tried || it != CategoryRules.NameError.EMPTY }
+    // Création : le curseur est tout de suite dans le nom, clavier ouvert (0.8.1).
+    val nameFocus = remember { FocusRequester() }
+    if (editing == null) LaunchedEffect(Unit) { nameFocus.requestFocus() }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -89,7 +96,7 @@ fun CategoryDialog(
                         }
                     },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
                 )
                 Text("Forme des gommettes", style = MaterialTheme.typography.labelLarge, color = Muted)
                 StickerShape.entries.chunked(4).forEach { row ->

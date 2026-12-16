@@ -6,6 +6,7 @@ Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée
 
 **Modifié**
 - Formulaire d'une tâche : le bouton **+** (nouvelle catégorie) est au début, à la place de « + Nouvelle catégorie » ; les catégories s'affichent sur **2 lignes au plus**, qui défilent vers la droite.
+- Création d'une catégorie (bouton + du formulaire ou écran Catégories) : le curseur est directement dans le **nom**.
 
 ## [0.8.0] – incrément 8 « catégories »
 

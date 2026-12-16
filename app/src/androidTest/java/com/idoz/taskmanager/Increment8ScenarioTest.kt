@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -221,5 +222,10 @@ class Increment8ScenarioTest {
         assertEquals(0, compose.onAllNodes(hasText("+ Nouvelle catégorie")).fetchSemanticsNodes().size)
         compose.onNodeWithContentDescription("Nouvelle catégorie").performClick()
         waitForText("Nom de la catégorie")
+        // Le champ du nom a le focus : on tape directement.
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasSetTextAction() and hasText("Nom de la catégorie") and isFocused())
+                .fetchSemanticsNodes().isNotEmpty()
+        }
     }
 }
