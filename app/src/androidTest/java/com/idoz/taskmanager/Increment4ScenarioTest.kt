@@ -116,10 +116,18 @@ class Increment4ScenarioTest {
     private fun active(channel: String): List<StatusBarNotification> =
         manager.activeNotifications.filter { it.notification.channelId == channel }
 
-    private fun waitForNotification(channel: String, timeoutMs: Long = 10_000): Notification {
+    /**
+     * Première notification du canal qui vérifie [matching]. Depuis la 0.7.0, le rappel publie un
+     * résumé puis une notification par tâche, dans un ordre que le système ne garantit pas.
+     */
+    private fun waitForNotification(
+        channel: String,
+        timeoutMs: Long = 10_000,
+        matching: (Notification) -> Boolean = { true },
+    ): Notification {
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) {
-            active(channel).firstOrNull()?.let { return it.notification }
+            active(channel).map { it.notification }.firstOrNull(matching)?.let { return it }
             Thread.sleep(100)
         }
         fail("Aucune notification sur le canal $channel")
@@ -194,7 +202,8 @@ class Increment4ScenarioTest {
         now = today.atTime(9, 30)
         store.planned = today.atTime(9, 30)
         SystemReminderAlarm(app).scheduleAt(LocalDateTime.now().plusSeconds(2))
-        assertEquals("Balai", waitForNotification(Notifier.CHANNEL_REMINDER, timeoutMs = 30_000).text)
+        // Notification de la tâche (le résumé « À faire aujourd'hui » peut arriver avant ou après).
+        waitForNotification(Notifier.CHANNEL_REMINDER, timeoutMs = 30_000) { it.text == "Balai" }
         waitUntil { store.lastHandledDay == today }
     }
 
