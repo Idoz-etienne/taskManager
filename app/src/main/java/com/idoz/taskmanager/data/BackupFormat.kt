@@ -1,5 +1,6 @@
 package com.idoz.taskmanager.data
 
+import com.idoz.taskmanager.core.CategoryRules
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -12,6 +13,8 @@ import java.time.Instant
  * Incrément 5 : clés `absences` (racine), `awayOk` (tâche), `awayAction` et `origin`
  * (occurrence : décision de conflit d'absence et état d'origine) ; absentes = aucune absence.
  * Incrément 6 : lecture ([parse]) pour l'import (US-35). Format inchangé (version 1).
+ * Incrément 8 : clés `categories` (racine), `categoryId` et `shapeCustom` (tâche) ; absentes =
+ * aucune catégorie. Format inchangé (version 1) : les anciens exports restent lisibles.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
@@ -23,6 +26,7 @@ object BackupFormat {
         tasks: List<TaskEntity>,
         occurrences: List<OccurrenceEntity>,
         absences: List<AbsenceEntity> = emptyList(),
+        categories: List<CategoryEntity> = emptyList(),
         exportedAt: Long,
         appVersion: String,
     ): String {
@@ -34,6 +38,7 @@ object BackupFormat {
         root.put("tasks", JSONArray(tasks.map { it.toJson() }))
         root.put("occurrences", JSONArray(occurrences.map { it.toJson() }))
         root.put("absences", JSONArray(absences.map { it.toJson() }))
+        root.put("categories", JSONArray(categories.map { it.toJson() }))
         return root.toString(2)
     }
 
@@ -51,6 +56,15 @@ object BackupFormat {
         put("firm", firm)
         put("awayOk", awayOk)
         put("active", active)
+        put("createdAt", Instant.ofEpochMilli(createdAt).toString())
+        put("categoryId", categoryId ?: JSONObject.NULL)
+        put("shapeCustom", shapeCustom)
+    }
+
+    private fun CategoryEntity.toJson() = JSONObject().apply {
+        put("id", id)
+        put("name", name)
+        put("shape", shape)
         put("createdAt", Instant.ofEpochMilli(createdAt).toString())
     }
 
@@ -119,7 +133,13 @@ object BackupFormat {
         if (version < 1) invalid("version de format absente")
         if (version > FORMAT_VERSION) invalid("sauvegarde d'une version plus récente de l'app : mettez Hokori à jour")
 
+        val categories = array(root, "categories", required = false).map { readCategory(it) }
+        if (categories.map { it.id }.toSet().size != categories.size) invalid("catégories en double")
+        if (categories.map { CategoryRules.key(it.name) }.toSet().size != categories.size) invalid("noms de catégorie en double")
+        val categoryIds = categories.map { it.id }.toSet()
         val tasks = array(root, "tasks", required = true).map { readTask(it) }
+        tasks.firstOrNull { it.categoryId != null && it.categoryId !in categoryIds }
+            ?.let { invalid("tâche ${it.id} : catégorie inconnue") }
         val taskIds = tasks.map { it.id }.toSet()
         if (taskIds.size != tasks.size) invalid("tâches en double")
         val slotTasks = tasks.filter { it.scheduleType == TYPE_SLOT }.map { it.id }.toSet()
@@ -132,6 +152,7 @@ object BackupFormat {
             tasks = tasks,
             occurrences = occurrences,
             absences = absences,
+            categories = categories,
             exportedAt = root.optString("exportedAt").takeIf { it.isNotEmpty() },
             appVersion = root.optString("appVersion").takeIf { it.isNotEmpty() },
         )
@@ -197,7 +218,15 @@ object BackupFormat {
             awayOk = o.optBoolean("awayOk", false),
             active = o.optBoolean("active", true),
             createdAt = o.instant("createdAt") ?: 0L,
+            categoryId = if (o.has("categoryId") && !o.isNull("categoryId")) o.getLong("categoryId") else null,
+            shapeCustom = o.optBoolean("shapeCustom", false) && o.has("categoryId") && !o.isNull("categoryId"),
         )
+    }
+
+    private fun readCategory(o: JSONObject): CategoryEntity {
+        val name = CategoryRules.normalizeName(o.optString("name"))
+        if (name.isEmpty() || name.length > CategoryRules.MAX_NAME_LENGTH) invalid("nom de catégorie invalide")
+        return CategoryEntity(id = o.id(), name = name, shape = o.oneOf("shape", SHAPES), createdAt = o.instant("createdAt") ?: 0L)
     }
 
     /** [slotTasks] : tâches sur créneau, seules à avoir une fin d'occurrence stockée. */
@@ -244,6 +273,7 @@ data class BackupData(
     val tasks: List<TaskEntity>,
     val occurrences: List<OccurrenceEntity>,
     val absences: List<AbsenceEntity>,
+    val categories: List<CategoryEntity> = emptyList(),
     val exportedAt: String? = null,
     val appVersion: String? = null,
 ) {

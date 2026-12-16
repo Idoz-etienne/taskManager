@@ -37,6 +37,19 @@ data class TaskEntity(
     /** Une tâche supprimée reste en base (historique) mais n'est plus active. */
     val active: Boolean = true,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    /** Catégorie (incrément 8) ; null = « Sans catégorie ». */
+    @ColumnInfo(name = "category_id") val categoryId: Long? = null,
+    /** Forme changée à la main : ne suit plus la forme de sa catégorie (incrément 8). */
+    @ColumnInfo(name = "shape_custom", defaultValue = "0") val shapeCustom: Boolean = false,
+)
+
+/** Catégorie de tâches (incrément 8). [shape] : nom d'une StickerShape. */
+@Entity(tableName = "category")
+data class CategoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val shape: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
 )
 
 @Entity(

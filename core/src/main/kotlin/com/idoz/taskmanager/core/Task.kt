@@ -62,6 +62,13 @@ data class Task(
     val firm: Boolean = false,
     /** Faisable hors domicile (US-06) : jamais touchée par les absences. */
     val awayOk: Boolean = false,
+    /** Catégorie (incrément 8), facultative. */
+    val categoryId: Long? = null,
+    /**
+     * Forme changée à la main pour cette tâche : elle ne suit plus la forme de sa catégorie
+     * quand celle-ci change.
+     */
+    val shapeCustom: Boolean = false,
 )
 
 /**

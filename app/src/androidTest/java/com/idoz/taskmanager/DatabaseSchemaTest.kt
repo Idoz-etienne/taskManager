@@ -11,6 +11,7 @@ import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.MIGRATION_1_2
 import com.idoz.taskmanager.data.MIGRATION_2_3
 import com.idoz.taskmanager.data.MIGRATION_3_4
+import com.idoz.taskmanager.data.MIGRATION_4_5
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -118,6 +119,31 @@ class DatabaseSchemaTest {
                 assertEquals(20807L, c.getLong(3))
             }
             db.query("SELECT COUNT(*) FROM absence").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
+    fun migration_4_5_taches_sans_categorie_et_table_des_categories() {
+        context.deleteDatabase(dbName)
+        helper.createDatabase(dbName, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO task (id, name, shape, color, schedule_type, fixed_date, end_date, recurrence, " +
+                    "interval_weeks, firm, away_ok, active, created_at) VALUES (1, 'Balai', 'STAR', 'PEACH', 'FIXED', " +
+                    "20802, NULL, 'NONE', 1, 0, 0, 1, 0)",
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 5, true, MIGRATION_4_5).use { db ->
+            db.query("SELECT category_id, shape_custom, shape, color FROM task").use { c ->
+                c.moveToFirst()
+                assertEquals(true, c.isNull(0))
+                assertEquals(0, c.getInt(1))
+                assertEquals("STAR", c.getString(2))
+                assertEquals("PEACH", c.getString(3))
+            }
+            db.query("SELECT COUNT(*) FROM category").use { c ->
                 c.moveToFirst()
                 assertEquals(0, c.getInt(0))
             }

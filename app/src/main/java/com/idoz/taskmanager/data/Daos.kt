@@ -39,11 +39,47 @@ interface TaskDao {
     @Insert
     suspend fun insertAll(tasks: List<TaskEntity>)
 
+    /** Tâches actives d'une catégorie (propagation d'un changement de forme). */
+    @Query("SELECT * FROM task WHERE active = 1 AND category_id = :categoryId ORDER BY id")
+    suspend fun activeInCategory(categoryId: Long): List<TaskEntity>
+
+    /** Catégorie supprimée : ses tâches (actives ou non) passent « Sans catégorie ». */
+    @Query("UPDATE task SET category_id = NULL, shape_custom = 0 WHERE category_id = :categoryId")
+    suspend fun clearCategory(categoryId: Long)
+
     @Query("DELETE FROM task")
     suspend fun clear()
 }
 
 data class StickerRow(val shape: String, val color: String)
+
+@Dao
+interface CategoryDao {
+    @Insert
+    suspend fun insert(category: CategoryEntity): Long
+
+    @Update
+    suspend fun update(category: CategoryEntity)
+
+    @Query("DELETE FROM category WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM category WHERE id = :id")
+    suspend fun byId(id: Long): CategoryEntity?
+
+    @Query("SELECT * FROM category ORDER BY id")
+    suspend fun all(): List<CategoryEntity>
+
+    @Query("SELECT * FROM category ORDER BY id")
+    fun observeAll(): Flow<List<CategoryEntity>>
+
+    /** Import (US-35) : catégories restaurées avec leurs identifiants. */
+    @Insert
+    suspend fun insertAll(categories: List<CategoryEntity>)
+
+    @Query("DELETE FROM category")
+    suspend fun clear()
+}
 
 /** Colonnes d'une [OccurrenceRow]. */
 private const val ROW_COLUMNS = """o.id AS occurrenceId, o.task_id AS taskId, t.name AS name, t.shape AS shape,

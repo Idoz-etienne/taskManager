@@ -2,6 +2,28 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.8.0] – incrément 8 « catégories »
+
+**Nouveau**
+- **Catégories** (menu › Catégories) : créer, renommer, changer la forme, supprimer. Un nom ne peut pas être pris deux fois. La forme proposée est une forme pas encore utilisée par une autre catégorie (au-delà de 8, la moins utilisée).
+- Dans le formulaire d'une tâche, catégorie **facultative** : une existante, ou **+ Nouvelle catégorie** sans quitter le formulaire.
+- Une tâche prend la **forme de sa catégorie** ; tu peux toujours choisir une autre gommette pour elle. Changer la forme d'une catégorie met à jour ses tâches, sauf celles changées à la main.
+- **Mes tâches** est groupé par catégorie, puis « Sans catégorie », avec un **filtre** par catégorie.
+- Supprimer une catégorie : ses tâches passent « Sans catégorie » et gardent leur gommette.
+- L'export et l'import incluent les catégories (les anciennes sauvegardes restent importables).
+
+**Modifié**
+- Menu ☰ sans « Mes » : **Tâches**, **Catégories**, Absences, Sauvegarde, Réglages (les titres d'écran gardent « Mes tâches »).
+
+**Base** : v5 (migration automatique, tes tâches actuelles sont « Sans catégorie »).
+
+**À tester avec soin** : mise à jour depuis 0.7.0 sans désinstaller (M43), changement de forme d'une catégorie qui contient une tâche à la gommette choisie à la main (M45).
+
+## [0.7.1] – correctif écran Absences
+
+**Modifié**
+- Écran Absences : le formulaire « Nouvelle absence » est maintenant **tout en haut**, au-dessus de l'explication et de la liste. Clavier ouvert, le nom, les dates et les boutons restent visibles. Modifier une absence de la liste remonte au formulaire.
+
 ## [0.7.0] – incrément 7 « ergonomie »
 
 **Nouveau**

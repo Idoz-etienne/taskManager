@@ -136,7 +136,7 @@ class PastDateScenarioTest {
         runBlocking { repository.createTask("Poubelles", Schedule.Fixed(day(1), Recurrence.EveryWeeks(1))) }
         launch()
         compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Mes tâches").performClick()
+        compose.onNodeWithText("Tâches").performClick() // entrée du menu (titre de l'écran : « Mes tâches »)
         waitForText("Rechercher")
         compose.onNodeWithText("Poubelles").performClick()
         waitForText("Modifier la tâche")

@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -213,6 +214,21 @@ class Increment7ScenarioTest {
         click("Annuler la saisie")
         waitForText("Lyon")
         assertTrue(compose.onAllNodes(hasTestTag(TAG_FOLDED), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun absences_formulaire_en_haut_de_l_ecran() {
+        // 0.7.1 : le formulaire passe au-dessus de l'intro et de la liste.
+        runBlocking { repository.addAbsence("Lyon", day(18), day(20)) }
+        launch()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Absences").performClick()
+        waitForText("Lyon")
+        val form = compose.onNodeWithText("Nouvelle absence").getUnclippedBoundsInRoot().top
+        val intro = compose.onNodeWithText("En cours et dans les 30 prochains jours").getUnclippedBoundsInRoot().top
+        val lyon = compose.onNodeWithText("Lyon").getUnclippedBoundsInRoot().top
+        assertTrue(form < intro, "formulaire ($form) au-dessus de la liste ($intro)")
+        assertTrue(intro < lyon)
     }
 
     @Test

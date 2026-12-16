@@ -1,6 +1,7 @@
 package com.idoz.taskmanager.data
 
 import com.idoz.taskmanager.core.Absence
+import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.Occurrence
 import com.idoz.taskmanager.core.OccurrenceStatus
@@ -58,8 +59,15 @@ internal fun TaskEntity.withSchedule(schedule: Schedule): TaskEntity = copy(
 
 internal fun TaskEntity.sticker() = Sticker(StickerShape.valueOf(shape), StickerColor.valueOf(color))
 
-internal fun TaskEntity.toTask() =
-    Task(id, name, sticker(), schedule(), firm = firm && scheduleType != TYPE_SLOT, awayOk = awayOk)
+internal fun TaskEntity.toTask() = Task(
+    id, name, sticker(), schedule(),
+    firm = firm && scheduleType != TYPE_SLOT,
+    awayOk = awayOk,
+    categoryId = categoryId,
+    shapeCustom = shapeCustom,
+)
+
+internal fun CategoryEntity.toCategory() = Category(id, name, StickerShape.valueOf(shape))
 
 internal fun StickerRow.toSticker() = Sticker(StickerShape.valueOf(shape), StickerColor.valueOf(color))
 

@@ -148,8 +148,9 @@ class TaskNotificationsTest {
         waitUntil { status("Arroser").date == day(16) }
         assertEquals(1, status("Arroser").shifts)
         waitUntil { taskNotification("Arroser") == null }
-        // Plus aucune tâche notifiée : le résumé part aussi.
-        assertNull(shadowOf(manager).getNotification(Notifier.REMINDER_ID))
+        // Plus aucune tâche notifiée : le résumé part aussi. Le récepteur est asynchrone
+        // (goAsync) : le résumé est retiré juste après la notification de la tâche, on l'attend.
+        waitUntil { shadowOf(manager).getNotification(Notifier.REMINDER_ID) == null }
     }
 
     @Test

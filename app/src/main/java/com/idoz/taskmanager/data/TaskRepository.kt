@@ -18,6 +18,9 @@ import com.idoz.taskmanager.core.StickerPicker
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.core.Absence
+import com.idoz.taskmanager.core.Category
+import com.idoz.taskmanager.core.CategoryRules
+import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.core.AbsenceCalendar
 import com.idoz.taskmanager.core.AbsenceEngine
 import com.idoz.taskmanager.core.AbsenceInput
@@ -59,6 +62,15 @@ interface OccurrenceEvents {
     }
 }
 
+/** Résultat de l'enregistrement d'une catégorie (incrément 8). */
+sealed interface CategoryResult {
+    data class Saved(val category: Category) : CategoryResult
+    data class Invalid(val error: CategoryRules.NameError) : CategoryResult
+}
+
+/** Valeur de `updateTask(categoryId = …)` qui laisse la catégorie inchangée. */
+const val KEEP_CATEGORY = -1L
+
 class TaskRepository(
     private val db: AppDatabase,
     private val clock: Clock,
@@ -72,6 +84,7 @@ class TaskRepository(
     private val taskDao = db.taskDao()
     private val occurrenceDao = db.occurrenceDao()
     private val absenceDao = db.absenceDao()
+    private val categoryDao = db.categoryDao()
 
     fun today(): LocalDate = clock.today()
 
@@ -91,8 +104,8 @@ class TaskRepository(
     /**
      * Crée une tâche et matérialise ses occurrences (US-01, US-03, US-04). [firm] : date ferme
      * (US-05), ignoré pour un créneau. [sticker] : gommette choisie (US-07), retenue si elle est
-     * libre (ou si les 64 sont prises) ; sinon, ou si null, attribution automatique.
-     * Renvoie la gommette attribuée.
+     * libre (ou si les 64 sont prises) ; sinon, ou si null, attribution automatique, à la forme
+     * de la catégorie [categoryId] s'il y en a une (incrément 8). Renvoie la gommette attribuée.
      */
     suspend fun createTask(
         rawName: String,
@@ -100,14 +113,17 @@ class TaskRepository(
         firm: Boolean = false,
         awayOk: Boolean = false,
         sticker: com.idoz.taskmanager.core.Sticker? = null,
+        categoryId: Long? = null,
     ): StickerAllocation {
         validate(rawName, schedule)
         val changes = ConflictChanges()
         val result = db.withTransaction {
             changes.reset()
             val used = taskDao.activeStickers().map { it.toSticker() }
+            val category = categoryId?.let { categoryDao.byId(it) }?.toCategory()
             val allocation = sticker?.takeIf { StickerPicker.canChoose(it, used) }
                 ?.let { StickerAllocation(it, isDuplicate = it in used) }
+                ?: category?.let { CategoryRules.stickerFor(it.shape, null, used) }
                 ?: StickerAllocator.allocate(used)
             val taskId = taskDao.insert(
                 TaskEntity(
@@ -119,6 +135,8 @@ class TaskRepository(
                     firm = firm && schedule is Schedule.Fixed,
                     awayOk = awayOk,
                     createdAt = now(),
+                    categoryId = category?.id,
+                    shapeCustom = category != null && allocation.sticker.shape != category.shape,
                 ).withSchedule(schedule),
             )
             occurrenceDao.insertAll(
@@ -143,6 +161,9 @@ class TaskRepository(
     /**
      * Modifie une tâche (US-09) : le nom change partout, la planification seulement pour
      * les occurrences à venir ; l'historique (faites, manquées) est conservé.
+     * [categoryId] : nouvelle catégorie (null = aucune), ou [KEEP_CATEGORY] pour ne pas y toucher.
+     * Sans gommette choisie, une tâche qui change de catégorie en prend la forme. La forme est
+     * « changée à la main » si elle diffère de celle de la catégorie.
      */
     suspend fun updateTask(
         id: Long,
@@ -151,6 +172,7 @@ class TaskRepository(
         firm: Boolean = false,
         awayOk: Boolean? = null,
         sticker: com.idoz.taskmanager.core.Sticker? = null,
+        categoryId: Long? = KEEP_CATEGORY,
     ) {
         validate(rawName, schedule)
         val changes = ConflictChanges()
@@ -162,9 +184,16 @@ class TaskRepository(
             val newAwayOk = awayOk ?: entity.awayOk
             // Nouvelle gommette (US-07) seulement si elle est libre ; sinon la gommette actuelle reste.
             val own = entity.sticker()
-            val newSticker = sticker
-                ?.takeIf { StickerPicker.canChoose(it, taskDao.activeStickers().map { r -> r.toSticker() }, own) }
-                ?: own
+            val used = taskDao.activeStickers().map { r -> r.toSticker() }
+            val newCategoryId = if (categoryId == KEEP_CATEGORY) entity.categoryId else categoryId
+            val category = newCategoryId?.let { categoryDao.byId(it) }?.toCategory()
+            // Gommette inchangée et nouvelle catégorie : la tâche en prend la forme.
+            val newSticker = sticker?.takeIf { it != own && StickerPicker.canChoose(it, used, own) }
+                ?: if (category != null && category.id != entity.categoryId) {
+                    CategoryRules.stickerFor(category.shape, own.color, used.toMutableList().apply { remove(own) }).sticker
+                } else {
+                    own
+                }
             taskDao.update(
                 entity.copy(
                     name = TaskRules.normalizeName(rawName),
@@ -172,6 +201,8 @@ class TaskRepository(
                     awayOk = newAwayOk,
                     shape = newSticker.shape.name,
                     color = newSticker.color.name,
+                    categoryId = category?.id,
+                    shapeCustom = category != null && newSticker.shape != category.shape,
                 ).withSchedule(schedule),
             )
             val rulesChanged = newFirm != entity.firm || newAwayOk != entity.awayOk
@@ -432,6 +463,7 @@ class TaskRepository(
             taskDao.all(),
             occurrenceDao.all(),
             absenceDao.all(),
+            categories = categoryDao.all(),
             exportedAt = now(),
             appVersion = appVersion,
         )
@@ -447,12 +479,63 @@ class TaskRepository(
             occurrenceDao.clear()
             absenceDao.clear()
             taskDao.clear()
+            categoryDao.clear()
+            categoryDao.insertAll(data.categories)
             taskDao.insertAll(data.tasks)
             occurrenceDao.insertAll(data.occurrences)
             absenceDao.insertAll(data.absences)
         }
         refreshDay()
         events.onConflicts(0, occurrenceDao.pendingCount())
+    }
+
+    // -------------------------------------------------------------- Catégories (incrément 8)
+
+    /** Catégories, dans l'ordre des noms (US-46). */
+    fun observeCategories(): Flow<List<Category>> =
+        categoryDao.observeAll().map { list -> CategoryRules.sorted(list.map { it.toCategory() }) }
+
+    suspend fun categories(): List<Category> = CategoryRules.sorted(categoryDao.all().map { it.toCategory() })
+
+    /** Crée une catégorie (US-46, US-47). Nom vide, trop long ou déjà pris : refusé. */
+    suspend fun createCategory(rawName: String, shape: StickerShape): CategoryResult = db.withTransaction {
+        val error = CategoryRules.validateName(rawName, categoryDao.all().map { it.toCategory() })
+        if (error != null) return@withTransaction CategoryResult.Invalid(error)
+        val name = CategoryRules.normalizeName(rawName)
+        val id = categoryDao.insert(CategoryEntity(name = name, shape = shape.name, createdAt = now()))
+        CategoryResult.Saved(Category(id, name, shape))
+    }
+
+    /**
+     * Renomme une catégorie ou change sa forme (US-46). Une nouvelle forme s'applique à ses
+     * tâches actives, sauf à celles dont la forme a été changée à la main (US-49) ; chacune garde
+     * sa couleur si le couple est libre, sinon prend une couleur libre de la nouvelle forme.
+     */
+    suspend fun updateCategory(id: Long, rawName: String, shape: StickerShape): CategoryResult = db.withTransaction {
+        val entity = categoryDao.byId(id) ?: return@withTransaction CategoryResult.Invalid(CategoryRules.NameError.EMPTY)
+        val error = CategoryRules.validateName(rawName, categoryDao.all().map { it.toCategory() }, ownId = id)
+        if (error != null) return@withTransaction CategoryResult.Invalid(error)
+        val name = CategoryRules.normalizeName(rawName)
+        categoryDao.update(entity.copy(name = name, shape = shape.name))
+        if (shape.name != entity.shape) {
+            val used = taskDao.activeStickers().map { it.toSticker() }.toMutableList()
+            taskDao.activeInCategory(id).filter { !it.shapeCustom }.forEach { task ->
+                val own = task.sticker()
+                used.remove(own)
+                val sticker = CategoryRules.stickerFor(shape, own.color, used).sticker
+                used.add(sticker)
+                taskDao.update(task.copy(shape = sticker.shape.name, color = sticker.color.name))
+            }
+        }
+        CategoryResult.Saved(Category(id, name, shape))
+    }
+
+    /** Supprime une catégorie (US-51) : ses tâches passent « Sans catégorie » et gardent leur gommette. */
+    suspend fun deleteCategory(id: Long) {
+        db.withTransaction {
+            taskDao.clearCategory(id)
+            categoryDao.delete(id)
+        }
     }
 
     // ---------------------------------------------------------------- Absences (incrément 5)

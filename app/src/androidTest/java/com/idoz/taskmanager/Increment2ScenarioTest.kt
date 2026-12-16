@@ -99,7 +99,7 @@ class Increment2ScenarioTest {
 
     private fun openMyTasks() {
         compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Mes tâches").performClick()
+        compose.onNodeWithText("Tâches").performClick() // entrée du menu (titre de l'écran : « Mes tâches »)
         waitForText("Rechercher")
     }
 

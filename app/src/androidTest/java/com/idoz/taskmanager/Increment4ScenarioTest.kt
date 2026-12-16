@@ -119,7 +119,10 @@ class Increment4ScenarioTest {
     private fun waitForNotification(channel: String, timeoutMs: Long = 10_000): Notification {
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) {
-            active(channel).firstOrNull()?.let { return it.notification }
+        // Depuis 0.7.0, le canal du rappel porte le résumé ET une notification par tâche :
+        // on attend le résumé (REMINDER_ID), sinon le résultat dépend de l'ordre d'affichage.
+            active(channel).firstOrNull { channel != Notifier.CHANNEL_REMINDER || it.id == Notifier.REMINDER_ID }
+                ?.let { return it.notification }
             Thread.sleep(100)
         }
         fail("Aucune notification sur le canal $channel")
@@ -265,7 +268,7 @@ class Increment4ScenarioTest {
         launch()
         // L'utilisateur est ailleurs dans l'app : Mes tâches.
         compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Mes tâches").performClick()
+        compose.onNodeWithText("Tâches").performClick() // entrée du menu (titre de l'écran : « Mes tâches »)
         waitForText("Rechercher")
 
         syncAt(today.atTime(9, 30))

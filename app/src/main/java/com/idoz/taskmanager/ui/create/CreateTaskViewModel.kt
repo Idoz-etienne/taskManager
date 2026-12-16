@@ -2,7 +2,11 @@ package com.idoz.taskmanager.ui.create
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.idoz.taskmanager.core.Category
+import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.Planner
+import com.idoz.taskmanager.core.StickerShape
+import com.idoz.taskmanager.data.CategoryResult
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.Sticker
@@ -46,6 +50,8 @@ data class CreateTaskUiState(
     val sticker: Sticker? = null,
     /** Gommette actuelle de la tâche modifiée. */
     val ownSticker: Sticker? = null,
+    /** Catégorie choisie (incrément 8), facultative. */
+    val categoryId: Long? = null,
     /** Tâche modifiée, ou null pour une création. */
     val editingId: Long? = null,
     /** Planification d'origine de la tâche modifiée : ses dates, même passées, restent permises. */
@@ -97,6 +103,41 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
         combine(repository.observeUsedStickers(), _state) { used, s -> StickerPicker.choices(used, s.ownSticker) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Catégories existantes, dans l'ordre des noms (incrément 8). */
+    val categories: StateFlow<List<Category>> = repository.observeCategories()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Gommettes des tâches actives : couleur libre quand une catégorie impose sa forme. */
+    private val usedStickers: StateFlow<List<Sticker>> = repository.observeUsedStickers()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * Catégorie choisie (US-48), ou null pour aucune. La gommette prend la forme de la catégorie
+     * (en gardant sa couleur si le couple est libre) ; sans catégorie, elle ne change pas.
+     */
+    fun onCategoryChange(categoryId: Long?) = applyCategory(categoryId?.let { id -> categories.value.firstOrNull { it.id == id } })
+
+    private fun applyCategory(category: Category?) = _state.update { s ->
+        if (category == null) {
+            s.copy(categoryId = null)
+        } else {
+            val current = s.sticker ?: nextSticker.value?.sticker
+            val used = usedStickers.value.toMutableList().apply { s.ownSticker?.let { remove(it) } }
+            s.copy(categoryId = category.id, sticker = CategoryRules.stickerFor(category.shape, current?.color, used).sticker)
+        }
+    }
+
+    /**
+     * Nouvelle catégorie créée depuis le formulaire, sans changer d'écran (US-48) : elle est
+     * aussitôt choisie pour la tâche. Un nom refusé (doublon créé entre-temps) ne change rien.
+     */
+    fun createCategory(name: String, shape: StickerShape) {
+        viewModelScope.launch {
+            val result = repository.createCategory(name, shape)
+            if (result is CategoryResult.Saved) applyCategory(result.category)
+        }
+    }
+
     /** Formulaire neuf pour une création, à la date [date] (bouton + pré-rempli, US-18). */
     fun reset(date: LocalDate = repository.today()) {
         val today = repository.today()
@@ -143,6 +184,7 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
             editingId = task.id,
             sticker = task.sticker,
             ownSticker = task.sticker,
+            categoryId = task.categoryId,
         )
     }
 
@@ -204,6 +246,7 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
                     current.firm && current.kind == ScheduleKind.FIXED,
                     awayOk = current.awayOk,
                     sticker = current.sticker,
+                    categoryId = current.categoryId,
                 )
                 _state.update { it.copy(saving = false, saved = allocation, finished = true) }
             } else {
@@ -214,6 +257,7 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
                     current.firm && current.kind == ScheduleKind.FIXED,
                     awayOk = current.awayOk,
                     sticker = current.sticker,
+                    categoryId = current.categoryId,
                 )
                 _state.update { it.copy(saving = false, finished = true) }
             }
