@@ -91,11 +91,15 @@ fun AbsencesScreen(
     // Bouton + › Nouvelle absence (US-18) : on arrive directement sur le formulaire pré-rempli.
     val scroll = rememberScrollState()
     val focusForm by viewModel.focusForm.collectAsStateWithLifecycle()
-    LaunchedEffect(focusForm, scroll.maxValue) {
-        if (focusForm && scroll.maxValue > 0) {
-            scroll.animateScrollTo(scroll.maxValue)
+    LaunchedEffect(focusForm) {
+        if (focusForm) {
+            scroll.animateScrollTo(0)
             viewModel.formFocused()
         }
+    }
+    // 0.7.1 : le formulaire est en haut ; une modification lancée depuis la liste y remonte.
+    LaunchedEffect(entering) {
+        if (entering) scroll.animateScrollTo(0)
     }
 
     Column(
@@ -109,6 +113,21 @@ fun AbsencesScreen(
     ) {
         TextButton(onClick = onBack) { Text("‹ Retour") }
         Text("Mes absences", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        // 0.7.1 : formulaire tout en haut, visible au-dessus du clavier.
+        AbsenceFormCard(
+            form = form,
+            saving = saving,
+            onNameChange = viewModel::onNameChange,
+            onPickRange = {
+                viewModel.startEntry()
+                datePicker = "range"
+            },
+            onSave = viewModel::save,
+            onCancel = viewModel::cancelEdit,
+            entering = entering,
+            onFocus = viewModel::startEntry,
+        )
+        Spacer(Modifier.height(4.dp))
         Text(
             "Pendant une absence, seules les tâches « faisables hors domicile » restent prévues. " +
                 "Chaque absence a ses hachures dans le calendrier.",
@@ -144,20 +163,6 @@ fun AbsencesScreen(
             }
         }
 
-        Spacer(Modifier.height(4.dp))
-        AbsenceFormCard(
-            form = form,
-            saving = saving,
-            onNameChange = viewModel::onNameChange,
-            onPickRange = {
-                viewModel.startEntry()
-                datePicker = "range"
-            },
-            onSave = viewModel::save,
-            onCancel = viewModel::cancelEdit,
-            entering = entering,
-            onFocus = viewModel::startEntry,
-        )
     }
 
     if (datePicker != null) {

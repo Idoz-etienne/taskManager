@@ -6,7 +6,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 
 ## Fonctionnalités livrées
 
-Version actuelle : **0.7.0** (MVP complet, prise d'avance, puis incrément 7 « ergonomie » ; découpage en user stories US-xx). Historique des versions : [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : **0.7.1** (MVP complet, prise d'avance, puis incrément 7 « ergonomie » et son correctif ; découpage en user stories US-xx). Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
 ### Incrément 1 : squelette (0.1.0)
 
@@ -101,6 +101,7 @@ Version actuelle : **0.7.0** (MVP complet, prise d'avance, puis incrément 7 « 
 - **US-43 Glisser sur le calendrier** : vers la gauche, semaine (ou mois) suivante ; vers la droite, précédente. Seulement sur la zone calendrier ; un toucher reste un toucher de jour.
 - **US-44 Notifications par tâche** : le rappel du jour devient un résumé (« 3 tâches aujourd'hui ») plus une notification par tâche, groupées. Boutons **Fait**, **Décaler** (date flexible du jour seulement, si un décalage est encore permis : 2 au plus, jamais sur l'occurrence suivante ni dans une absence ; il compte dans la limite) et **Déjà faite** (tâche décalée). La notification de décalage est celle de la tâche.
 - **US-45 Légende des absences** : sous le calendrier, les absences de la période affichée avec leurs hachures ; bouton **Masquer**, et l'app s'en souvient.
+- **0.7.1** : sur l'écran Absences, le formulaire « Nouvelle absence » est **tout en haut**, au-dessus de l'explication et de la liste, pour rester visible clavier ouvert ; une modification lancée depuis la liste remonte au formulaire.
 - Outils de test : l'**heure** de l'app se règle (voir plus bas). Pas de changement de schéma de base (reste v4) ni du format d'export.
 
 ### Incrément 8 : catégories (0.8.0)
@@ -250,6 +251,7 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment7ScenarioTest.hachures_sous_la_lettre_du_jour_jusqu_en_bas_de_la_semaine` | US-41, US-27 |
 | `Increment7ScenarioTest.legende_des_absences_masquee_et_memorisee` | US-45 |
 | `Increment7ScenarioTest.absences_repliees_pendant_la_saisie_puis_redepliees` | US-42, US-26 |
+| `Increment7ScenarioTest.absences_formulaire_en_haut_de_l_ecran` | US-42 (0.7.1), US-26 |
 | `Increment7ScenarioTest.demo_a_1_h_du_matin_on_coche_encore_la_veille_puis_4_h_change_de_jour` | US-38, US-12, US-20 |
 | `Increment7ScenarioTest.notification_par_tache_bouton_fait_et_bouton_decaler` | US-44, US-23 |
 | `DebugToolsSystemTest.demo_plus_un_jour_decalage_notifie_puis_deja_faite` (mis à jour : boutons de la notification) | US-25, US-44 |
