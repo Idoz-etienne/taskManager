@@ -103,6 +103,19 @@ Version actuelle : **0.7.0** (MVP complet, prise d'avance, puis incrément 7 « 
 - **US-45 Légende des absences** : sous le calendrier, les absences de la période affichée avec leurs hachures ; bouton **Masquer**, et l'app s'en souvient.
 - Outils de test : l'**heure** de l'app se règle (voir plus bas). Pas de changement de schéma de base (reste v4) ni du format d'export.
 
+### Incrément 8 : catégories (0.8.0)
+
+Besoin : vérifier d'un coup d'œil qu'aucune tâche n'est oubliée (ex. ménage pièce par pièce). Change le cahier des charges initial, qui excluait les catégories (décision du 16 déc.).
+
+- **US-46 Gérer les catégories** : menu › **Catégories** : créer, renommer, changer la forme, supprimer. Chaque catégorie affiche son nombre de tâches.
+- **US-47 Nom et forme** : une catégorie a un nom (30 caractères au plus, **pas de doublon**, sans tenir compte de la casse, des accents ni des espaces en trop) et une forme de gommette. Forme proposée : la première qu'aucune autre catégorie n'utilise ; au-delà de 8 catégories, la moins utilisée.
+- **US-48 Catégorie facultative dans le formulaire** : « Aucune », une catégorie existante, ou **+ Nouvelle catégorie** créée sans quitter le formulaire (aussitôt choisie).
+- **US-49 Forme de la catégorie** : une tâche prend la forme de sa catégorie (couleur gardée si le couple est libre, sinon une couleur libre de cette forme). Choisir une autre gommette reste possible : la forme est alors « changée à la main ». Changer la forme d'une catégorie met à jour ses tâches, **sauf** celles changées à la main.
+- **US-50 Mes tâches par catégorie** : sections par catégorie (ordre alphabétique, avec le nombre de tâches) puis « Sans catégorie », et filtre par catégorie (Toutes catégories, chaque catégorie, Sans catégorie). Sans aucune catégorie, l'écran est inchangé.
+- **US-51 Supprimer une catégorie** : ses tâches passent « Sans catégorie » et gardent leur gommette.
+- **US-52 Export / import** : clés `categories` (racine), `categoryId` et `shapeCustom` (tâche). Un ancien export (sans catégories) reste importable ; version de format inchangée (1).
+- Base **v5** (migration v4 → v5 : table `category`, colonnes `task.category_id` et `task.shape_custom` ; les tâches existantes sont « Sans catégorie »).
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -143,8 +156,8 @@ Statistiques et moteurs de motivation (hors périmètre du MVP).
 
 | Module | Rôle |
 |---|---|
-| `core` | Moteur de règles en Kotlin pur : gommettes, occurrences, récurrences, semaine, retards et décalages (`DelayEngine`), heure du rappel (`ReminderPolicy`), absences et conflits (`AbsenceEngine`, `AbsenceCalendar`), sélection de plage (`RangeSelection`), grille du mois, message du jour, choix de gommette et bouton + (`MonthGrid`, `Greetings`, `StickerPicker`, `QuickAdd`). Horloge injectable (`FixedClock` dans les tests). Aucune dépendance Android. |
-| `app` | Interface Jetpack Compose (Material 3), ViewModels, base Room versionnée (v4 ; schémas exportés dans `app/schemas`, une migration testée par version). Notifications et alarmes dans `notify` (`DailyReminder`, `Notifier`, récepteurs). Injection manuelle. |
+| `core` | Moteur de règles en Kotlin pur : gommettes, occurrences, récurrences, semaine, retards et décalages (`DelayEngine`), heure du rappel (`ReminderPolicy`), absences et conflits (`AbsenceEngine`, `AbsenceCalendar`), sélection de plage (`RangeSelection`), grille du mois, message du jour, choix de gommette et bouton + (`MonthGrid`, `Greetings`, `StickerPicker`, `QuickAdd`), catégories (`CategoryRules`). Horloge injectable (`FixedClock` dans les tests). Aucune dépendance Android. |
+| `app` | Interface Jetpack Compose (Material 3), ViewModels, base Room versionnée (v5 ; schémas exportés dans `app/schemas`, une migration testée par version). Notifications et alarmes dans `notify` (`DailyReminder`, `Notifier`, récepteurs). Injection manuelle. |
 
 Les occurrences sont matérialisées en base sur un an glissant, prolongé à chaque ouverture de l'app : statuts, jours fixés et décalages sont stockés par occurrence. La mise à jour des statuts (`TaskRepository.refreshDay`) tourne à chaque ouverture, au changement de jour de l'app à 4 h (app ouverte, vérifié chaque minute) et à chaque passage du rappel quotidien (app fermée), qui décale donc aussi les dates flexibles en arrière-plan. Pas de changement de schéma de base dans l'incrément 4 (reste v3) ; l'état du rappel est dans les préférences de l'app.
 
@@ -239,7 +252,11 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment7ScenarioTest.demo_a_1_h_du_matin_on_coche_encore_la_veille_puis_4_h_change_de_jour` | US-38, US-12, US-20 |
 | `Increment7ScenarioTest.notification_par_tache_bouton_fait_et_bouton_decaler` | US-44, US-23 |
 | `DebugToolsSystemTest.demo_plus_un_jour_decalage_notifie_puis_deja_faite` (mis à jour : boutons de la notification) | US-25, US-44 |
-| `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3 et v3 → v4 avec données) | T-01, US-06 |
+| `Increment8ScenarioTest.demo_creer_des_categories_les_affecter_puis_verifier_mes_taches` | US-46, US-47, US-48, US-49, US-50 |
+| `Increment8ScenarioTest.changer_la_forme_d_une_categorie_sauf_taches_changees_a_la_main` | US-46, US-49 |
+| `Increment8ScenarioTest.nom_en_double_refuse` | US-47 |
+| `Increment8ScenarioTest.supprimer_une_categorie_ses_taches_passent_sans_categorie` | US-51 |
+| `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3, v3 → v4 et v4 → v5 avec données) | T-01, US-06, incrément 8 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
 | `PastDateScenarioTest.date_fixe_les_jours_passes_sont_grises_dans_le_selecteur` | US-01 (correctif 0.6.1) |
 | `PastDateScenarioTest.creneau_les_jours_passes_sont_indisponibles_sur_le_calendrier` | US-04 (correctif 0.6.1) |
@@ -341,3 +358,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `ErgonomieViewModelTest` | US-37 (ordre dans le calendrier), US-38 (accueil à 1 h puis 4 h, semaine du lundi 1 h), US-45 (légende de la période, état mémorisé), US-42 (repliée pendant la saisie, modification, bouton +, annulation, erreur) |
 | `app` `AbsenceNotificationTest` (mis à jour) | US-40 : un conflit ne notifie plus |
 | `app` `DebugToolsTest` (cas ajoutés) | US-38 via les outils : aller à 1 h, 3 h 59 puis 4 h, ± 1 h, ancien réglage relu, libellés |
+
+### Tests unitaires (incrément 8, catégories)
+
+| Classe | User stories |
+|---|---|
+| `core` `CategoryRulesTest` | US-47 (nom vide, trop long, doublon insensible à la casse et aux accents, forme proposée, au-delà de 8), US-49 (couleur gardée, couleur libre de la forme, doublon), US-50 (sections, ordre, « Sans catégorie ») |
+| `app` `CategoryRepositoryTest` | US-46, US-47 (créer, renommer, doublons), US-48, US-49 (forme de la catégorie, forme changée à la main, propagation, changement de catégorie), US-51 (suppression), US-52 (export, import, ancien export, refus) |
+| `app` `CategoryViewModelTest` | US-48 (choix et création depuis le formulaire, modification), US-49, US-50 (groupes et filtres, catégorie filtrée supprimée), US-46, US-47 (écran de gestion) |
