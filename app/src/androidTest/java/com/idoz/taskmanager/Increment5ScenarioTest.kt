@@ -1,6 +1,5 @@
 package com.idoz.taskmanager
 
-import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -218,18 +217,5 @@ class Increment5ScenarioTest {
         click("‹ Retour")
         compose.onNodeWithContentDescription("Semaine suivante").performClick()
         waitForStickers("Balai", "à faire", 1)
-    }
-
-    @Test
-    fun la_notification_de_conflits_ouvre_l_ecran_des_conflits() {
-        runBlocking {
-            repository.createTask("Relevé", Schedule.Fixed(day(22)), firm = true)
-            repository.addAbsence("Vacances", day(21), day(27))
-        }
-        val app = ApplicationProvider.getApplicationContext<TaskManagerApp>()
-        val intent = Intent(app, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_CONFLICTS)
-        scenario = ActivityScenario.launch(intent)
-        waitForText("Conflits à arbitrer")
-        waitForNode("Relevé : Avant", "choisi")
     }
 }

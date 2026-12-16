@@ -1,7 +1,9 @@
 package com.idoz.taskmanager.debugtools
 
 import com.idoz.taskmanager.TaskManagerApp
+import com.idoz.taskmanager.core.AppDay
 import com.idoz.taskmanager.core.OccurrenceStatus
+import com.idoz.taskmanager.core.SimulatedTime
 import com.idoz.taskmanager.core.SimulatedAlarm
 import com.idoz.taskmanager.core.ShiftNotice
 import com.idoz.taskmanager.notify.DailyReminder
@@ -10,6 +12,7 @@ import com.idoz.taskmanager.notify.ReminderStore
 import com.idoz.taskmanager.data.TaskRepository
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /**
  * Actions du menu « Outils de test » (variante debug). Chaque réglage du temps est suivi de
@@ -27,8 +30,11 @@ class DebugTools(
 ) {
     data class State(
         val realDate: LocalDate,
+        val realNow: LocalDateTime,
         val simulatedNow: LocalDateTime,
-        val offsetDays: Long,
+        /** Jour de l'app (commence à 4 h) : la veille de la date du calendrier entre 0 h et 4 h. */
+        val appDay: LocalDate,
+        val offsetMinutes: Long,
         val alarm: SimulatedAlarm,
         /** Prochaine alarme du réveil telle que l'app la voit. */
         val seenAlarm: LocalDateTime?,
@@ -41,8 +47,10 @@ class DebugTools(
         val now = realNow()
         return State(
             realDate = now.toLocalDate(),
+            realNow = now,
             simulatedNow = time.now(now),
-            offsetDays = time.offsetDays,
+            appDay = AppDay.of(time.now(now)),
+            offsetMinutes = time.offsetMinutes,
             alarm = time.alarm,
             seenAlarm = time.nextAlarm(now, realNextAlarm()),
             lastHandledDay = store.lastHandledDay,
@@ -50,14 +58,23 @@ class DebugTools(
         )
     }
 
-    /** Avance (ou recule) la date simulée de [days] jours. */
-    suspend fun moveDays(days: Long) = setOffset(settings.time.offsetDays + days)
+    /** Avance (ou recule) la date simulée de [days] jours (l'heure ne change pas). */
+    suspend fun moveDays(days: Long) = moveMinutes(days * SimulatedTime.MINUTES_PER_DAY)
 
-    /** Retour à la vraie date (les décalages déjà appliqués restent). */
+    /** Avance (ou recule) l'heure simulée de [minutes] minutes. */
+    suspend fun moveMinutes(minutes: Long) = setOffset(settings.time.offsetMinutes + minutes)
+
+    /**
+     * Amène l'heure de l'app à la prochaine [time] (jamais dans le passé) : « aller à 1 h »
+     * à 22 h mène à 1 h cette nuit, donc encore le même jour de l'app.
+     */
+    suspend fun goToNext(time: LocalTime) = setOffset(settings.time.offsetToNext(realNow(), time))
+
+    /** Retour au temps réel (les décalages déjà appliqués restent). */
     suspend fun backToRealDate() = setOffset(0)
 
-    private suspend fun setOffset(days: Long) {
-        settings.time = settings.time.withOffset(days)
+    private suspend fun setOffset(minutes: Long) {
+        settings.time = settings.time.withOffset(minutes)
         applyTimeChange()
     }
 
@@ -88,7 +105,7 @@ class DebugTools(
         val repo = repository()
         repo.refreshDay()
         val items = repo.todayItems()
-        notifier.showReminder(items)
+        notifier.showReminder(items, repo.postponableIds(items))
         return items.size
     }
 
@@ -101,7 +118,12 @@ class DebugTools(
         repo.refreshDay()
         val notices = repo.todayItems()
             .filter { !it.isSlot && it.shifts > 0 && it.status == OccurrenceStatus.TODO }
-            .map { ShiftNotice(it.occurrenceId, it.taskName, it.originalDate, it.date, it.shifts) }
+            .let { items -> items to repo.postponableIds(items) }
+            .let { (items, postponable) ->
+                items.map {
+                    ShiftNotice(it.occurrenceId, it.taskId, it.taskName, it.originalDate, it.date, it.shifts, it.occurrenceId in postponable)
+                }
+            }
         if (notices.isNotEmpty()) notifier.onShifted(notices)
         return notices.size
     }

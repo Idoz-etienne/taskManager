@@ -44,5 +44,8 @@
         <receiver
             android:name=".notify.AlreadyDoneReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".notify.TaskActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>

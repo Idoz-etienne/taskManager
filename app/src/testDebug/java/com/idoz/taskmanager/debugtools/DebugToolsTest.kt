@@ -13,6 +13,7 @@ import com.idoz.taskmanager.core.Clock
 import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.SimulatedAlarm
+import com.idoz.taskmanager.core.SimulatedTime
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.notify.DailyReminder
 import com.idoz.taskmanager.notify.Notifier
@@ -43,7 +44,7 @@ class DebugToolsTest {
     private val context: Application = ApplicationProvider.getApplicationContext()
     private val realNow: LocalDateTime = DEMO_DAY.atTime(10, 0) // mardi 15 déc., 10 h (heure réelle)
     private val settings = DebugSettings(context) // mêmes réglages que VariantHooks
-    private val clock = Clock { settings.time.now(realNow).toLocalDate() }
+    private val clock = Clock { settings.time.now(realNow) }
     private val notifier = Notifier(context) { clock.today() }
     private val env = TestEnv()
     private val repository = TaskRepository(env.db, clock, now = { 1_000L }, events = notifier)
@@ -84,7 +85,8 @@ class DebugToolsTest {
         val s = tools.state()
         assertEquals(DEMO_DAY, s.realDate)
         assertEquals(realNow, s.simulatedNow)
-        assertEquals(0L, s.offsetDays)
+        assertEquals(0L, s.offsetMinutes)
+        assertEquals(DEMO_DAY, s.appDay)
         assertEquals(SimulatedAlarm.Real, s.alarm)
     }
 
@@ -95,13 +97,13 @@ class DebugToolsTest {
         tools.moveDays(1)
 
         assertEquals(day(16), tools.state().simulatedNow.toLocalDate())
-        assertEquals(1L, tools.state().offsetDays)
+        assertEquals(SimulatedTime.MINUTES_PER_DAY, tools.state().offsetMinutes)
         val occ = occurrencesOf("Arroser").single()
         assertEquals(day(16), occ.date)
         assertEquals(1, occ.shifts)
         val n = notifications(Notifier.CHANNEL_SHIFT).single()
         assertEquals("« Arroser » décalée", n.extras.getString(NotificationCompat.EXTRA_TITLE))
-        assertEquals(listOf("Déjà faite"), n.actions.map { it.title.toString() })
+        assertEquals(listOf("Fait", "Décaler", "Déjà faite"), n.actions.map { it.title.toString() })
     }
 
     @Test
@@ -119,7 +121,7 @@ class DebugToolsTest {
         assertEquals(day(22), tools.state().simulatedNow.toLocalDate())
         tools.backToRealDate()
         assertEquals(DEMO_DAY, tools.state().simulatedNow.toLocalDate())
-        assertEquals(0L, tools.state().offsetDays)
+        assertEquals(0L, tools.state().offsetMinutes)
         // Décalée deux fois puis manquée pendant la semaine simulée : rien n'est défait.
         assertEquals(OccurrenceStatus.MISSED, occurrencesOf("Arroser").single().status)
     }
@@ -185,15 +187,15 @@ class DebugToolsTest {
         tools.moveDays(2)
         tools.setAlarm(SimulatedAlarm.None)
         tools.resetAll()
-        assertEquals(0L, tools.state().offsetDays)
+        assertEquals(0L, tools.state().offsetMinutes)
         assertEquals(SimulatedAlarm.Real, tools.state().alarm)
     }
 
     @Test
     fun `reglages conserves entre deux lectures`() {
-        settings.time = settings.time.copy(offsetDays = 4, alarm = SimulatedAlarm.At(LocalTime.of(6, 45)))
+        settings.time = settings.time.copy(offsetMinutes = 4 * SimulatedTime.MINUTES_PER_DAY + 90, alarm = SimulatedAlarm.At(LocalTime.of(6, 45)))
         val again = DebugSettings(context).time
-        assertEquals(4L, again.offsetDays)
+        assertEquals(4 * SimulatedTime.MINUTES_PER_DAY + 90, again.offsetMinutes)
         assertEquals(SimulatedAlarm.At(LocalTime.of(6, 45)), again.alarm)
     }
 
@@ -201,7 +203,7 @@ class DebugToolsTest {
     fun `l horloge de l app suit la date simulee`() {
         val appClock = VariantHooks.clock(context)
         val before = appClock.today()
-        settings.time = settings.time.withOffset(5)
+        settings.time = settings.time.withOffset(5 * SimulatedTime.MINUTES_PER_DAY)
         assertEquals(before.plusDays(5), appClock.today())
         settings.time = settings.time.copy(alarm = SimulatedAlarm.None)
         assertNull(VariantHooks.nextAlarm(context) { LocalDateTime.now().plusHours(1) }.nextAlarm())

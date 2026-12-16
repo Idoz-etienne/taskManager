@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Réglages de l'utilisateur (écran Réglages) : pour l'instant, le prénom de l'accueil (US-17). */
+/** Réglages de l'utilisateur : prénom de l'accueil (US-17), légende des absences masquée (incrément 7). */
 class UserSettings(private val prefs: SharedPreferences) {
 
     constructor(context: Context) : this(context.getSharedPreferences(NAME, Context.MODE_PRIVATE))
@@ -22,9 +22,20 @@ class UserSettings(private val prefs: SharedPreferences) {
         _firstName.value = clean
     }
 
+    private val _absenceLegendHidden = MutableStateFlow(prefs.getBoolean(KEY_LEGEND_HIDDEN, false))
+
+    /** Légende des absences de l'accueil masquée (incrément 7), mémorisé. */
+    val absenceLegendHidden: StateFlow<Boolean> = _absenceLegendHidden.asStateFlow()
+
+    fun setAbsenceLegendHidden(hidden: Boolean) {
+        prefs.edit().putBoolean(KEY_LEGEND_HIDDEN, hidden).apply()
+        _absenceLegendHidden.value = hidden
+    }
+
     companion object {
         const val NAME = "user_settings"
         private const val KEY_FIRST_NAME = "first_name"
+        private const val KEY_LEGEND_HIDDEN = "absence_legend_hidden"
         const val MAX_FIRST_NAME = 30
 
         /** Espaces superflus retirés, 30 caractères au plus. */

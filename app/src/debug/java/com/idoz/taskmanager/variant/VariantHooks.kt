@@ -8,14 +8,14 @@ import com.idoz.taskmanager.notify.ReminderAlarm
 import java.time.LocalDateTime
 
 /**
- * Variante debug : la date de l'app et l'alarme du réveil passent par les réglages du menu
+ * Variante debug : la date et l'heure de l'app et l'alarme du réveil passent par les réglages du menu
  * « Outils de test » ([DebugSettings]). Réglages par défaut = temps réel, alarme réelle.
  * La version de `src/release` a la même API et renvoie toujours le réel.
  */
 object VariantHooks {
     fun clock(context: Context): Clock {
         val settings = DebugSettings(context)
-        return Clock { settings.time.now(LocalDateTime.now()).toLocalDate() }
+        return Clock { settings.time.now(LocalDateTime.now()) }
     }
 
     fun now(context: Context): () -> LocalDateTime {

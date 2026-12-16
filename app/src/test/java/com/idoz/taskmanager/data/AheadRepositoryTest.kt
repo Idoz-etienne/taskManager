@@ -30,7 +30,7 @@ class AheadRepositoryTest {
                 conflictEvents += created to pending
             }
 
-            override fun onSettled(occurrenceId: Long) {
+            override fun onSettled(occurrenceId: Long, taskId: Long) {
                 settled += occurrenceId
             }
         },

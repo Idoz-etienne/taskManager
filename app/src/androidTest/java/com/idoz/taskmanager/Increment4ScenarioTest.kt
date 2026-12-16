@@ -238,7 +238,7 @@ class Increment4ScenarioTest {
         waitForStickers("Arroser", "décalée", 1)
 
         // « Déjà faite » : faite mardi, le fantôme redevient une gommette verte.
-        val action = shift.actions.single()
+        val action = shift.actions.single { it.title.toString() == "Déjà faite" }
         assertEquals("Déjà faite", action.title.toString())
         action.actionIntent.send()
         waitForStickers("Arroser", "faite", 1)

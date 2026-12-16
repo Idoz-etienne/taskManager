@@ -4,19 +4,20 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
- * Temps simulé des outils de test (menu réservé à la variante debug) : la date de l'app est
- * décalée de [offsetDays] jours par rapport à la vraie date, et l'alarme du réveil peut être
- * remplacée par [alarm]. L'heure reste l'heure réelle. Calculs purs, sans Android.
+ * Temps simulé des outils de test (menu réservé à la variante debug) : la date et l'heure de
+ * l'app sont décalées de [offsetMinutes] minutes par rapport au temps réel (et continuent
+ * d'avancer avec lui), et l'alarme du réveil peut être remplacée par [alarm]. Calculs purs,
+ * sans Android.
  *
  * La variante release n'instancie jamais cette classe.
  */
-data class SimulatedTime(val offsetDays: Long = 0, val alarm: SimulatedAlarm = SimulatedAlarm.Real) {
+data class SimulatedTime(val offsetMinutes: Long = 0, val alarm: SimulatedAlarm = SimulatedAlarm.Real) {
 
     /** Date et heure vues par l'app. */
-    fun now(realNow: LocalDateTime): LocalDateTime = realNow.plusDays(offsetDays)
+    fun now(realNow: LocalDateTime): LocalDateTime = realNow.plusMinutes(offsetMinutes)
 
     /** Instant réel auquel programmer une alarme Android prévue à [simulated] (heure de l'app). */
-    fun toReal(simulated: LocalDateTime): LocalDateTime = simulated.minusDays(offsetDays)
+    fun toReal(simulated: LocalDateTime): LocalDateTime = simulated.minusMinutes(offsetMinutes)
 
     /**
      * Prochaine alarme du réveil vue par l'app.
@@ -24,7 +25,8 @@ data class SimulatedTime(val offsetDays: Long = 0, val alarm: SimulatedAlarm = S
      * @param realNextAlarm prochaine alarme réelle du téléphone, ou null.
      */
     fun nextAlarm(realNow: LocalDateTime, realNextAlarm: LocalDateTime?): LocalDateTime? = when (alarm) {
-        SimulatedAlarm.Real -> realNextAlarm?.plusDays(offsetDays)
+        // L'alarme réelle sonne au même instant réel, vu avec le décalage de l'app.
+        SimulatedAlarm.Real -> realNextAlarm?.plusMinutes(offsetMinutes)
         SimulatedAlarm.None -> null
         is SimulatedAlarm.At -> {
             val now = now(realNow)
@@ -34,7 +36,22 @@ data class SimulatedTime(val offsetDays: Long = 0, val alarm: SimulatedAlarm = S
         }
     }
 
-    fun withOffset(days: Long) = copy(offsetDays = days)
+    fun withOffset(minutes: Long) = copy(offsetMinutes = minutes)
+
+    /**
+     * Décalage qui amène l'heure de l'app à la prochaine [time] strictement après l'heure
+     * de l'app actuelle (ex. « aller à 3 h 59 » : ce soir/cette nuit, jamais dans le passé).
+     */
+    fun offsetToNext(realNow: LocalDateTime, time: LocalTime): Long {
+        val now = now(realNow).withSecond(0).withNano(0)
+        var target = now.toLocalDate().atTime(time.withSecond(0).withNano(0))
+        if (!target.isAfter(now)) target = target.plusDays(1)
+        return offsetMinutes + java.time.Duration.between(now, target).toMinutes()
+    }
+
+    companion object {
+        const val MINUTES_PER_DAY = 1440L
+    }
 }
 
 /** Alarme du réveil telle que l'app doit la voir. */

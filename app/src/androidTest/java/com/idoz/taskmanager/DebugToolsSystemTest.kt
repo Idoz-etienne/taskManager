@@ -147,7 +147,7 @@ class DebugToolsSystemTest {
         // Vraie notification de décalage, vrai bouton « Déjà faite ».
         val shift = waitForNotification(Notifier.CHANNEL_SHIFT)
         assertEquals("« Arroser » décalée", shift.title)
-        val action = shift.actions.single()
+        val action = shift.actions.single { it.title.toString() == "Déjà faite" }
         assertEquals("Déjà faite", action.title.toString())
         action.actionIntent.send()
         waitUntil { occurrence("Arroser").status == OccurrenceStatus.DONE }
