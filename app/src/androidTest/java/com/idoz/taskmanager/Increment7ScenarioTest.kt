@@ -227,7 +227,7 @@ class Increment7ScenarioTest {
         val form = compose.onNodeWithText("Nouvelle absence").getUnclippedBoundsInRoot().top
         val intro = compose.onNodeWithText("En cours et dans les 30 prochains jours").getUnclippedBoundsInRoot().top
         val lyon = compose.onNodeWithText("Lyon").getUnclippedBoundsInRoot().top
-        assertTrue("formulaire ($form) au-dessus de la liste ($intro)", form < intro)
+        assertTrue(form < intro, "formulaire ($form) au-dessus de la liste ($intro)")
         assertTrue(intro < lyon)
     }
 
