@@ -20,7 +20,7 @@ Version actuelle : **0.7.0** (MVP complet, prise d'avance, puis incrément 7 « 
 - **Créneau** (US-04) : période début → fin, combinable avec la récurrence ; par défaut la semaine lundi → dimanche. Un créneau ne peut pas être plus long que l'écart entre deux occurrences.
 - **Affichage d'un créneau** (US-14) : gommette sur chaque jour de la période, « Il vous reste X j » dans la liste du jour (aujourd'hui compris).
 - **Jour fixé** (US-15) : toucher un jour de la semaine › « Fixer ce jour » ; la gommette ne reste que ce jour-là, avec un contour noir. Valable pour cette période seulement ; « Retirer le jour fixé » l'annule. Avant le jour fixé, la tâche n'apparaît pas dans « À faire aujourd'hui ».
-- **Mes tâches** (US-08) : menu ☰ › Mes tâches, recherche (sans tenir compte des accents) et filtres Toutes / Créneaux / Dates fixes / Ponctuelles.
+- **Mes tâches** (US-08) : menu ☰ › Tâches, recherche (sans tenir compte des accents) et filtres Toutes / Créneaux / Dates fixes / Ponctuelles.
 - **Modifier** (US-09) : le nom change partout ; la planification ne change que les occurrences à venir non faites (une période en cours déjà faite n'est pas recréée).
 - **Supprimer** (US-10) : les occurrences à venir disparaissent, l'historique reste, la gommette redevient libre.
 - **Exporter** (US-34) : menu ☰ › Sauvegarde › Exporter, fichier JSON versionné (`formatVersion`) enregistré via le sélecteur de fichiers Android.
@@ -114,6 +114,7 @@ Besoin : vérifier d'un coup d'œil qu'aucune tâche n'est oubliée (ex. ménage
 - **US-50 Mes tâches par catégorie** : sections par catégorie (ordre alphabétique, avec le nombre de tâches) puis « Sans catégorie », et filtre par catégorie (Toutes catégories, chaque catégorie, Sans catégorie). Sans aucune catégorie, l'écran est inchangé.
 - **US-51 Supprimer une catégorie** : ses tâches passent « Sans catégorie » et gardent leur gommette.
 - **US-52 Export / import** : clés `categories` (racine), `categoryId` et `shapeCustom` (tâche). Un ancien export (sans catégories) reste importable ; version de format inchangée (1).
+- Menu ☰ uniformisé sans « Mes » (décision du 16 déc.) : Tâches, Catégories, Absences, Sauvegarde, Réglages (Conflits à arbitrer en tête s'il y en a). Le titre de l'écran reste « Mes tâches ».
 - Base **v5** (migration v4 → v5 : table `category`, colonnes `task.category_id` et `task.shape_custom` ; les tâches existantes sont « Sans catégorie »).
 
 ### Code visuel des gommettes

@@ -265,7 +265,7 @@ class Increment4ScenarioTest {
         launch()
         // L'utilisateur est ailleurs dans l'app : Mes tâches.
         compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Mes tâches").performClick()
+        compose.onNodeWithText("Tâches").performClick() // entrée du menu (titre de l'écran : « Mes tâches »)
         waitForText("Rechercher")
 
         syncAt(today.atTime(9, 30))

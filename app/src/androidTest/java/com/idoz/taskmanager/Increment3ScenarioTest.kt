@@ -189,7 +189,7 @@ class Increment3ScenarioTest {
     fun nouvelle_tache_depuis_mes_taches() {
         launch()
         compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Mes tâches").performClick()
+        compose.onNodeWithText("Tâches").performClick() // entrée du menu (titre de l'écran : « Mes tâches »)
         waitForText("Aucune tâche pour l'instant.")
 
         // Bouton « + Nouvelle tâche » en haut de « Mes tâches » : création, puis retour à la liste.

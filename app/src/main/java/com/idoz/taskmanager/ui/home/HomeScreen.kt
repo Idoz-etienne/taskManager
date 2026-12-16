@@ -360,17 +360,18 @@ private fun MainMenu(
                     onOpenConflicts()
                 })
             }
-            DropdownMenuItem(text = { Text("Absences") }, onClick = {
-                open = false
-                onOpenAbsences()
-            })
-            DropdownMenuItem(text = { Text("Mes tâches") }, onClick = {
+            // Libellés sans « Mes » (décision du 16 déc.) ; les titres d'écran gardent « Mes tâches ».
+            DropdownMenuItem(text = { Text("Tâches") }, onClick = {
                 open = false
                 onOpenTasks()
             })
             DropdownMenuItem(text = { Text("Catégories") }, onClick = {
                 open = false
                 onOpenCategories()
+            })
+            DropdownMenuItem(text = { Text("Absences") }, onClick = {
+                open = false
+                onOpenAbsences()
             })
             DropdownMenuItem(text = { Text("Sauvegarde") }, onClick = {
                 open = false

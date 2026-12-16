@@ -67,6 +67,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M44 | Créer 3 catégories (Cuisine, Salon, Salle de bain), y ranger ses tâches, dont une avec « + Nouvelle catégorie » depuis le formulaire : formes lisibles dans les puces et la liste ; Mes tâches montre les sections puis « Sans catégorie » ; filtrer sur chaque catégorie | US-46 à US-50 | Rendu, ergonomie des puces qui défilent |
 | M45 | Changer la forme d'une catégorie : ses gommettes changent partout (semaine, mois, liste du jour, notifications), sauf la tâche dont on avait changé la gommette à la main ; supprimer la catégorie : tâches « Sans catégorie », gommettes inchangées | US-49, US-51 | Rendu sur tous les écrans |
 | M46 | Exporter puis importer : catégories et rangement retrouvés | US-52 | Vrai sélecteur de fichiers |
+| M47 | Menu ☰ : Tâches, Catégories, Absences, Sauvegarde, Réglages (Conflits à arbitrer en tête s'il y en a) ; chaque entrée ouvre le bon écran | incrément 8 (libellés) | Lecture du menu |
 
 ## 3. Historique
 
@@ -80,7 +81,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.6.0 | 6 | Vue mois, message d'accueil et réglage du prénom, choix de gommette, bouton + pré-rempli (tâche ou absence), import d'une sauvegarde ; pas de migration ; M28–M33 |
 | 0.6.1 | correctif | Pas de tâche dans le passé (sélecteurs, validation, bouton +, modification d'une tâche ancienne) : `PastDateRulesTest`, `PastDateFormViewModelTest`, `PastDateScenarioTest` ; M34 |
 | 0.6.2 | après MVP | Prise d'avance depuis la fenêtre du jour (US-36) : `AheadRulesTest`, `AheadRepositoryTest`, `AheadScenarioTest` ; M35–M36 |
-| 0.8.0 | 8 (catégories) | Catégories (gestion, formulaire, forme, Mes tâches groupé et filtré, export/import) : `CategoryRulesTest`, `CategoryRepositoryTest`, `CategoryViewModelTest`, `Increment8ScenarioTest` ; migration v4 → v5 ; M43–M46 |
+| 0.8.0 | 8 (catégories) | Catégories (gestion, formulaire, forme, Mes tâches groupé et filtré, export/import) : `CategoryRulesTest`, `CategoryRepositoryTest`, `CategoryViewModelTest`, `Increment8ScenarioTest` ; migration v4 → v5 ; menu sans « Mes » ; M43–M47 |
 | 0.7.0 | 7 (ergonomie) | Journée à 4 h, ordre d'affichage, heure de réalisation, plus de notification de conflit, hachures, absences repliées, glisser sur le calendrier, notifications par tâche (Fait / Décaler), légende masquable ; heure réglable dans les Outils de test : `AppDayTest`, `ErgonomieTest`, `DayBoundaryRepositoryTest`, `TaskNotificationsTest`, `ErgonomieViewModelTest`, `Increment7ScenarioTest` ; test système de la notification de conflit retiré ; M37–M42, D6 ; pas de migration |
 
 ## 4. Outils de test (APK debug)

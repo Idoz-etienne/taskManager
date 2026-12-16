@@ -135,7 +135,7 @@ class Increment8ScenarioTest {
         assertEquals(salon.shape, tasks().getValue("Balai").sticker.shape)
 
         // US-50 : Mes tâches groupé par catégorie puis « Sans catégorie », et filtre.
-        openMenu("Mes tâches")
+        openMenu("Tâches")
         waitForText("Cuisine (1)")
         waitForText("Salon (1)")
         waitForText("Sans catégorie (1)")

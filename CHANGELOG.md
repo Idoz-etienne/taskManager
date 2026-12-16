@@ -12,6 +12,9 @@ Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée
 - Supprimer une catégorie : ses tâches passent « Sans catégorie » et gardent leur gommette.
 - L'export et l'import incluent les catégories (les anciennes sauvegardes restent importables).
 
+**Modifié**
+- Menu ☰ sans « Mes » : **Tâches**, **Catégories**, Absences, Sauvegarde, Réglages (les titres d'écran gardent « Mes tâches »).
+
 **Base** : v5 (migration automatique, tes tâches actuelles sont « Sans catégorie »).
 
 **À tester avec soin** : mise à jour depuis 0.7.0 sans désinstaller (M43), changement de forme d'une catégorie qui contient une tâche à la gommette choisie à la main (M45).
