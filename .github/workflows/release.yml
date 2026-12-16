@@ -1,0 +1,61 @@
+name: Release
+
+# Publie l'APK en GitHub Release à chaque nouvelle version arrivée sur main (versionName de
+# app/build.gradle.kts). Une version déjà publiée (tag vX.Y.Z existant) n'est pas republiée.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: APK en GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Version à publier
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Version $version déjà publiée : rien à faire."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v5
+        if: steps.version.outputs.publish == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        if: steps.version.outputs.publish == 'true'
+      - name: Construire l'APK
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          ./gradlew :app:assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "Hokori-${{ steps.version.outputs.version }}-debug.apk"
+      - name: Notes de version (CHANGELOG.md)
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          awk -v v="$v" '
+            /^## / { if (found) exit; if (index($0, "[" v "]")) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Version $v." > notes.md
+          cat notes.md
+      - name: Publier
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          gh release create "v$v" "Hokori-$v-debug.apk" \
+            --title "Hokori $v" --notes-file notes.md --target "${{ github.sha }}"

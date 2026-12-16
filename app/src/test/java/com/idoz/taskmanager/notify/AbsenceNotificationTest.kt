@@ -11,6 +11,7 @@ import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -93,20 +94,16 @@ class AbsenceNotificationTest {
     }
 
     @Test
-    fun `conflit cree - notification, retiree quand tout est arbitre`() = runBlocking {
+    fun `conflit cree - aucune notification (increment 7)`() = runBlocking {
         env.repository.createTask("Relevé", Schedule.Fixed(day(22)), firm = true)
         env.repository.addAbsence("Vacances", day(21), day(27))
-        val n = assertNotNull(conflictNotification())
-        assertEquals("1 conflit à arbitrer", title(n))
-        assertEquals(Notifier.CHANNEL_ABSENCE, n.channelId)
-        assertNotNull(n.contentIntent)
-        env.repository.resolveConflicts(emptyMap())
+        assertEquals(1, env.repository.observePendingCount().first())
         assertNull(conflictNotification())
+        assertTrue(shadowOf(manager).allNotifications.isEmpty())
     }
 
     @Test
     fun `textes`() {
-        assertEquals("2 conflits à arbitrer", NotificationTexts.conflicts(2).title)
         val t = NotificationTexts.absenceStart(com.idoz.taskmanager.core.Absence(1, "Lyon", day(18), day(20)), day(20), emptyList())
         assertEquals("« Lyon » jusqu'au dimanche 20 décembre : les tâches de la maison sont en pause.", t.body)
     }

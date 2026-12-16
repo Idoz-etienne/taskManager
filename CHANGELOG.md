@@ -1,0 +1,55 @@
+# Changelog
+
+Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
+
+## [0.7.0] – incrément 7 « ergonomie »
+
+**Nouveau**
+- La journée commence à **4 h** : entre minuit et 4 h, l'app est encore la veille (cocher, retards, décalages, manquées, rappel). Tu peux valider la vaisselle faite à 1 h du matin.
+- **Notifications par tâche** : le rappel du jour devient un résumé plus une notification par tâche, avec les boutons **Fait** et **Décaler** (Décaler seulement pour une date flexible du jour, si un décalage est encore permis). La notification de décalage garde **Déjà faite**.
+- **Glisser** sur le calendrier pour passer à la semaine ou au mois suivant / précédent.
+- **Légende des absences** sous le calendrier (absences de la période et leurs hachures), masquable ; l'app s'en souvient.
+- L'heure à laquelle une tâche est cochée est enregistrée en heure de l'app (rien d'affiché pour l'instant).
+
+**Modifié**
+- Ordre d'affichage d'un jour et de « À faire aujourd'hui » : en retard, puis à faire, puis faites.
+- Hachures d'absence : plus sur la lettre du jour, et jusqu'en bas du bloc semaine.
+- Écran Absences : la liste se replie pendant la saisie et revient à l'enregistrement ou à l'annulation (nouveau bouton « Annuler la saisie »).
+- Outils de test : l'**heure** de l'app se règle (± 1 h, + 15 min, « aller à » 23 h, 1 h, 3 h 59, 4 h, 9 h 29 ou une heure tapée) et la journée de l'app est affichée.
+
+**Retiré**
+- Notification « N conflits à arbitrer » (le bandeau et l'écran des conflits restent).
+
+**À tester avec soin** : passage de 4 h (rappel, manquées, décalages), voir `docs/scenarios-frontiere-4h.md`.
+
+## [0.6.2] – prise d'avance
+
+- Marquer faite en avance depuis la fenêtre du jour : prochaine occurrence seulement, 7 jours au plus. Seul « Annuler », juste après, corrige une erreur.
+
+## [0.6.1] – correctif
+
+- Plus de tâche dans le passé : jours passés grisés dans les sélecteurs, enregistrement refusé ; une tâche ancienne garde ses dates d'origine.
+
+## [0.6.0] – incrément 6 : confort et sauvegarde
+
+- Vue mois, « Bonjour Prénom » et message du jour, choix de la gommette, bouton + pré-rempli (tâche ou absence), import d'une sauvegarde. Le MVP est complet.
+
+## [0.5.0] – incrément 5 : absences
+
+- Absences hachurées, tâches faisables hors domicile, règles d'absence, conflits à arbitrer avec choix par défaut, notifications d'absence, sélecteur de plage sur calendrier.
+
+## [0.4.0] – incrément 4 : notifications
+
+- Rappel quotidien à l'heure du réveil (9 h 30 sans alarme), notification de décalage avec « Déjà faite ». Menu Outils de test dans l'APK debug.
+
+## [0.3.0] – incrément 3 : retard et décalage
+
+- Date ferme / flexible, décalage automatique (2 fois), gommettes fantômes, manquées, créneau en retard.
+
+## [0.2.0] – incrément 2 : récurrence et créneaux
+
+- Récurrences, créneaux et jour fixé, Mes tâches, modification, suppression, export JSON.
+
+## [0.1.0] – incrément 1 : squelette
+
+- Créer une tâche, la voir dans la semaine, la cocher d'un swipe. Nom Hokori et icône.

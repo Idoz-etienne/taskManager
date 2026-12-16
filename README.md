@@ -6,7 +6,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 
 ## Fonctionnalités livrées
 
-Version actuelle : **0.6.2** (incrément 6 sur 6 : le MVP est complet, plus des correctifs et la prise d'avance ; découpage en user stories US-xx).
+Version actuelle : **0.7.0** (MVP complet, prise d'avance, puis incrément 7 « ergonomie » ; découpage en user stories US-xx). Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
 ### Incrément 1 : squelette (0.1.0)
 
@@ -58,7 +58,7 @@ Version actuelle : **0.6.2** (incrément 6 sur 6 : le MVP est complet, plus des 
 - **Conflits à arbitrer** (US-31) : écran ouvert automatiquement quand une nouvelle absence en crée ; sinon bandeau « N conflits à arbitrer » sur l'accueil, badge sur ☰, entrée de menu et lien sur l'absence. Un choix pré-coché par conflit, « Valider tous les choix » applique tout. Une option impossible est grisée ; la toucher explique pourquoi (ex. « Après » qui atteindrait l'occurrence suivante). Les conflits sont aussi détectés à la création ou à la modification d'une tâche.
 - **Choix par défaut automatique** (US-32) : un conflit non tranché reçoit son choix pré-coché à la date de l'occurrence (ou à la date « avant », si c'est elle le choix par défaut), avec rattrapage si l'app n'a pas été ouverte.
 - **Modifier ou supprimer une absence** : les occurrences qu'elle touchait reviennent à leur état d'origine, puis les absences restantes leur sont réappliquées ; les conflits encore pertinents sont reproposés. Les décisions liées aux autres absences ne bougent pas.
-- **Notifications** (US-33) : pendant une absence, le rappel du jour ne parle que des tâches faisables hors domicile (aucun rappel s'il n'y en a pas). Le **premier jour** de l'absence, le rappel est remplacé par « Bonne absence ! « Vacances » jusqu'au … : les tâches de la maison sont en pause. » (envoyé même sans tâche). Notification « N conflits à arbitrer » dès qu'une absence ou une tâche en crée (canal « Absences ») ; un appui ouvre l'écran des conflits ; elle disparaît quand tout est arbitré.
+- **Notifications** (US-33) : pendant une absence, le rappel du jour ne parle que des tâches faisables hors domicile (aucun rappel s'il n'y en a pas). Le **premier jour** de l'absence, le rappel est remplacé par « Bonne absence ! « Vacances » jusqu'au … : les tâches de la maison sont en pause. » (envoyé même sans tâche). ~~Notification « N conflits à arbitrer »~~ : supprimée en 0.7.0 (US-40).
 - **Décalage et absence** : une date flexible « domicile uniquement » n'est jamais décalée dans une absence ; elle est manquée.
 - **Sélecteur de plage** (demande du 10 déc.) : pour un créneau comme pour une absence, calendrier mensuel où l'on touche le premier jour puis le dernier ; la plage est surlignée. Pour un créneau, la plage définit la 1ʳᵉ occurrence, la récurrence la répète.
 - Pendant une absence, la liste du jour ne garde que les tâches faisables hors domicile ; on ne peut pas fixer un jour d'absence dans un créneau « domicile uniquement ».
@@ -90,6 +90,19 @@ Version actuelle : **0.6.2** (incrément 6 sur 6 : le MVP est complet, plus des 
 - **Corriger une erreur** : seulement avec « Annuler », proposé quelques secondes juste après avoir coché (décision du 11 déc. : pas de bouton « Remettre à faire »). L'occurrence redevient à faire et les absences lui sont réappliquées : un conflit revient s'il y a lieu.
 - Fixer le jour d'un créneau ne change pas. Pas de changement de schéma de base (reste v4) ni du format d'export.
 
+### Incrément 7 : ergonomie (0.7.0)
+
+- **US-37 Ordre d'affichage** : dans chaque jour du calendrier (semaine, mois, fenêtre du jour) et dans « À faire aujourd'hui », les tâches **en retard** (créneau en retard, date décalée) d'abord, puis **à faire**, puis **faites**, puis manquées et annulées ; à rang égal, ordre de création.
+- **US-38 La journée commence à 4 h** (`core` `AppDay`) : entre 0 h et 3 h 59, l'app est encore la veille pour tout (liste du jour, calendrier, cocher, retards, décalages, manquées, prise d'avance, rappel quotidien). Une alarme du réveil avant 4 h est ignorée pour le rappel (9 h 30). Scénarios de test détaillés : [docs/scenarios-frontiere-4h.md](docs/scenarios-frontiere-4h.md).
+- **US-39 Heure de réalisation** : l'heure à laquelle une tâche est cochée (`done_at`, déjà présent en base et dans l'export) est maintenant l'heure **de l'app** (simulable). Rien n'est affiché pour l'instant ; elle servira à adapter les rappels.
+- **US-40 Plus de notification de conflit** : un conflit naît toujours dans l'app (bandeau et écran « Conflits à arbitrer » inchangés) ; le canal « Absences » est supprimé.
+- **US-41 Hachures d'absence** : la lettre du jour n'est plus hachurée ; les hachures descendent jusqu'en bas du bloc semaine, quel que soit le nombre de gommettes des autres jours.
+- **US-42 Absences repliées pendant la saisie** : dès que le formulaire est utilisé (nom, dates, modification, bouton +), la liste des absences se replie en une ligne ; elle revient à l'enregistrement ou à l'annulation (nouveau bouton « Annuler la saisie »).
+- **US-43 Glisser sur le calendrier** : vers la gauche, semaine (ou mois) suivante ; vers la droite, précédente. Seulement sur la zone calendrier ; un toucher reste un toucher de jour.
+- **US-44 Notifications par tâche** : le rappel du jour devient un résumé (« 3 tâches aujourd'hui ») plus une notification par tâche, groupées. Boutons **Fait**, **Décaler** (date flexible du jour seulement, si un décalage est encore permis : 2 au plus, jamais sur l'occurrence suivante ni dans une absence ; il compte dans la limite) et **Déjà faite** (tâche décalée). La notification de décalage est celle de la tâche.
+- **US-45 Légende des absences** : sous le calendrier, les absences de la période affichée avec leurs hachures ; bouton **Masquer**, et l'app s'en souvient.
+- Outils de test : l'**heure** de l'app se règle (voir plus bas). Pas de changement de schéma de base (reste v4) ni du format d'export.
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -109,10 +122,12 @@ Statistiques et moteurs de motivation (hors périmètre du MVP).
 
 ## Installer sur le téléphone
 
-**Sans outil de développement** (recommandé pour tester) :
-1. GitHub › onglet **Actions** › workflow **Android** › dernier run vert de la branche voulue (`main` pour la version fusionnée).
+**Version publiée** (recommandé) : GitHub › **Releases** › dernière version › `Hokori-X.Y.Z-debug.apk`. Le workflow **Release** la publie automatiquement à chaque nouvelle version arrivée sur `main` (notes tirées du [CHANGELOG](CHANGELOG.md)). La télécharger depuis le téléphone, l'ouvrir et autoriser l'installation depuis cette source si Android le demande.
+
+**Version d'une branche en cours** :
+1. GitHub › onglet **Actions** › workflow **Android** › dernier run vert de la branche voulue.
 2. En bas de la page, artefact **taskmanager-debug-apk** : le télécharger et le dézipper.
-3. Copier `app-debug.apk` sur le téléphone, l'ouvrir et autoriser l'installation depuis cette source si Android le demande.
+3. Copier `app-debug.apk` sur le téléphone et l'installer.
 4. Une nouvelle version s'installe **par-dessus** la précédente : les données sont conservées (migrations de base testées). Ne pas désinstaller avant, sinon les données sont perdues (pensez à Sauvegarde › Exporter).
 
 **Avec Android Studio ou le SDK** (JDK 17 + SDK Android 36) : brancher le téléphone en débogage USB, puis `./gradlew :app:installDebug`.
@@ -131,7 +146,7 @@ Statistiques et moteurs de motivation (hors périmètre du MVP).
 | `core` | Moteur de règles en Kotlin pur : gommettes, occurrences, récurrences, semaine, retards et décalages (`DelayEngine`), heure du rappel (`ReminderPolicy`), absences et conflits (`AbsenceEngine`, `AbsenceCalendar`), sélection de plage (`RangeSelection`), grille du mois, message du jour, choix de gommette et bouton + (`MonthGrid`, `Greetings`, `StickerPicker`, `QuickAdd`). Horloge injectable (`FixedClock` dans les tests). Aucune dépendance Android. |
 | `app` | Interface Jetpack Compose (Material 3), ViewModels, base Room versionnée (v4 ; schémas exportés dans `app/schemas`, une migration testée par version). Notifications et alarmes dans `notify` (`DailyReminder`, `Notifier`, récepteurs). Injection manuelle. |
 
-Les occurrences sont matérialisées en base sur un an glissant, prolongé à chaque ouverture de l'app : statuts, jours fixés et décalages sont stockés par occurrence. La mise à jour des statuts (`TaskRepository.refreshDay`) tourne à chaque ouverture, au passage de minuit (app ouverte) et à chaque passage du rappel quotidien (app fermée), qui décale donc aussi les dates flexibles en arrière-plan. Pas de changement de schéma de base dans l'incrément 4 (reste v3) ; l'état du rappel est dans les préférences de l'app.
+Les occurrences sont matérialisées en base sur un an glissant, prolongé à chaque ouverture de l'app : statuts, jours fixés et décalages sont stockés par occurrence. La mise à jour des statuts (`TaskRepository.refreshDay`) tourne à chaque ouverture, au changement de jour de l'app à 4 h (app ouverte, vérifié chaque minute) et à chaque passage du rappel quotidien (app fermée), qui décale donc aussi les dates flexibles en arrière-plan. Pas de changement de schéma de base dans l'incrément 4 (reste v3) ; l'état du rappel est dans les préférences de l'app.
 
 Absences (incrément 5) : une occurrence adaptée à une absence (annulée, réduite, déplacée, manquée par choix) garde son état d'origine (`origin_*`) et l'action appliquée (`away_action`) ; un conflit en attente est marqué `PENDING`. Ajouter, modifier ou supprimer une absence défait puis recalcule seulement les occurrences futures non faites qu'elle touche (`TaskRepository.reconcile`). Les règles elles-mêmes sont pures (`AbsenceEngine.evaluate`) ; les options et le choix par défaut d'un conflit sont recalculés à l'affichage.
 
@@ -160,10 +175,10 @@ Menu temporaire pour tester à la main ce qui dépend du temps, sans attendre. I
 
 | Bloc | Boutons | Effet |
 |---|---|---|
-| Date simulée | −1 jour, +1 jour, +7 jours, Date réelle | Décale la date vue par toute l'app (accueil, règles, notifications, alarmes reçues app fermée), puis applique les règles comme à l'ouverture de l'app ce jour-là : décalages notifiés, manquées, rappel recalculé. L'heure reste l'heure réelle. |
+| Date et heure simulées | −1 jour, +1 jour, +7 jours, −1 h, +1 h, +15 min ; Aller à la prochaine 23 h 00 / 1 h 00 / 3 h 59 / 4 h 00 / 9 h 29 ou heure libre (HH:MM) ; Date réelle | Décale la date et l'heure vues par toute l'app (accueil, règles, notifications, alarmes reçues app fermée), puis applique les règles comme à l'ouverture de l'app à ce moment : décalages notifiés, manquées, rappel recalculé. Affiche l'heure de l'app et la **journée de l'app** (avant 4 h : encore la veille). L'heure simulée continue d'avancer avec l'heure réelle. « Aller à » ne va jamais dans le passé. |
 | Alarme du réveil | Réveil réel, Aucune alarme, Réveil à 7 h 00, Réveil dans 2 min | Remplace la prochaine alarme lue par l'app (US-24). « Dans 2 min » réarme le rappel du jour : la vraie alarme Android le déclenche environ 2 min plus tard, s'il y a une tâche à faire. |
 | Rappel quotidien | Envoyer le rappel maintenant, Réarmer le rappel du jour | Affiche le dernier jour traité et le prochain passage. « Envoyer » montre tout de suite la notification du jour sans toucher à la programmation. |
-| Notification de décalage | Renvoyer les notifications de décalage | Renvoie la notification (avec « Déjà faite ») de chaque date flexible décalée encore à faire aujourd'hui. |
+| Notification de décalage | Renvoyer les notifications de décalage | Renvoie la notification (Fait, Décaler si permis, Déjà faite) de chaque date flexible décalée encore à faire aujourd'hui. |
 | — | Tout remettre au réel, Ouvrir Hokori | Date et alarme réelles. |
 
 Précautions :
@@ -171,7 +186,7 @@ Précautions :
 - Les réglages sont conservés jusqu'à « Tout remettre au réel », même après fermeture de l'app.
 - Ne pas forcer l'arrêt de l'app (Paramètres › Forcer l'arrêt) avant une alarme : Android annule alors ses alarmes.
 
-Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugToolsTest` (Robolectric, `app/src/testDebug`), `DebugToolsSystemTest` (émulateur). Ils entrent dans la campagne de régression comme les autres. Vérifications manuelles : D1 à D5 de la [campagne](docs/campagne-regression.md#4-outils-de-test-apk-debug).
+Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugToolsTest` (Robolectric, `app/src/testDebug`), `DebugToolsSystemTest` (émulateur). Ils entrent dans la campagne de régression comme les autres. Vérifications manuelles : D1 à D6 de la [campagne](docs/campagne-regression.md#4-outils-de-test-apk-debug).
 
 ## Traçabilité tests ↔ user stories
 
@@ -206,7 +221,6 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment5ScenarioTest.creneau_choisi_sur_le_calendrier_et_faisable_hors_domicile` | US-04, US-06, sélecteur de plage |
 | `Increment5ScenarioTest.conflit_date_ferme_option_grisee_expliquee_puis_manquee` | US-30, US-31 |
 | `Increment5ScenarioTest.supprimer_l_absence_remet_les_taches` | US-26, US-29 |
-| `Increment5ScenarioTest.la_notification_de_conflits_ouvre_l_ecran_des_conflits` | US-31, US-33 |
 | `Increment6ScenarioTest.demo_vue_mois_jours_voisins_estompes_et_navigation` | US-16 |
 | `Increment6ScenarioTest.bonjour_avec_le_prenom_saisi_dans_les_reglages_et_message_du_jour` | US-17 |
 | `Increment6ScenarioTest.choisir_sa_gommette_parmi_les_couples_libres` | US-07 |
@@ -217,6 +231,14 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `AheadScenarioTest.prise_d_avance_prochaine_fois_seulement_et_7_jours_au_plus` | US-36 |
 | `AheadScenarioTest.prise_d_avance_bandeau_annuler` | US-36 |
 | `AheadScenarioTest.prise_d_avance_le_jour_venu_la_tache_n_est_plus_a_faire` | US-36, US-11, US-20 |
+| `Increment7ScenarioTest.demo_glisser_sur_le_calendrier_change_de_semaine_puis_de_mois` | US-43, US-16 |
+| `Increment7ScenarioTest.calendrier_et_liste_du_jour_a_faire_avant_faites` | US-37 |
+| `Increment7ScenarioTest.hachures_sous_la_lettre_du_jour_jusqu_en_bas_de_la_semaine` | US-41, US-27 |
+| `Increment7ScenarioTest.legende_des_absences_masquee_et_memorisee` | US-45 |
+| `Increment7ScenarioTest.absences_repliees_pendant_la_saisie_puis_redepliees` | US-42, US-26 |
+| `Increment7ScenarioTest.demo_a_1_h_du_matin_on_coche_encore_la_veille_puis_4_h_change_de_jour` | US-38, US-12, US-20 |
+| `Increment7ScenarioTest.notification_par_tache_bouton_fait_et_bouton_decaler` | US-44, US-23 |
+| `DebugToolsSystemTest.demo_plus_un_jour_decalage_notifie_puis_deja_faite` (mis à jour : boutons de la notification) | US-25, US-44 |
 | `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3 et v3 → v4 avec données) | T-01, US-06 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
 | `PastDateScenarioTest.date_fixe_les_jours_passes_sont_grises_dans_le_selecteur` | US-01 (correctif 0.6.1) |
@@ -305,3 +327,17 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 |---|---|
 | `core` `AheadRulesTest` | US-36 (prochaine seulement, 7 jours au plus, retard prioritaire, annulées et manquées ignorées, dernière faite en avance seule annulable) |
 | `app` `AheadRepositoryTest` | US-36 (prochaine seulement, 7 jours au plus, annulation juste après), US-11, US-20, US-22 (ni dans le jour, ni décalée, ni en retard), US-31 (conflit effacé puis rétabli) |
+
+### Tests unitaires (incrément 7, ergonomie)
+
+| Classe | User stories |
+|---|---|
+| `core` `AppDayTest` | US-38 (avant 4 h = veille, 4 h pile = nouveau jour, semaine, mois et année, horloge de test) |
+| `core` `ReminderPolicyTest` (6 cas ajoutés) | US-38, US-23, US-24 (rappel à 1 h, 3 h 59, 4 h ; rattrapage de la veille avant 4 h seulement ; réveil avant 4 h ignoré) |
+| `core` `SimulatedTimeTest` (cas ajoutés) | Outils de test : décalage en minutes, « aller à la prochaine HH:MM » |
+| `core` `ErgonomieTest` | US-37 (ordre retard › à faire › faites › autres), US-44 (Décaler : flexible du jour, limite de 2, occurrence suivante, absence, refus ferme / créneau) |
+| `app` `DayBoundaryRepositoryTest` | US-38 (cocher à 1 h, flexible décalée à 4 h pas à 3 h 59, ferme manquée à 4 h, créneau en retard à 4 h, dimanche 1 h), US-39 (heure de réalisation = heure de l'app), US-44 (Décaler en base) |
+| `app` `TaskNotificationsTest` | US-44 (résumé + une notification par tâche, boutons selon la tâche, Fait, Décaler, Fait à 1 h, décalage à 4 h), US-40 (aucune notification de conflit, canal supprimé), US-38 (rappel la nuit) |
+| `app` `ErgonomieViewModelTest` | US-37 (ordre dans le calendrier), US-38 (accueil à 1 h puis 4 h, semaine du lundi 1 h), US-45 (légende de la période, état mémorisé), US-42 (repliée pendant la saisie, modification, bouton +, annulation, erreur) |
+| `app` `AbsenceNotificationTest` (mis à jour) | US-40 : un conflit ne notifie plus |
+| `app` `DebugToolsTest` (cas ajoutés) | US-38 via les outils : aller à 1 h, 3 h 59 puis 4 h, ± 1 h, ancien réglage relu, libellés |

@@ -62,16 +62,30 @@ class AbsencesViewModel(private val repository: TaskRepository) : ViewModel() {
     private val _focusForm = MutableStateFlow(false)
     val focusForm: StateFlow<Boolean> = _focusForm.asStateFlow()
 
+    /**
+     * Saisie en cours (incrément 7) : la liste des absences se replie pour laisser tout le
+     * formulaire visible ; elle se redéplie à l'enregistrement ou à l'annulation.
+     */
+    private val _entering = MutableStateFlow(false)
+    val entering: StateFlow<Boolean> = _entering.asStateFlow()
+
+    /** Le formulaire prend le focus (champ nom, choix des dates). */
+    fun startEntry() {
+        _entering.value = true
+    }
+
     /** Formulaire neuf à chaque ouverture de l'écran. */
     fun reset() {
         _form.value = AbsenceForm(start = repository.today())
         _focusForm.value = false
+        _entering.value = false
     }
 
     /** « Nouvelle absence » depuis le bouton + (US-18) : formulaire pré-rempli avec ces dates. */
     fun prefill(start: LocalDate, end: LocalDate) {
         _form.value = AbsenceForm(start = start, end = end)
         _focusForm.value = true
+        _entering.value = true
     }
 
     /** Le défilement vers le formulaire a eu lieu. */
@@ -79,7 +93,10 @@ class AbsencesViewModel(private val repository: TaskRepository) : ViewModel() {
         _focusForm.value = false
     }
 
-    fun onNameChange(value: String) = _form.update { it.copy(name = value, error = null) }
+    fun onNameChange(value: String) {
+        _entering.value = true
+        _form.update { it.copy(name = value, error = null) }
+    }
 
     /** Début : la fin suit pour garder la même durée. */
     fun onStartChange(date: LocalDate) = _form.update {
@@ -90,10 +107,14 @@ class AbsencesViewModel(private val repository: TaskRepository) : ViewModel() {
     fun onEndChange(date: LocalDate) = _form.update { it.copy(end = date, error = null) }
 
     /** Dates choisies sur le calendrier (premier jour, dernier jour). */
-    fun onRangeChange(start: LocalDate, end: LocalDate) = _form.update { it.copy(start = start, end = end, error = null) }
+    fun onRangeChange(start: LocalDate, end: LocalDate) {
+        _entering.value = true
+        _form.update { it.copy(start = start, end = end, error = null) }
+    }
 
     fun startEdit(absence: Absence) {
         _form.value = AbsenceForm(absence.name, absence.start, absence.end, editingId = absence.id)
+        _entering.value = true
     }
 
     fun cancelEdit() = reset()

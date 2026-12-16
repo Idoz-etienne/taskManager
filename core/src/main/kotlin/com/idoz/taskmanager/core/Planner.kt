@@ -85,20 +85,32 @@ object Planner {
         absences: AbsenceCalendar = AbsenceCalendar.EMPTY,
     ): List<DayPlan> = days(weekDays(weekStart), today, occurrences, absences)
 
-    /** Jours [dates] avec leurs gommettes (semaine, grille du mois). */
+    /**
+     * Ordre d'affichage d'un jour (incrément 7) : en retard (créneau en retard, date décalée),
+     * puis à faire, puis faites, puis le reste (manquées, annulées) ; à rang égal, ordre de
+     * création des tâches.
+     */
+    fun displayRank(occurrence: OccurrenceView, today: LocalDate): Int = when {
+        occurrence.status != OccurrenceStatus.TODO -> if (occurrence.status == OccurrenceStatus.DONE) 2 else 3
+        isLate(occurrence, today) || occurrence.shifts > 0 -> 0
+        else -> 1
+    }
+
+    /** Jours [dates] avec leurs gommettes (semaine, grille du mois), triées par [displayRank]. */
     fun days(
         dates: List<LocalDate>,
         today: LocalDate,
         occurrences: List<OccurrenceView>,
         absences: AbsenceCalendar = AbsenceCalendar.EMPTY,
     ): List<DayPlan> {
-        val sorted = occurrences.sortedWith(compareBy({ it.taskId }, { it.occurrenceId }))
+        val sorted = occurrences.sortedWith(compareBy({ displayRank(it, today) }, { it.taskId }, { it.occurrenceId }))
+        val ghostOrder = occurrences.sortedWith(compareBy({ it.taskId }, { it.occurrenceId }))
         return dates.map { day ->
             DayPlan(
                 date = day,
                 isToday = day == today,
                 entries = sorted.filter { appearsOn(it, day, today, absences) },
-                ghosts = sorted.filter { day in it.ghostDates },
+                ghosts = ghostOrder.filter { day in it.ghostDates },
                 absences = absences.absencesOn(day),
             )
         }
@@ -120,7 +132,7 @@ object Planner {
             .filter { it.status == OccurrenceStatus.TODO && (isDueToday(it, today) || isLate(it, today)) }
             .filter { it.awayOk || !absences.isBlocked(today) }
             .distinctBy { it.occurrenceId }
-            .sortedWith(compareBy({ !isLate(it, today) && it.shifts == 0 }, { it.taskId }, { it.occurrenceId }))
+            .sortedWith(compareBy({ displayRank(it, today) }, { it.taskId }, { it.occurrenceId }))
 
     private fun isDueToday(o: OccurrenceView, today: LocalDate): Boolean = when {
         !o.isSlot -> o.date == today

@@ -34,6 +34,12 @@ import androidx.lifecycle.lifecycleScope
 import com.idoz.taskmanager.MainActivity
 import com.idoz.taskmanager.TaskManagerApp
 import com.idoz.taskmanager.core.SimulatedAlarm
+import com.idoz.taskmanager.core.SimulatedTime
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.KeyboardType
 import com.idoz.taskmanager.notify.SystemNextAlarm
 import com.idoz.taskmanager.ui.longLabel
 import com.idoz.taskmanager.ui.theme.Ink
@@ -55,6 +61,7 @@ class DebugToolsActivity : ComponentActivity() {
     private var state by mutableStateOf<DebugTools.State?>(null)
     private var message by mutableStateOf("")
     private var busy by mutableStateOf(false)
+    private var customTime by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,15 +114,23 @@ class DebugToolsActivity : ComponentActivity() {
                 Text(message, color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.testTag(TAG_MESSAGE))
             }
 
-            Section("Date simulée")
-            Text("Date réelle : ${s.realDate.longLabel()}")
+            Section("Date et heure simulées")
+            Text("Maintenant (réel) : ${dateTime(s.realNow)}")
             Text(
-                "Date de l'app : ${s.simulatedNow.toLocalDate().longLabel()} (${offsetLabel(s.offsetDays)})",
+                "Heure de l'app : ${dateTime(s.simulatedNow)} (${offsetLabel(s.offsetMinutes)})",
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.testTag(TAG_DATE),
             )
             Text(
-                "Changer de jour applique les règles comme à l'ouverture de l'app ce jour-là : " +
+                "Journée de l'app : ${s.appDay.longLabel()}" +
+                    if (s.appDay != s.simulatedNow.toLocalDate()) " (avant 4 h : encore la veille)" else "",
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag(TAG_APP_DAY),
+            )
+            Text(
+                "La journée de l'app commence à 4 h. L'heure simulée continue d'avancer avec " +
+                    "l'heure réelle : « 3 h 59 » puis une minute d'attente fait passer 4 h en direct. " +
+                    "Changer de jour applique les règles comme à l'ouverture de l'app ce jour-là : " +
                     "décalages (avec notification), manquées, rappel recalculé. Revenir en arrière " +
                     "n'annule pas ce qui a déjà été appliqué.",
                 color = Muted,
@@ -125,8 +140,33 @@ class DebugToolsActivity : ComponentActivity() {
                 Action("−1 jour") { tools.moveDays(-1); "Date de l'app reculée d'un jour." }
                 Action("+1 jour") { tools.moveDays(1); "Date de l'app avancée d'un jour." }
                 Action("+7 jours") { tools.moveDays(7); "Date de l'app avancée de 7 jours." }
-                Action("Date réelle") { tools.backToRealDate(); "Retour à la date réelle." }
+                Action("−1 h") { tools.moveMinutes(-60); "Heure de l'app reculée d'une heure." }
+                Action("+1 h") { tools.moveMinutes(60); "Heure de l'app avancée d'une heure." }
+                Action("+15 min") { tools.moveMinutes(15); "Heure de l'app avancée de 15 minutes." }
             }
+            Text("Aller à la prochaine… (jamais dans le passé)", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PRESETS.forEach { time ->
+                    val label = hour(time)
+                    Action(label) { tools.goToNext(time); "Heure de l'app : prochaine $label." }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = customTime,
+                    onValueChange = { customTime = it.take(5) },
+                    label = { Text("HH:MM") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f).testTag(TAG_TIME_FIELD),
+                )
+                Action("Aller à") {
+                    val time = parseTime(customTime) ?: return@Action "Heure invalide : tape par ex. 01:30."
+                    tools.goToNext(time)
+                    "Heure de l'app : prochaine ${hour(time)}."
+                }
+            }
+            Action("Date réelle") { tools.backToRealDate(); "Retour à la date réelle." }
 
             Section("Alarme du réveil")
             Text("Réglage : ${alarmLabel(s.alarm)}")
@@ -205,15 +245,45 @@ class DebugToolsActivity : ComponentActivity() {
         const val TAG_MESSAGE = "debug_message"
         const val TAG_DATE = "debug_date"
         const val TAG_PLANNED = "debug_planned"
+        const val TAG_APP_DAY = "debug_app_day"
+        const val TAG_TIME_FIELD = "debug_time_field"
+
+        /** Heures utiles autour de la frontière de 4 h et du rappel de 9 h 30. */
+        val PRESETS: List<LocalTime> = listOf(
+            LocalTime.of(23, 0),
+            LocalTime.of(1, 0),
+            LocalTime.of(3, 59),
+            LocalTime.of(4, 0),
+            LocalTime.of(9, 29),
+        )
 
         private val time = DateTimeFormatter.ofPattern("HH:mm")
 
+        /** « 3 h 59 », « 23 h 00 ». */
+        fun hour(t: LocalTime) = "${t.hour} h ${"%02d".format(t.minute)}"
+
+        /** « 1:30 », « 01:30 », « 1h30 » ; null si illisible. */
+        fun parseTime(text: String): LocalTime? {
+            val m = Regex("""^\s*(\d{1,2})\s*[:hH]\s*(\d{2})\s*$""").find(text) ?: return null
+            val h = m.groupValues[1].toInt()
+            val min = m.groupValues[2].toInt()
+            return if (h in 0..23 && min in 0..59) LocalTime.of(h, min) else null
+        }
+
         fun dateTime(at: LocalDateTime) = "${at.toLocalDate().longLabel()} à ${at.format(time)}"
 
-        fun offsetLabel(days: Long) = when {
-            days == 0L -> "réelle"
-            days > 0 -> "J+$days"
-            else -> "J$days"
+        /** « réelle », « J+1 », « J−2 », « J+1 +2 h 30 », « −1 h ». */
+        fun offsetLabel(minutes: Long): String {
+            if (minutes == 0L) return "réelle"
+            val sign = if (minutes < 0) "−" else "+"
+            val abs = kotlin.math.abs(minutes)
+            val days = abs / SimulatedTime.MINUTES_PER_DAY
+            val rest = abs % SimulatedTime.MINUTES_PER_DAY
+            val parts = listOfNotNull(
+                if (days > 0) "J$sign$days" else null,
+                if (rest > 0) "$sign${rest / 60} h ${"%02d".format(rest % 60)}" else null,
+            )
+            return parts.joinToString(" ")
         }
 
         fun alarmLabel(alarm: SimulatedAlarm) = when (alarm) {

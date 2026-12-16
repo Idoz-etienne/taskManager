@@ -3,7 +3,9 @@ package com.idoz.taskmanager.notify
 import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.ShiftNotice
+import com.idoz.taskmanager.core.Planner
 import com.idoz.taskmanager.ui.dayMonthLabel
+import com.idoz.taskmanager.ui.shortLabel
 import java.time.LocalDate
 
 /** Textes des notifications, séparés de l'affichage pour être testés sur la JVM. */
@@ -42,9 +44,24 @@ object NotificationTexts {
         return Text("Bonne absence !", body)
     }
 
-    /** Conflits d'absence à arbitrer (US-33). */
-    fun conflicts(pending: Int): Text = Text(
-        if (pending == 1) "1 conflit à arbitrer" else "$pending conflits à arbitrer",
-        "Une absence tombe sur des tâches : choisissez avant, après… Sans réponse, le choix proposé s'appliquera.",
-    )
+    /** Notification d'une tâche du rappel (incrément 7) : nom, et où en est l'occurrence. */
+    fun task(item: OccurrenceView, today: LocalDate): Text {
+        val body = when {
+            Planner.isLate(item, today) -> "En retard : créneau terminé le ${item.endDate.shortLabel()}"
+            item.isSlot -> when (val left = Planner.daysLeft(item, today)) {
+                null -> "À faire aujourd'hui"
+                1L -> "Dernier jour du créneau"
+                else -> "Il vous reste $left j"
+            }
+            else -> "À faire aujourd'hui"
+        }
+        return Text(item.taskName, body)
+    }
+
+    /** Autres occurrences de la même tâche dues aujourd'hui (ex. créneau en retard + créneau en cours). */
+    fun others(count: Int): String = when {
+        count <= 0 -> ""
+        count == 1 -> " (et 1 autre occurrence)"
+        else -> " (et $count autres occurrences)"
+    }
 }

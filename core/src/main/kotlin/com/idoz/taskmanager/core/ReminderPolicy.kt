@@ -12,6 +12,9 @@ import java.time.LocalTime
  * Au passage du rappel, l'app envoie une notification seulement s'il y a au moins une
  * occurrence à faire ce jour-là ; le jour est alors considéré comme traité, avec ou sans
  * notification (une seule par jour).
+ *
+ * Les jours sont ceux de l'app ([AppDay], qui commencent à 4 h) : entre minuit et 4 h, on est
+ * encore la veille.
  */
 object ReminderPolicy {
 
@@ -34,15 +37,20 @@ object ReminderPolicy {
 
     /**
      * Heure du rappel le jour [day] : celle de l'alarme du téléphone si la prochaine alarme
-     * tombe ce jour-là, sinon [DEFAULT_TIME]. Android n'expose que la prochaine alarme
-     * (`AlarmManager.getNextAlarmClock`) : une alarme du lendemain n'est connue qu'une fois
-     * celle du jour passée, d'où le recalcul à chaque changement d'alarme.
+     * tombe ce jour-là à partir de 4 h, sinon [DEFAULT_TIME]. Une alarme avant 4 h appartient
+     * encore à la veille ([AppDay]) : elle est ignorée. Android n'expose que la prochaine
+     * alarme (`AlarmManager.getNextAlarmClock`) : une alarme du lendemain n'est connue qu'une
+     * fois celle du jour passée, d'où le recalcul à chaque changement d'alarme.
      */
     fun timeFor(day: LocalDate, nextAlarm: LocalDateTime?): LocalTime =
-        if (nextAlarm != null && nextAlarm.toLocalDate() == day) nextAlarm.toLocalTime().withNano(0) else DEFAULT_TIME
+        if (nextAlarm != null && nextAlarm.toLocalDate() == day && !nextAlarm.toLocalTime().isBefore(AppDay.START)) {
+            nextAlarm.toLocalTime().withNano(0)
+        } else {
+            DEFAULT_TIME
+        }
 
     /**
-     * @param now date et heure courantes.
+     * @param now date et heure courantes (heure de l'app).
      * @param nextAlarm prochaine alarme du téléphone, ou null.
      * @param lastHandledDay dernier jour pour lequel le rappel a été traité (envoyé ou non).
      * @param planned passage actuellement programmé, ou null.
@@ -53,7 +61,7 @@ object ReminderPolicy {
         lastHandledDay: LocalDate?,
         planned: LocalDateTime?,
     ): Decision {
-        val today = now.toLocalDate()
+        val today = AppDay.of(now)
         val handledToday = lastHandledDay != null && !lastHandledDay.isBefore(today)
         val plannedToday = planned != null && planned.toLocalDate() == today
         val limit = now.plusSeconds(TOLERANCE_SECONDS)

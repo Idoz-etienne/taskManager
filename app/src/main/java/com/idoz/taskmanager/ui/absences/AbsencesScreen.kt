@@ -33,7 +33,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +60,9 @@ fun Absence.periodLabel(): String {
     return "$range · $n jour${if (n > 1) "s" else ""}"
 }
 
+/** Liste des absences repliée pendant la saisie (incrément 7). */
+const val TAG_FOLDED = "absences_folded"
+
 /** Écran Absences (US-26, US-27) : liste, ajout, modification, suppression. */
 @Composable
 fun AbsencesScreen(
@@ -69,6 +74,7 @@ fun AbsencesScreen(
     val form by viewModel.form.collectAsStateWithLifecycle()
     val saving by viewModel.saving.collectAsStateWithLifecycle()
     val conflictsCreated by viewModel.conflictsCreated.collectAsStateWithLifecycle()
+    val entering by viewModel.entering.collectAsStateWithLifecycle()
     var showLater by rememberSaveable { mutableStateOf(false) }
     var datePicker by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -111,11 +117,20 @@ fun AbsencesScreen(
         )
 
         Text("En cours et dans les 30 prochains jours", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        if (state.loaded && state.shown.isEmpty()) Text("Aucune absence prévue.", color = Muted)
-        state.shown.forEach { row ->
+        if (entering) {
+            // Saisie en cours (incrément 7) : liste repliée, tout le formulaire reste visible.
+            val n = state.shown.size + state.later.size
+            Text(
+                if (n == 0) "Aucune absence prévue." else "$n absence${if (n > 1) "s" else ""} · repliée${if (n > 1) "s" else ""} pendant la saisie",
+                color = Muted,
+                modifier = Modifier.testTag(TAG_FOLDED),
+            )
+        }
+        if (!entering && state.loaded && state.shown.isEmpty()) Text("Aucune absence prévue.", color = Muted)
+        if (!entering) state.shown.forEach { row ->
             AbsenceCard(row, onEdit = { viewModel.startEdit(row.absence) }, onDelete = { confirmDelete = row.absence.id }, onOpenConflicts)
         }
-        if (state.later.isNotEmpty()) {
+        if (!entering && state.later.isNotEmpty()) {
             OutlinedButton(onClick = { showLater = !showLater }, modifier = Modifier.fillMaxWidth()) {
                 val n = state.later.size
                 Text(
@@ -134,9 +149,14 @@ fun AbsencesScreen(
             form = form,
             saving = saving,
             onNameChange = viewModel::onNameChange,
-            onPickRange = { datePicker = "range" },
+            onPickRange = {
+                viewModel.startEntry()
+                datePicker = "range"
+            },
             onSave = viewModel::save,
             onCancel = viewModel::cancelEdit,
+            entering = entering,
+            onFocus = viewModel::startEntry,
         )
     }
 
@@ -214,6 +234,8 @@ private fun AbsenceFormCard(
     onPickRange: () -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
+    entering: Boolean = false,
+    onFocus: () -> Unit = {},
 ) {
     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -230,7 +252,7 @@ private fun AbsenceFormCard(
                 singleLine = true,
                 isError = form.error == AbsenceRules.Error.NAME_TOO_LONG,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus() },
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Dates", style = MaterialTheme.typography.labelLarge, color = Muted)
@@ -257,6 +279,8 @@ private fun AbsenceFormCard(
             ) { Text(if (form.editingId == null) "Ajouter l'absence" else "Enregistrer l'absence") }
             if (form.editingId != null) {
                 TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Annuler la modification") }
+            } else if (entering) {
+                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Annuler la saisie") }
             }
         }
     }

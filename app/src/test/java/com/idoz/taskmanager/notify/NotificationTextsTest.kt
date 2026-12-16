@@ -32,14 +32,14 @@ class NotificationTextsTest {
 
     @Test
     fun `decalage a aujourd'hui`() {
-        val text = NotificationTexts.shift(ShiftNotice(1, "Arroser", d15, d15.plusDays(1), 1), today = d15.plusDays(1))
+        val text = NotificationTexts.shift(ShiftNotice(1, 7, "Arroser", d15, d15.plusDays(1), 1), today = d15.plusDays(1))
         assertEquals("« Arroser » décalée", text.title)
         assertEquals("Pas faite le mardi 15 décembre : reportée à aujourd'hui (mercredi 16 décembre).", text.body)
     }
 
     @Test
     fun `dernier decalage annonce`() {
-        val text = NotificationTexts.shift(ShiftNotice(1, "Arroser", d15, d15.plusDays(2), 2), today = d15.plusDays(2))
+        val text = NotificationTexts.shift(ShiftNotice(1, 7, "Arroser", d15, d15.plusDays(2), 2), today = d15.plusDays(2))
         assertEquals(
             "Pas faite le mardi 15 décembre : reportée à aujourd'hui (jeudi 17 décembre). Dernier report possible.",
             text.body,
@@ -48,7 +48,7 @@ class NotificationTextsTest {
 
     @Test
     fun `decalage a demain ou plus tard`() {
-        val notice = ShiftNotice(1, "Arroser", d15, d15.plusDays(1), 1)
+        val notice = ShiftNotice(1, 7, "Arroser", d15, d15.plusDays(1), 1)
         assertEquals(
             "Pas faite le mardi 15 décembre : reportée à demain (mercredi 16 décembre).",
             NotificationTexts.shift(notice, today = d15).body,

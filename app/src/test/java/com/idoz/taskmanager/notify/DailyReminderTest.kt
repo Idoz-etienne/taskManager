@@ -148,10 +148,11 @@ class DailyReminderTest {
         syncAt(DEMO_DAY.atTime(9, 30))
         syncAt(day(16).atTime(9, 30))
 
+        // Une notification par tâche : celle d'« Arroser » annonce le décalage, avec ses boutons.
         val n = shiftNotifications().single()
         assertEquals("« Arroser » décalée", n.extras.getString(NotificationCompat.EXTRA_TITLE))
         assertTrue(n.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString().contains("aujourd'hui"))
-        assertEquals(listOf("Déjà faite"), n.actions.map { it.title.toString() })
+        assertEquals(listOf("Fait", "Décaler", "Déjà faite"), n.actions.map { it.title.toString() })
         // Le rappel du jour compte la tâche décalée.
         assertEquals("Arroser", reminderNotification()!!.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
     }

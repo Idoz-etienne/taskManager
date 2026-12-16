@@ -78,6 +78,25 @@ object DelayEngine {
         }
     }
 
+    /**
+     * Bouton « Décaler » des notifications (incrément 7) : une date flexible à faire aujourd'hui
+     * est reportée d'un jour, aux mêmes conditions qu'un décalage automatique (2 au plus, avant
+     * l'occurrence suivante, jamais sur un jour bloqué). Le décalage compte dans la limite.
+     * Renvoie null si ce n'est pas permis (date ferme, créneau, autre jour, limite atteinte…).
+     */
+    fun postpone(
+        o: Occurrence,
+        policy: DelayPolicy,
+        nextStart: LocalDate?,
+        today: LocalDate,
+        blocked: (LocalDate) -> Boolean = { false },
+    ): Occurrence? {
+        if (policy != DelayPolicy.FLEXIBLE || o.status != OccurrenceStatus.TODO || o.date != today) return null
+        val shifted = o.date.plusDays(1)
+        val allowed = o.shifts < MAX_SHIFTS && (nextStart == null || shifted.isBefore(nextStart)) && !blocked(shifted)
+        return if (allowed) o.copy(date = shifted, endDate = shifted, shifts = o.shifts + 1) else null
+    }
+
     /** Premier jour où un créneau non fait est manqué. */
     fun missedFrom(slot: Occurrence, nextStart: LocalDate?): LocalDate =
         nextStart ?: slot.endDate.plusDays(ONE_OFF_SLOT_GRACE_DAYS)
@@ -108,12 +127,15 @@ object DelayEngine {
 /** Décalage d'une date flexible, à notifier (US-25). */
 data class ShiftNotice(
     val occurrenceId: Long,
+    val taskId: Long,
     val taskName: String,
     /** Date d'origine de l'occurrence. */
     val originalDate: LocalDate,
     /** Nouvelle date. */
     val newDate: LocalDate,
     val shifts: Int,
+    /** « Décaler » encore permis depuis la notification (incrément 7). */
+    val postponable: Boolean = false,
 ) {
     /** Dernier décalage possible : non faite à cette date, l'occurrence sera manquée. */
     val isLast: Boolean get() = shifts >= DelayEngine.MAX_SHIFTS

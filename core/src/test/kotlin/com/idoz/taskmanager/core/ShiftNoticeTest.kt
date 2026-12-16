@@ -77,7 +77,7 @@ class ShiftNoticeTest {
 
     @Test
     fun `dernier decalage signale`() {
-        assertFalse(ShiftNotice(1, "Arroser", d15, day(16), 1).isLast)
-        assertTrue(ShiftNotice(1, "Arroser", d15, day(17), 2).isLast)
+        assertFalse(ShiftNotice(1, 7, "Arroser", d15, day(16), 1).isLast)
+        assertTrue(ShiftNotice(1, 7, "Arroser", d15, day(17), 2).isLast)
     }
 }

@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.6.2 (prise d'avance, US-36).
+Mise à jour : 0.7.0 (incrément 7, ergonomie).
 
 ## 1. Partie automatique
 
@@ -8,7 +8,7 @@ Workflow GitHub **Régression** (Actions › Régression › Run workflow ; auto
 
 | Lot | Contenu | Où |
 |---|---|---|
-| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage, grille du mois, message du jour, choix de gommette, bouton +, pas de date passée, prise d'avance | `core/src/test` |
+| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage, grille du mois, message du jour, choix de gommette, bouton +, pas de date passée, prise d'avance, journée qui commence à 4 h, ordre d'affichage, Décaler | `core/src/test` |
 | Tests unitaires app | Dépôt Room, ViewModels, export et import JSON, notifications et alarmes, réglages (Robolectric) | `app/src/test` |
 | Tests système | Scénarios bout en bout sur émulateur API 26, 30 et 34, dont notifications réelles et une vraie alarme Android | `app/src/androidTest` |
 | Migration de base | Base v1 avec données → v2, v2 → v3, v3 → v4, puis utilisation normale | `DatabaseSchemaTest` |
@@ -56,7 +56,13 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M33 | Importer un fichier qui n'est pas une sauvegarde (photo, texte) : refusé, données intactes | US-35 | Vrai sélecteur de fichiers |
 | M34 | Nouvelle tâche : dans le sélecteur de date et le calendrier du créneau, les jours passés sont grisés et ne se sélectionnent pas ; une tâche ancienne se modifie (nom, récurrence) sans erreur | US-01, US-04, US-09 | Rendu visuel du sélecteur Android selon la langue du téléphone |
 | M35 | Toucher le jour d'une tâche hebdomadaire prévue dans 3 jours › **Marquer faite** : gommette verte ; la fois suivante (dans 10 jours) n'offre pas le bouton ; « Annuler » juste après la remet à faire ; rouvrir le jour : aucun bouton pour la décocher | US-36 | Geste et rendu |
-| M36 | Cocher en avance une tâche prévue demain ; le lendemain : pas de rappel pour elle, rien dans « À faire aujourd'hui » | US-36, US-23 | Vrai passage de minuit, vraie notification |
+| M36 | Cocher en avance une tâche prévue demain ; le lendemain : pas de rappel pour elle, rien dans « À faire aujourd'hui » | US-36, US-23 | Vrai passage de 4 h, vraie notification |
+| M37 | **Frontière de 4 h** : dérouler les scénarios H1 à H22 de [scenarios-frontiere-4h.md](scenarios-frontiere-4h.md) avec les Outils de test, et au moins une fois en vrai : cocher une tâche du jour vers 1 h du matin | US-38 | Vraie nuit, vrai réveil |
+| M38 | Rappel du jour avec 3 tâches (flexible, ferme, créneau) : un résumé et 3 notifications groupées ; **Fait** et **Décaler** depuis le volet et depuis l'écran verrouillé ; Décaler absent pour la date ferme et le créneau | US-44 | Rendu du groupe selon la surcouche Android du téléphone, écran verrouillé |
+| M39 | Glisser sur le calendrier (semaine puis mois) : change de période ; glisser sur la liste du jour : coche seulement ; défiler verticalement : pas de changement de semaine | US-43 | Geste réel, sensibilité |
+| M40 | Semaine avec une absence et un jour chargé (3 gommettes) : hachures sous la lettre du jour, jusqu'en bas du bloc ; légende sous le calendrier, Masquer, fermer et rouvrir l'app : toujours masquée | US-41, US-45 | Rendu visuel |
+| M41 | Absences : commencer à saisir une absence avec 2 absences existantes : la liste se replie, le formulaire est entièrement visible clavier ouvert ; Ajouter ou Annuler : la liste revient | US-42 | Clavier réel, petite hauteur d'écran |
+| M42 | Créer une absence qui crée un conflit : aucune notification ; l'écran des conflits s'ouvre et le bandeau reste sur l'accueil | US-40, US-31 | Vraies notifications |
 
 ## 3. Historique
 
@@ -70,10 +76,11 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.6.0 | 6 | Vue mois, message d'accueil et réglage du prénom, choix de gommette, bouton + pré-rempli (tâche ou absence), import d'une sauvegarde ; pas de migration ; M28–M33 |
 | 0.6.1 | correctif | Pas de tâche dans le passé (sélecteurs, validation, bouton +, modification d'une tâche ancienne) : `PastDateRulesTest`, `PastDateFormViewModelTest`, `PastDateScenarioTest` ; M34 |
 | 0.6.2 | après MVP | Prise d'avance depuis la fenêtre du jour (US-36) : `AheadRulesTest`, `AheadRepositoryTest`, `AheadScenarioTest` ; M35–M36 |
+| 0.7.0 | 7 (ergonomie) | Journée à 4 h, ordre d'affichage, heure de réalisation, plus de notification de conflit, hachures, absences repliées, glisser sur le calendrier, notifications par tâche (Fait / Décaler), légende masquable ; heure réglable dans les Outils de test : `AppDayTest`, `ErgonomieTest`, `DayBoundaryRepositoryTest`, `TaskNotificationsTest`, `ErgonomieViewModelTest`, `Increment7ScenarioTest` ; test système de la notification de conflit retiré ; M37–M42, D6 ; pas de migration |
 
 ## 4. Outils de test (APK debug)
 
-Le menu « Outils de test » (appui long sur l'icône Hokori, APK debug seulement, voir le README) sert à dérouler plus vite les vérifications M9–M20 sans attendre minuit ni 9 h 30. Ses propres tests automatiques (`SimulatedTimeTest`, `DebugToolsTest`, `DebugToolsSystemTest`) font partie de la partie automatique ; la CI vérifie aussi qu'il est absent de l'APK release.
+Le menu « Outils de test » (appui long sur l'icône Hokori, APK debug seulement, voir le README) sert à dérouler plus vite les vérifications M9–M20 et M37 sans attendre 4 h ni 9 h 30. Ses propres tests automatiques (`SimulatedTimeTest`, `DebugToolsTest`, `DebugToolsSystemTest`) font partie de la partie automatique ; la CI vérifie aussi qu'il est absent de l'APK release.
 
 | # | Vérification |
 |---|---|
@@ -82,3 +89,4 @@ Le menu « Outils de test » (appui long sur l'icône Hokori, APK debug seulemen
 | D3 | Avec une tâche du jour : **Réveil dans 2 min**, écran verrouillé : le rappel arrive environ 2 min plus tard |
 | D4 | **Envoyer le rappel maintenant** sans tâche : message « Aucune tâche », pas de notification ; avec une tâche : notification « 1 tâche aujourd'hui » |
 | D5 | **Tout remettre au réel** : la date de l'app redevient la vraie date ; l'APK release (`assembleRelease`) n'a pas le raccourci |
+| D6 | **Aller à 1 h 00** : « Journée de l'app » = la veille de la date affichée, avec « (avant 4 h : encore la veille) » ; **Aller à** avec une heure tapée (ex. 02:30) ; heure illisible : message d'erreur ; **+1 h** / **−1 h** ; après **3 h 59**, attendre 1 à 2 min : la journée passe seule au lendemain |

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,9 +63,6 @@ class MainActivity : ComponentActivity() {
     /** Incrémenté à chaque appui sur une notification : retour à l'accueil, semaine du jour. */
     private val openTodayRequests = mutableIntStateOf(0)
 
-    /** Incrémenté à chaque appui sur la notification de conflits : écran « Conflits à arbitrer ». */
-    private val openConflictsRequests = mutableIntStateOf(0)
-
     /** Notifications autorisées ; relu à chaque retour dans l'app (l'utilisateur a pu changer le réglage). */
     private val notificationsEnabled = mutableStateOf(true)
 
@@ -99,7 +97,6 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         if (intent?.action == ACTION_OPEN_TODAY) openTodayRequests.intValue++
-        if (intent?.action == ACTION_OPEN_CONFLICTS) openConflictsRequests.intValue++
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -159,14 +156,6 @@ class MainActivity : ComponentActivity() {
                     }
 
                     if (screen != Nav.HOME) BackHandler { pop() }
-                    // Appui sur la notification de conflits : accueil puis « Conflits à arbitrer » (US-33).
-                    val openConflictsRequest = openConflictsRequests.intValue
-                    LaunchedEffect(openConflictsRequest) {
-                        if (openConflictsRequest > 0) {
-                            conflicts.reset()
-                            stack = "${Nav.HOME}/${Nav.CONFLICTS}"
-                        }
-                    }
                     // Appui sur une notification : accueil et liste du jour (US-23).
                     val openToday = openTodayRequests.intValue
                     LaunchedEffect(openToday) {
@@ -181,9 +170,12 @@ class MainActivity : ComponentActivity() {
                         val id = screen.removePrefix("EDIT:").toLongOrNull()
                         if (screen.startsWith("EDIT:") && id != null && form.state.value.editingId != id) form.startEdit(id)
                     }
+                    val legendHidden by app.settings.absenceLegendHidden.collectAsState()
                     when {
                         screen == Nav.HOME -> HomeScreen(
                             home,
+                            absenceLegendHidden = legendHidden,
+                            onAbsenceLegendHidden = app.settings::setAbsenceLegendHidden,
                             onCreateTask = { date ->
                                 form.reset(date) // formulaire neuf, pré-rempli sur la période affichée (US-18)
                                 push(Nav.CREATE)
@@ -238,8 +230,6 @@ class MainActivity : ComponentActivity() {
         /** Action des notifications : ouvrir l'accueil sur la liste du jour. */
         const val ACTION_OPEN_TODAY = "com.idoz.taskmanager.action.OPEN_TODAY"
 
-        /** Action de la notification de conflits : ouvrir « Conflits à arbitrer ». */
-        const val ACTION_OPEN_CONFLICTS = "com.idoz.taskmanager.action.OPEN_CONFLICTS"
         private const val KEY_ASKED = "notification_permission_asked"
     }
 }

@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Événements d'occurrences utiles aux notifications (US-25), appelés hors transaction.
@@ -41,8 +42,11 @@ interface OccurrenceEvents {
     /** Des dates flexibles viennent d'être décalées et restent à faire. */
     fun onShifted(notices: List<ShiftNotice>) {}
 
-    /** Une occurrence est réglée (faite) : son éventuelle notification de décalage n'a plus lieu d'être. */
-    fun onSettled(occurrenceId: Long) {}
+    /**
+     * Une occurrence de la tâche [taskId] est réglée (faite ou décalée depuis une notification) :
+     * sa notification n'a plus lieu d'être.
+     */
+    fun onSettled(occurrenceId: Long, taskId: Long) {}
 
     /**
      * Le nombre de conflits d'absence à arbitrer a changé (US-33) : [created] nouveaux conflits,
@@ -58,7 +62,11 @@ interface OccurrenceEvents {
 class TaskRepository(
     private val db: AppDatabase,
     private val clock: Clock,
-    private val now: () -> Long = System::currentTimeMillis,
+    /**
+     * Instant courant en millisecondes (heure de réalisation, dates de création, export). Par
+     * défaut l'heure de l'app, pour rester cohérent avec le temps simulé des outils de test.
+     */
+    private val now: () -> Long = { clock.now().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() },
     private val events: OccurrenceEvents = OccurrenceEvents.NONE,
 ) {
     private val taskDao = db.taskDao()
@@ -251,7 +259,11 @@ class TaskRepository(
                 }
                 if (updated != occ) occurrenceDao.update(entity.withDelay(updated))
                 if (DelayEngine.shiftToNotify(occ, updated)) {
-                    notices += ShiftNotice(updated.id, task.name, updated.originalDate, updated.date, updated.shifts)
+                    val origin = entity.originDate ?: occ.originalDate.toEpochDay()
+                    val next = occurrenceDao.nextStart(task.id, origin)?.toDate()
+                    val blocked: (LocalDate) -> Boolean = if (task.awayOk) { _ -> false } else calendar::isBlocked
+                    val postponable = DelayEngine.postpone(updated, DelayPolicy.FLEXIBLE, next, today, blocked) != null
+                    notices += ShiftNotice(updated.id, task.id, task.name, updated.originalDate, updated.date, updated.shifts, postponable)
                 }
             }
         }
@@ -316,7 +328,7 @@ class TaskRepository(
             )
             true
         }
-        if (changed) events.onSettled(occurrenceId)
+        if (changed) events.onSettled(occurrenceId, taskIdOf(occurrenceId))
         if (conflictCleared) events.onConflicts(0, occurrenceDao.pendingCount())
         return changed
     }
@@ -332,8 +344,50 @@ class TaskRepository(
             occurrenceDao.update(entity.withDelay(done).copy(doneAt = now()))
             true
         }
-        events.onSettled(occurrenceId)
+        events.onSettled(occurrenceId, taskIdOf(occurrenceId))
         return changed
+    }
+
+    private suspend fun taskIdOf(occurrenceId: Long): Long = taskIdOfOccurrence(occurrenceId) ?: -1L
+
+    /** Tâche d'une occurrence, ou null si elle n'existe plus. */
+    suspend fun taskIdOfOccurrence(occurrenceId: Long): Long? = occurrenceDao.byId(occurrenceId)?.taskId
+
+    /** Règle de décalage d'une occurrence : décalage manuel possible, ou null (incrément 7). */
+    private suspend fun postponed(entity: OccurrenceEntity, task: TaskEntity, calendar: AbsenceCalendar): Occurrence? {
+        if (!task.active || task.scheduleType == TYPE_SLOT || task.firm) return null
+        val occ = entity.toOccurrence()
+        val origin = entity.originDate ?: occ.originalDate.toEpochDay()
+        val next = occurrenceDao.nextStart(task.id, origin)?.toDate()
+        val blocked: (LocalDate) -> Boolean = if (task.awayOk) { _ -> false } else calendar::isBlocked
+        return DelayEngine.postpone(occ, DelayPolicy.FLEXIBLE, next, today(), blocked)
+    }
+
+    /**
+     * Bouton « Décaler » d'une notification (incrément 7) : la date flexible du jour passe au
+     * lendemain, comme un décalage automatique (compté dans la limite de 2). Renvoie vrai si
+     * l'occurrence a changé ; faux si ce n'est pas (ou plus) permis.
+     */
+    suspend fun postpone(occurrenceId: Long): Boolean {
+        val changed = db.withTransaction {
+            val entity = occurrenceDao.byId(occurrenceId) ?: return@withTransaction false
+            val task = taskDao.byId(entity.taskId) ?: return@withTransaction false
+            val after = postponed(entity, task, calendar()) ?: return@withTransaction false
+            occurrenceDao.update(entity.withDelay(after))
+            true
+        }
+        if (changed) events.onSettled(occurrenceId, taskIdOf(occurrenceId))
+        return changed
+    }
+
+    /** Occurrences de [items] que « Décaler » peut reporter au lendemain (incrément 7). */
+    suspend fun postponableIds(items: List<OccurrenceView>): Set<Long> {
+        val calendar = calendar()
+        return items.filter { !it.isSlot && !it.isFirm }.mapNotNull { item ->
+            val entity = occurrenceDao.byId(item.occurrenceId) ?: return@mapNotNull null
+            val task = taskDao.byId(entity.taskId) ?: return@mapNotNull null
+            item.occurrenceId.takeIf { postponed(entity, task, calendar) != null }
+        }.toSet()
     }
 
     /** Occurrences de « À faire aujourd'hui » (US-11), pour le rappel quotidien (US-23). */

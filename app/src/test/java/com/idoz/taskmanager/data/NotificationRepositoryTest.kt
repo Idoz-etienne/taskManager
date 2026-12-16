@@ -29,7 +29,7 @@ class NotificationRepositoryTest {
                 shifted += notices
             }
 
-            override fun onSettled(occurrenceId: Long) {
+            override fun onSettled(occurrenceId: Long, taskId: Long) {
                 settled += occurrenceId
             }
         },

@@ -14,11 +14,20 @@ class DebugSettings(context: Context, name: String = NAME) {
 
     var time: SimulatedTime
         get() = SimulatedTime(
-            offsetDays = prefs.getLong(KEY_OFFSET, 0),
+            // Avant la 0.7.0, le décalage était en jours (clé « offset_days ») : repris en minutes.
+            offsetMinutes = if (prefs.contains(KEY_OFFSET_MINUTES)) {
+                prefs.getLong(KEY_OFFSET_MINUTES, 0)
+            } else {
+                prefs.getLong(KEY_OFFSET_DAYS, 0) * SimulatedTime.MINUTES_PER_DAY
+            },
             alarm = SimulatedAlarm.decode(prefs.getString(KEY_ALARM, null)),
         )
         set(value) {
-            prefs.edit().putLong(KEY_OFFSET, value.offsetDays).putString(KEY_ALARM, value.alarm.encode()).commit()
+            prefs.edit()
+                .remove(KEY_OFFSET_DAYS)
+                .putLong(KEY_OFFSET_MINUTES, value.offsetMinutes)
+                .putString(KEY_ALARM, value.alarm.encode())
+                .commit()
         }
 
     fun clear() {
@@ -27,7 +36,8 @@ class DebugSettings(context: Context, name: String = NAME) {
 
     companion object {
         const val NAME = "debug_tools"
-        private const val KEY_OFFSET = "offset_days"
+        private const val KEY_OFFSET_DAYS = "offset_days"
+        private const val KEY_OFFSET_MINUTES = "offset_minutes"
         private const val KEY_ALARM = "alarm"
     }
 }

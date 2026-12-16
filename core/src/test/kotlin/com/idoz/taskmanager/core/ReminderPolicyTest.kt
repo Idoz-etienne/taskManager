@@ -98,4 +98,40 @@ class ReminderPolicyTest {
     fun `les secondes et nanosecondes de l'alarme sont ignorees`() {
         assertEquals(LocalTime.of(7, 15), ReminderPolicy.timeFor(tue, LocalDateTime.of(tue, LocalTime.of(7, 15, 0, 123))))
     }
+
+    // ------------------------------------------------ Journée qui commence à 4 h (incrément 7)
+
+    @Test
+    fun `a 1 h du matin le jour traite est encore la veille, prochain rappel le jour meme`() {
+        // Mercredi 1 h = encore mardi pour l'app ; mardi traité → rappel de mercredi à 9 h 30.
+        assertEquals(ScheduleAt(at(wed, 9, 30)), ReminderPolicy.decide(at(wed, 1), null, tue, at(tue, 9, 30)))
+    }
+
+    @Test
+    fun `a 1 h du matin avec le reveil de 7 h, rappel a 7 h le matin meme`() {
+        assertEquals(ScheduleAt(at(wed, 7)), ReminderPolicy.decide(at(wed, 1), at(wed, 7), tue, at(tue, 9, 30)))
+    }
+
+    @Test
+    fun `rappel de la veille jamais envoye, rattrape a 1 h car on est encore la veille`() {
+        assertEquals(FireNow, ReminderPolicy.decide(at(wed, 1), null, null, planned = at(tue, 9, 30)))
+    }
+
+    @Test
+    fun `rappel de la veille jamais envoye, plus rattrape a partir de 4 h`() {
+        assertEquals(ScheduleAt(at(wed, 9, 30)), ReminderPolicy.decide(at(wed, 4), null, null, planned = at(tue, 9, 30)))
+    }
+
+    @Test
+    fun `une alarme avant 4 h est ignoree, rappel a 9 h 30`() {
+        assertEquals(LocalTime.of(9, 30), ReminderPolicy.timeFor(wed, at(wed, 3, 30)))
+        assertEquals(LocalTime.of(4, 0), ReminderPolicy.timeFor(wed, at(wed, 4)))
+        // Mardi 23 h, mardi traité, réveil à 3 h 30 mercredi : rappel de mercredi à 9 h 30.
+        assertEquals(ScheduleAt(at(wed, 9, 30)), ReminderPolicy.decide(at(tue, 23), at(wed, 3, 30), tue, null))
+    }
+
+    @Test
+    fun `a 3 h 59 apres traitement, pas de second rappel avant le matin`() {
+        assertEquals(ScheduleAt(at(wed, 9, 30)), ReminderPolicy.decide(at(wed, 3, 59), null, tue, null))
+    }
 }

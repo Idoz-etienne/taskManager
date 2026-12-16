@@ -71,6 +71,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.idoz.taskmanager.ui.components.HatchSwatch
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.ui.components.hatched
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -104,6 +110,9 @@ fun HomeScreen(
     /** Bouton + › Nouvelle absence, dates pré-remplies (US-18). */
     onCreateAbsence: (DateSpan) -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    /** Légende des absences masquée (incrément 7), mémorisée dans les réglages. */
+    absenceLegendHidden: Boolean = false,
+    onAbsenceLegendHidden: (Boolean) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -178,10 +187,25 @@ fun HomeScreen(
                 )
             }
             item {
-                if (state.view == PeriodKind.MONTH) {
-                    MonthGridView(state.days, state.month, state.today, onDayClick = { selectedDay = it })
-                } else {
-                    WeekStrip(state.days, state.today, onDayClick = { selectedDay = it })
+                // Glisser horizontalement sur le calendrier : période précédente / suivante (incrément 7).
+                Box(Modifier.testTag(TAG_CALENDAR).swipePeriod(onPrevious = viewModel::previous, onNext = viewModel::next)) {
+                    if (state.view == PeriodKind.MONTH) {
+                        MonthGridView(state.days, state.month, state.today, onDayClick = { selectedDay = it })
+                    } else {
+                        WeekStrip(state.days, state.today, onDayClick = { selectedDay = it })
+                    }
+                }
+            }
+            val legend = state.periodAbsences
+            if (legend.isNotEmpty()) {
+                item {
+                    AbsenceLegend(
+                        absences = legend,
+                        title = if (state.view == PeriodKind.MONTH) "Absences ce mois-ci" else "Absences cette semaine",
+                        periodStart = state.period.start,
+                        hidden = absenceLegendHidden,
+                        onHiddenChange = onAbsenceLegendHidden,
+                    )
                 }
             }
             item {
@@ -460,19 +484,23 @@ private fun WeekHeader(
 @Composable
 private fun WeekStrip(days: List<DayPlan>, today: LocalDate, onDayClick: (LocalDate) -> Unit) {
     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, tonalElevation = 0.dp, shadowElevation = 1.dp) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp)) {
-            days.forEach { day -> DayColumn(day, today, Modifier.weight(1f), onClick = { onDayClick(day.date) }) }
+        // Hauteur commune : les hachures d'un jour d'absence descendent jusqu'en bas du bloc (incrément 7).
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 12.dp, horizontal = 4.dp)) {
+            days.forEach { day -> DayColumn(day, today, Modifier.weight(1f).fillMaxHeight(), onClick = { onDayClick(day.date) }) }
         }
     }
 }
 
+/**
+ * Un jour de la semaine. Un jour d'absence est hachuré sous la lettre du jour, jusqu'en bas du
+ * bloc semaine (incrément 7).
+ */
 @Composable
 private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClick: () -> Unit) {
     val absence = day.absences.firstOrNull()
     Column(
         modifier
             .clip(RoundedCornerShape(8.dp))
-            .hatched(absence?.hatch)
             .clickable(onClickLabel = "Voir le jour", onClick = onClick)
             .semantics {
                 contentDescription = day.date.dayMonthLabel()
@@ -482,42 +510,122 @@ private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClic
     ) {
         Text(day.date.dayInitial(), color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(4.dp))
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(if (day.isToday) Ink else Color.Transparent),
-        ) {
-            Text(
-                day.date.dayOfMonth.toString(),
-                color = if (day.isToday) Color.White else Ink,
-                fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-            )
-        }
-        Spacer(Modifier.height(6.dp))
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.heightIn(min = 20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(8.dp))
+                .hatched(absence?.hatch)
+                .then(if (absence != null) Modifier.testTag(TAG_HATCHED) else Modifier),
         ) {
-            val stickers = day.entries.map { it to Planner.outlineOn(it, day.date, today) } +
-                day.ghosts.map { it to StickerOutline.GHOST }
-            stickers.take(MAX_STICKERS_PER_DAY).forEach { (entry, outline) ->
-                StickerView(
-                    entry.sticker,
-                    status = entry.status,
-                    size = 16.dp,
-                    contentDescription = entry.taskName,
-                    outline = outline,
-                    stateDescription = stickerState(entry.status, outline),
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(if (day.isToday) Ink else Color.Transparent),
+            ) {
+                Text(
+                    day.date.dayOfMonth.toString(),
+                    color = if (day.isToday) Color.White else Ink,
+                    fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
                 )
             }
-            val extra = stickers.size - MAX_STICKERS_PER_DAY
-            if (extra > 0) Text("+$extra", fontSize = 11.sp, color = Muted)
+            Spacer(Modifier.height(6.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.heightIn(min = 20.dp).padding(bottom = 4.dp),
+            ) {
+                val stickers = day.entries.map { it to Planner.outlineOn(it, day.date, today) } +
+                    day.ghosts.map { it to StickerOutline.GHOST }
+                stickers.take(MAX_STICKERS_PER_DAY).forEach { (entry, outline) ->
+                    StickerView(
+                        entry.sticker,
+                        status = entry.status,
+                        size = 16.dp,
+                        contentDescription = entry.taskName,
+                        outline = outline,
+                        stateDescription = stickerState(entry.status, outline),
+                    )
+                }
+                val extra = stickers.size - MAX_STICKERS_PER_DAY
+                if (extra > 0) Text("+$extra", fontSize = 11.sp, color = Muted)
+            }
         }
     }
 }
+
+/**
+ * Glisser horizontalement : vers la gauche = période suivante, vers la droite = précédente
+ * (incrément 7). Un geste trop court ne fait rien ; un simple toucher reste un toucher de jour.
+ */
+private fun Modifier.swipePeriod(onPrevious: () -> Unit, onNext: () -> Unit): Modifier = pointerInput(Unit) {
+    val threshold = SWIPE_THRESHOLD.toPx()
+    var total = 0f
+    detectHorizontalDragGestures(
+        onDragStart = { total = 0f },
+        onDragEnd = {
+            when {
+                total > threshold -> onPrevious()
+                total < -threshold -> onNext()
+            }
+        },
+        onHorizontalDrag = { change, dx ->
+            change.consume()
+            total += dx
+        },
+    )
+}
+
+private val SWIPE_THRESHOLD = 48.dp
+
+/** Légende des absences de la période (incrément 7) : masquable, l'app s'en souvient. */
+@Composable
+private fun AbsenceLegend(
+    absences: List<Absence>,
+    title: String,
+    periodStart: LocalDate,
+    hidden: Boolean,
+    onHiddenChange: (Boolean) -> Unit,
+) {
+    if (hidden) {
+        TextButton(onClick = { onHiddenChange(false) }, modifier = Modifier.testTag(TAG_LEGEND_SHOW)) {
+            val n = absences.size
+            Text("Afficher la légende des absences ($n)", color = Muted, fontSize = 13.sp)
+        }
+        return
+    }
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp, modifier = Modifier.testTag(TAG_LEGEND)) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onHiddenChange(true) }) { Text("Masquer", color = Muted) }
+            }
+            absences.forEach { a ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                    HatchSwatch(a.hatch)
+                    Spacer(Modifier.width(10.dp))
+                    Text("${a.name} : ${legendDates(a, periodStart)}", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Text("Touchez un jour pour voir ses tâches.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+/** « ven. 11 déc. – dim. 13 déc. », « jusqu'au mer. 2 déc. » si l'absence a commencé avant la période. */
+private fun legendDates(a: Absence, periodStart: LocalDate): String = when {
+    a.start.isBefore(periodStart) -> "jusqu'au ${a.end.shortLabel()}"
+    a.start == a.end -> a.start.shortLabel()
+    else -> "${a.start.shortLabel()} – ${a.end.shortLabel()}"
+}
+
+const val TAG_CALENDAR = "home_calendar"
+const val TAG_HATCHED = "home_hatched_day"
+const val TAG_LEGEND = "home_absence_legend"
+const val TAG_LEGEND_SHOW = "home_absence_legend_show"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

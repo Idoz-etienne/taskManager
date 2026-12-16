@@ -64,6 +64,13 @@ data class HomeUiState(
     /** La période affichée contient aujourd'hui (sinon : bouton « Aujourd'hui »). */
     val showsToday: Boolean get() = today in period
 
+    /** Légende des absences (incrément 7) : absences qui touchent la période affichée, par date. */
+    val periodAbsences: List<Absence>
+        get() = days.flatMap { it.absences }
+            .distinctBy { it.id }
+            .filter { !it.end.isBefore(period.start) && !it.start.isAfter(period.end) }
+            .sortedWith(compareBy({ it.start }, { it.id }))
+
     /** Bouton + (US-18) : date proposée pour une nouvelle tâche. */
     val newTaskDate: LocalDate get() = QuickAdd.taskDate(period.start, period.end, today)
 

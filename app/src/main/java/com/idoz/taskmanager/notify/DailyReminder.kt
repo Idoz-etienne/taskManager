@@ -1,5 +1,6 @@
 package com.idoz.taskmanager.notify
 
+import com.idoz.taskmanager.core.AppDay
 import com.idoz.taskmanager.core.ReminderPolicy
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.sync.Mutex
@@ -45,9 +46,9 @@ class DailyReminder(
                     if (absence != null) {
                         notifier.showAbsenceStart(absence.first, absence.second, items)
                     } else {
-                        notifier.showReminder(items)
+                        notifier.showReminder(items, repo.postponableIds(items))
                     }
-                    store.lastHandledDay = now().toLocalDate()
+                    store.lastHandledDay = AppDay.of(now())
                 }
                 is ReminderPolicy.Decision.ScheduleAt -> {
                     store.planned = decision.at
