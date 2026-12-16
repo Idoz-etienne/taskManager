@@ -49,7 +49,7 @@ class ErgonomieViewModelTest {
     }
 
     @Test
-    fun `calendrier - le jour liste a faire avant faites`() = runBlocking {
+    fun `calendrier - le jour liste a faire avant faites`() = runBlocking<Unit> {
         repo.createTask("Arroser", Schedule.Fixed(day(15)))
         repo.createTask("Balai", Schedule.Fixed(day(15)))
         repo.markDone(repo.todayItems().first { it.taskName == "Arroser" }.occurrenceId)
@@ -84,7 +84,7 @@ class ErgonomieViewModelTest {
     }
 
     @Test
-    fun `legende - absences de la periode affichee seulement`() = runBlocking {
+    fun `legende - absences de la periode affichee seulement`() = runBlocking<Unit> {
         repo.addAbsence("Lyon", day(18), day(20))
         repo.addAbsence("Bretagne", day(28), day(31))
         val vm = HomeViewModel(repo)
@@ -108,7 +108,7 @@ class ErgonomieViewModelTest {
     }
 
     @Test
-    fun `absences - liste repliee pendant la saisie, redepliee a l'enregistrement`() = runBlocking {
+    fun `absences - liste repliee pendant la saisie, redepliee a l'enregistrement`() = runBlocking<Unit> {
         val vm = AbsencesViewModel(repo)
         assertFalse(vm.entering.value)
         vm.onNameChange("Lyon")
@@ -120,7 +120,7 @@ class ErgonomieViewModelTest {
     }
 
     @Test
-    fun `absences - repliee aussi en modification et depuis le bouton +, redepliee a l'annulation`() = runBlocking {
+    fun `absences - repliee aussi en modification et depuis le bouton +, redepliee a l'annulation`() = runBlocking<Unit> {
         repo.addAbsence("Lyon", day(18), day(20))
         val vm = AbsencesViewModel(repo)
         val lyon = withTimeout(5_000) { vm.state.first { it.shown.isNotEmpty() } }.shown.single().absence

@@ -107,7 +107,7 @@ class TaskNotificationsTest {
     }
 
     @Test
-    fun `rappel - un resume et une notification par tache, avec leurs boutons`() = runBlocking {
+    fun `rappel - un resume et une notification par tache, avec leurs boutons`() = runBlocking<Unit> {
         env.repository.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
         env.repository.createTask("Loyer", Schedule.Fixed(DEMO_DAY), firm = true)
         env.repository.createTask("Balai", Schedule.Slot(day(14), day(20)))
@@ -127,7 +127,7 @@ class TaskNotificationsTest {
     }
 
     @Test
-    fun `bouton Fait - tache faite, sa notification disparait`() = runBlocking {
+    fun `bouton Fait - tache faite, sa notification disparait`() = runBlocking<Unit> {
         env.repository.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
         env.repository.createTask("Balai", Schedule.Fixed(DEMO_DAY))
         syncAt(DEMO_DAY.atTime(9, 30))
@@ -139,7 +139,7 @@ class TaskNotificationsTest {
     }
 
     @Test
-    fun `bouton Decaler - reportee au lendemain, notification retiree`() = runBlocking {
+    fun `bouton Decaler - reportee au lendemain, notification retiree`() = runBlocking<Unit> {
         env.repository.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
         syncAt(DEMO_DAY.atTime(9, 30))
         press(taskNotification("Arroser")!!, "Décaler")
@@ -151,7 +151,7 @@ class TaskNotificationsTest {
     }
 
     @Test
-    fun `bouton Fait a 1 h du matin - compte pour la veille`() = runBlocking {
+    fun `bouton Fait a 1 h du matin - compte pour la veille`() = runBlocking<Unit> {
         env.repository.createTask("Vaisselle", Schedule.Fixed(DEMO_DAY))
         syncAt(DEMO_DAY.atTime(9, 30))
         val n = taskNotification("Vaisselle")!!
@@ -163,7 +163,7 @@ class TaskNotificationsTest {
     }
 
     @Test
-    fun `decalage automatique a 4 h - notification de la tache avec Fait, Decaler, Deja faite`() = runBlocking {
+    fun `decalage automatique a 4 h - notification de la tache avec Fait, Decaler, Deja faite`() = runBlocking<Unit> {
         env.repository.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
         syncAt(DEMO_DAY.atTime(9, 30))
         syncAt(day(16).atTime(3, 59))
@@ -187,7 +187,7 @@ class TaskNotificationsTest {
     }
 
     @Test
-    fun `conflit d'absence - aucune notification`() = runBlocking {
+    fun `conflit d'absence - aucune notification`() = runBlocking<Unit> {
         env.repository.createTask("Relevé", Schedule.Fixed(day(22)), firm = true)
         env.repository.addAbsence("Vacances", day(21), day(27))
         assertEquals(1, env.repository.observePendingCount().first())

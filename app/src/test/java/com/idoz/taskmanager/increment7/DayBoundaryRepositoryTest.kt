@@ -49,7 +49,7 @@ class DayBoundaryRepositoryTest {
         repo.observeBetween(day(1), day(31)).first().single { it.taskName == name }
 
     @Test
-    fun `a 1 h du matin on coche encore la tache de la veille`() = runBlocking {
+    fun `a 1 h du matin on coche encore la tache de la veille`() = runBlocking<Unit> {
         repo.createTask("Vaisselle", Schedule.Fixed(DEMO_DAY))
         at(16, 1)
         assertEquals(DEMO_DAY, repo.today())
@@ -61,7 +61,7 @@ class DayBoundaryRepositoryTest {
     }
 
     @Test
-    fun `date flexible - pas decalee a 3 h 59, decalee a 4 h`() = runBlocking {
+    fun `date flexible - pas decalee a 3 h 59, decalee a 4 h`() = runBlocking<Unit> {
         repo.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
         at(16, 3, 59)
         assertEquals(0, single("Arroser").shifts)
@@ -71,7 +71,7 @@ class DayBoundaryRepositoryTest {
     }
 
     @Test
-    fun `date ferme - pas manquee a 1 h, manquee a 4 h`() = runBlocking {
+    fun `date ferme - pas manquee a 1 h, manquee a 4 h`() = runBlocking<Unit> {
         repo.createTask("Loyer", Schedule.Fixed(DEMO_DAY), firm = true)
         at(16, 1)
         assertEquals(OccurrenceStatus.TODO, single("Loyer").status)
@@ -80,7 +80,7 @@ class DayBoundaryRepositoryTest {
     }
 
     @Test
-    fun `creneau - en retard seulement a partir de 4 h le lendemain de sa fin`() = runBlocking {
+    fun `creneau - en retard seulement a partir de 4 h le lendemain de sa fin`() = runBlocking<Unit> {
         repo.createTask("Balai", Schedule.Slot(day(14), DEMO_DAY))
         at(16, 2)
         val late = repo.todayItems().single()
@@ -90,7 +90,7 @@ class DayBoundaryRepositoryTest {
     }
 
     @Test
-    fun `dimanche 1 h - encore la semaine en cours pour une tache hebdo`() = runBlocking {
+    fun `dimanche 1 h - encore la semaine en cours pour une tache hebdo`() = runBlocking<Unit> {
         // Lundi 21 déc. 1 h : le créneau lun. 14 – dim. 20 se coche encore, sans retard.
         repo.createTask("Draps", Schedule.Slot(day(14), day(20)))
         at(21, 1)
@@ -100,7 +100,7 @@ class DayBoundaryRepositoryTest {
     }
 
     @Test
-    fun `heure de realisation enregistree en heure de l'app`() = runBlocking {
+    fun `heure de realisation enregistree en heure de l'app`() = runBlocking<Unit> {
         val clock = FixedClock(day(16), LocalTime.of(1, 30))
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).build()
         try {
@@ -116,7 +116,7 @@ class DayBoundaryRepositoryTest {
     }
 
     @Test
-    fun `decaler - date flexible du jour reportee au lendemain, comptee dans la limite`() = runBlocking {
+    fun `decaler - date flexible du jour reportee au lendemain, comptee dans la limite`() = runBlocking<Unit> {
         repo.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
         val id = repo.todayItems().single().occurrenceId
         assertEquals(setOf(id), repo.postponableIds(repo.todayItems()))
@@ -133,7 +133,7 @@ class DayBoundaryRepositoryTest {
     }
 
     @Test
-    fun `decaler - refuse pour date ferme et creneau, permis pour une hebdo flexible`() = runBlocking {
+    fun `decaler - refuse pour date ferme et creneau, permis pour une hebdo flexible`() = runBlocking<Unit> {
         repo.createTask("Loyer", Schedule.Fixed(DEMO_DAY), firm = true)
         repo.createTask("Balai", Schedule.Slot(day(14), DEMO_DAY))
         repo.createTask("Poubelles", Schedule.Fixed(DEMO_DAY, Recurrence.EveryWeeks(1)))
