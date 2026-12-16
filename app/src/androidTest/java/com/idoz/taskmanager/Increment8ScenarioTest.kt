@@ -139,10 +139,12 @@ class Increment8ScenarioTest {
         waitForText("Cuisine (1)")
         waitForText("Salon (1)")
         waitForText("Sans catégorie (1)")
-        compose.onNodeWithText("Salon").performClick()
+        // Puce au bout d'une ligne qui défile horizontalement : la faire venir à l'écran.
+        click("Salon")
         compose.waitUntilDoesNotExist(hasText("Vaisselle"), 5_000)
         waitForText("Balai")
-        compose.onNodeWithText("Sans catégorie").performClick()
+        // Puce au bout d'une ligne qui défile horizontalement : la faire venir à l'écran.
+        click("Sans catégorie")
         waitForText("Loyer")
         compose.waitUntilDoesNotExist(hasText("Balai"), 5_000)
     }

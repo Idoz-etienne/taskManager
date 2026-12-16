@@ -42,7 +42,7 @@ class CategoryRepositoryTest {
     private val once = Schedule.Fixed(DEMO_DAY)
 
     @Test
-    fun `creer, lister par nom, nom en double refuse`() = runBlocking {
+    fun `creer, lister par nom, nom en double refuse`() = runBlocking<Unit> {
         category("Salon", StickerShape.STAR)
         category("  cuisine ", StickerShape.DROP)
         assertEquals(listOf("cuisine", "Salon"), repo.categories().map { it.name })
@@ -53,7 +53,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `renommer, en double refuse, son propre nom permis`() = runBlocking {
+    fun `renommer, en double refuse, son propre nom permis`() = runBlocking<Unit> {
         val salon = category("Salon", StickerShape.STAR)
         category("Cuisine", StickerShape.DROP)
         assertIs<CategoryResult.Invalid>(repo.updateCategory(salon, "cuisine", StickerShape.STAR))
@@ -62,7 +62,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `une tache creee dans une categorie en prend la forme`() = runBlocking {
+    fun `une tache creee dans une categorie en prend la forme`() = runBlocking<Unit> {
         val cuisine = category("Cuisine", StickerShape.HEART)
         repo.createTask("Vaisselle", once, categoryId = cuisine)
         repo.createTask("Évier", once, categoryId = cuisine)
@@ -76,7 +76,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `gommette choisie d'une autre forme, forme changee a la main`() = runBlocking {
+    fun `gommette choisie d'une autre forme, forme changee a la main`() = runBlocking<Unit> {
         val cuisine = category("Cuisine", StickerShape.HEART)
         repo.createTask("Vaisselle", once, sticker = Sticker(StickerShape.SQUARE, StickerColor.AQUA), categoryId = cuisine)
         val t = task("Vaisselle")
@@ -85,7 +85,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `sans categorie, attribution automatique inchangee`() = runBlocking {
+    fun `sans categorie, attribution automatique inchangee`() = runBlocking<Unit> {
         repo.createTask("Loyer", once)
         val t = task("Loyer")
         assertNull(t.categoryId)
@@ -93,7 +93,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `changer la forme d'une categorie met a jour ses taches sauf celles changees a la main`() = runBlocking {
+    fun `changer la forme d'une categorie met a jour ses taches sauf celles changees a la main`() = runBlocking<Unit> {
         val cuisine = category("Cuisine", StickerShape.HEART)
         repo.createTask("Vaisselle", once, categoryId = cuisine)
         repo.createTask("Four", once, sticker = Sticker(StickerShape.SQUARE, StickerColor.AQUA), categoryId = cuisine)
@@ -109,7 +109,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `nouvelle forme de categorie, couleur changee si le couple est deja pris`() = runBlocking {
+    fun `nouvelle forme de categorie, couleur changee si le couple est deja pris`() = runBlocking<Unit> {
         val cuisine = category("Cuisine", StickerShape.HEART)
         repo.createTask("Vaisselle", once, sticker = Sticker(StickerShape.HEART, StickerColor.PEACH), categoryId = cuisine)
         repo.createTask("Loyer", once, sticker = Sticker(StickerShape.DROP, StickerColor.PEACH))
@@ -120,7 +120,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `changer de categorie en modification, la tache prend la nouvelle forme`() = runBlocking {
+    fun `changer de categorie en modification, la tache prend la nouvelle forme`() = runBlocking<Unit> {
         val cuisine = category("Cuisine", StickerShape.HEART)
         val salon = category("Salon", StickerShape.STAR)
         repo.createTask("Balai", once, categoryId = cuisine)
@@ -140,7 +140,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `supprimer une categorie, ses taches passent sans categorie et gardent leur gommette`() = runBlocking {
+    fun `supprimer une categorie, ses taches passent sans categorie et gardent leur gommette`() = runBlocking<Unit> {
         val cuisine = category("Cuisine", StickerShape.HEART)
         repo.createTask("Vaisselle", once, categoryId = cuisine)
         val before = task("Vaisselle").sticker
@@ -152,7 +152,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `export puis import avec les categories`() = runBlocking {
+    fun `export puis import avec les categories`() = runBlocking<Unit> {
         val cuisine = category("Cuisine", StickerShape.HEART)
         repo.createTask("Vaisselle", once, categoryId = cuisine)
         repo.createTask("Four", once, sticker = Sticker(StickerShape.SQUARE, StickerColor.AQUA), categoryId = cuisine)
@@ -175,7 +175,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `import d'un ancien export sans categories`() = runBlocking {
+    fun `import d'un ancien export sans categories`() = runBlocking<Unit> {
         repo.createTask("Loyer", once)
         val root = JSONObject(repo.exportJson("0.7.0"))
         root.remove("categories")
@@ -190,7 +190,7 @@ class CategoryRepositoryTest {
     }
 
     @Test
-    fun `import refuse une categorie inconnue ou un nom en double`() = runBlocking {
+    fun `import refuse une categorie inconnue ou un nom en double`() = runBlocking<Unit> {
         val cuisine = category("Cuisine", StickerShape.HEART)
         repo.createTask("Vaisselle", once, categoryId = cuisine)
         val root = JSONObject(repo.exportJson("0.8.0"))
