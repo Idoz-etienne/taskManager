@@ -48,7 +48,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.core.Category
+import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.Recurrence
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.FilterChip
+import com.idoz.taskmanager.ui.components.CategoryDialog
+import com.idoz.taskmanager.ui.components.CategoryShapeView
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerChoice
 import com.idoz.taskmanager.core.StickerColor
@@ -87,6 +93,8 @@ fun CreateTaskScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var stickerPicker by rememberSaveable { mutableStateOf(false) }
     val stickerChoices by viewModel.stickerChoices.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    var newCategory by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.finished) { if (state.finished) onSaved() }
 
@@ -123,6 +131,13 @@ fun CreateTaskScreen(
                 imeAction = ImeAction.Done,
             ),
             modifier = Modifier.fillMaxWidth(),
+        )
+
+        CategoryField(
+            categories = categories,
+            selected = state.categoryId,
+            onSelect = viewModel::onCategoryChange,
+            onNew = { newCategory = true },
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -282,6 +297,19 @@ fun CreateTaskScreen(
         )
     }
 
+    if (newCategory) {
+        CategoryDialog(
+            existing = categories,
+            editing = null,
+            defaultShape = CategoryRules.defaultShape(categories.map { it.shape }),
+            onDismiss = { newCategory = false },
+            onConfirm = { name, shape ->
+                viewModel.createCategory(name, shape)
+                newCategory = false
+            },
+        )
+    }
+
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -295,6 +323,39 @@ fun CreateTaskScreen(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annuler") } },
         )
+    }
+}
+
+/**
+ * Catégorie facultative (US-48) : « Aucune », une catégorie existante, ou « + Nouvelle » pour en
+ * créer une sans quitter le formulaire.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CategoryField(
+    categories: List<Category>,
+    selected: Long?,
+    onSelect: (Long?) -> Unit,
+    onNew: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("Catégorie (facultative)", style = MaterialTheme.typography.labelLarge, color = Muted)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        ) {
+            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text("Aucune") })
+            categories.forEach { c ->
+                FilterChip(
+                    selected = selected == c.id,
+                    onClick = { onSelect(c.id) },
+                    label = { Text(c.name) },
+                    leadingIcon = { CategoryShapeView(c.shape, size = 16.dp) },
+                )
+            }
+            TextButton(onClick = onNew) { Text("+ Nouvelle catégorie", color = Ink) }
+        }
     }
 }
 

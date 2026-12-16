@@ -49,7 +49,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         TextButton(onClick = onBack) { Text("‹ Retour") }
         Text("Sauvegarde", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Exportez vos tâches, leur historique et vos absences dans un fichier JSON (non chiffré), " +
+            "Exportez vos tâches, leur historique, leurs catégories et vos absences dans un fichier JSON (non chiffré), " +
                 "à conserver hors du téléphone.",
             color = Muted,
         )

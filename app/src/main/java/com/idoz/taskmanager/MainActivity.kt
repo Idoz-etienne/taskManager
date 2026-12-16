@@ -30,6 +30,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.idoz.taskmanager.ui.absences.AbsencesScreen
 import com.idoz.taskmanager.ui.absences.AbsencesViewModel
 import com.idoz.taskmanager.ui.backup.BackupScreen
+import com.idoz.taskmanager.ui.categories.CategoriesScreen
+import com.idoz.taskmanager.ui.categories.CategoriesViewModel
 import com.idoz.taskmanager.ui.conflicts.ConflictsScreen
 import com.idoz.taskmanager.ui.conflicts.ConflictsViewModel
 import com.idoz.taskmanager.ui.backup.BackupViewModel
@@ -55,6 +57,7 @@ private object Nav {
     const val ABSENCES = "ABSENCES"
     const val CONFLICTS = "CONFLICTS"
     const val SETTINGS = "SETTINGS"
+    const val CATEGORIES = "CATEGORIES"
     fun edit(id: Long) = "EDIT:$id"
 }
 
@@ -126,6 +129,7 @@ class MainActivity : ComponentActivity() {
             initializer { BackupViewModel(repository, version, onImported = { app.reminder.sync() }) }
             initializer { AbsencesViewModel(repository) }
             initializer { ConflictsViewModel(repository) }
+            initializer { CategoriesViewModel(repository) }
         }
         setContent {
             TaskManagerTheme {
@@ -138,6 +142,7 @@ class MainActivity : ComponentActivity() {
                     val backup: BackupViewModel = viewModel(factory = factory)
                     val absences: AbsencesViewModel = viewModel(factory = factory)
                     val conflicts: ConflictsViewModel = viewModel(factory = factory)
+                    val categories: CategoriesViewModel = viewModel(factory = factory)
 
                     fun push(s: String) {
                         stack = "$stack/$s"
@@ -189,6 +194,7 @@ class MainActivity : ComponentActivity() {
                                 tasks.reset()
                                 push(Nav.TASKS)
                             },
+                            onOpenCategories = { push(Nav.CATEGORIES) },
                             onOpenBackup = {
                                 backup.reset()
                                 push(Nav.BACKUP)
@@ -220,6 +226,7 @@ class MainActivity : ComponentActivity() {
                         screen == Nav.ABSENCES -> AbsencesScreen(absences, onBack = ::pop, onOpenConflicts = ::openConflicts)
                         screen == Nav.CONFLICTS -> ConflictsScreen(conflicts, onBack = ::pop)
                         screen == Nav.SETTINGS -> SettingsScreen(app.settings, onBack = ::pop)
+                        screen == Nav.CATEGORIES -> CategoriesScreen(categories, onBack = ::pop)
                     }
                 }
             }

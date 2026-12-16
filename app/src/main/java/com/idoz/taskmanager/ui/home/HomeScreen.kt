@@ -101,6 +101,7 @@ fun HomeScreen(
     /** Bouton + › Nouvelle tâche, date pré-remplie selon la période affichée (US-18). */
     onCreateTask: (LocalDate) -> Unit,
     onOpenTasks: () -> Unit = {},
+    onOpenCategories: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onEditTask: (Long) -> Unit = {},
     notificationsOff: Boolean = false,
@@ -160,6 +161,7 @@ fun HomeScreen(
                     MainMenu(
                         conflicts = state.pendingConflicts,
                         onOpenTasks = onOpenTasks,
+                        onOpenCategories = onOpenCategories,
                         onOpenBackup = onOpenBackup,
                         onOpenAbsences = onOpenAbsences,
                         onOpenConflicts = onOpenConflicts,
@@ -333,6 +335,7 @@ private val ConflictText = Color(0xFF8A3E1E)
 private fun MainMenu(
     conflicts: Int,
     onOpenTasks: () -> Unit,
+    onOpenCategories: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenAbsences: () -> Unit,
     onOpenConflicts: () -> Unit,
@@ -364,6 +367,10 @@ private fun MainMenu(
             DropdownMenuItem(text = { Text("Mes tâches") }, onClick = {
                 open = false
                 onOpenTasks()
+            })
+            DropdownMenuItem(text = { Text("Catégories") }, onClick = {
+                open = false
+                onOpenCategories()
             })
             DropdownMenuItem(text = { Text("Sauvegarde") }, onClick = {
                 open = false

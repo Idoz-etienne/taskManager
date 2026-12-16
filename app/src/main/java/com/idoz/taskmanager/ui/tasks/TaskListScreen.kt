@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.components.CategoryShapeView
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.idoz.taskmanager.ui.summary
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
@@ -81,6 +84,32 @@ fun TaskListScreen(
                 )
             }
         }
+        // Filtre par catégorie (US-50), seulement s'il existe des catégories.
+        if (state.categories.isNotEmpty()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
+            ) {
+                FilterChip(
+                    selected = state.categoryFilter == CategoryFilter.All,
+                    onClick = { viewModel.onCategoryFilterChange(CategoryFilter.All) },
+                    label = { Text("Toutes catégories") },
+                )
+                state.categories.forEach { c ->
+                    FilterChip(
+                        selected = state.categoryFilter == CategoryFilter.Of(c.id),
+                        onClick = { viewModel.onCategoryFilterChange(CategoryFilter.Of(c.id)) },
+                        label = { Text(c.name) },
+                        leadingIcon = { CategoryShapeView(c.shape, size = 16.dp) },
+                    )
+                }
+                FilterChip(
+                    selected = state.categoryFilter == CategoryFilter.Uncategorized,
+                    onClick = { viewModel.onCategoryFilterChange(CategoryFilter.Uncategorized) },
+                    label = { Text(UNCATEGORIZED) },
+                )
+            }
+        }
         if (state.loaded && state.tasks.isEmpty()) {
             Text(
                 if (state.total == 0) "Aucune tâche pour l'instant." else "Aucune tâche ne correspond.",
@@ -92,9 +121,31 @@ fun TaskListScreen(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(state.tasks, key = { it.id }) { task -> TaskRow(task) { onOpenTask(task.id) } }
+            // Sections par catégorie puis « Sans catégorie » (US-50), dès qu'une catégorie existe.
+            val sections = state.categories.isNotEmpty()
+            state.groups.forEach { group ->
+                if (sections) {
+                    item(key = "section-${group.category?.id ?: 0}") {
+                        SectionHeader(group.category?.name ?: UNCATEGORIZED, group.tasks.size)
+                    }
+                }
+                items(group.tasks, key = { it.id }) { task -> TaskRow(task) { onOpenTask(task.id) } }
+            }
         }
     }
+}
+
+private const val UNCATEGORIZED = "Sans catégorie"
+
+@Composable
+private fun SectionHeader(title: String, count: Int) {
+    Text(
+        "$title ($count)",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = Muted,
+        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+    )
 }
 
 @Composable

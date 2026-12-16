@@ -2,7 +2,10 @@ package com.idoz.taskmanager.ui.tasks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.idoz.taskmanager.core.Category
+import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.Schedule
+import com.idoz.taskmanager.core.TaskGroup
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.core.isRecurring
 import com.idoz.taskmanager.data.TaskRepository
@@ -30,9 +33,32 @@ enum class TaskFilter(val label: String) {
     }
 }
 
+/** Filtre par catégorie de « Mes tâches » (incrément 8, US-50). */
+sealed interface CategoryFilter {
+    fun accepts(task: Task): Boolean
+
+    data object All : CategoryFilter {
+        override fun accepts(task: Task) = true
+    }
+
+    data object Uncategorized : CategoryFilter {
+        override fun accepts(task: Task) = task.categoryId == null
+    }
+
+    data class Of(val categoryId: Long) : CategoryFilter {
+        override fun accepts(task: Task) = task.categoryId == categoryId
+    }
+}
+
 data class TaskListUiState(
     val query: String = "",
     val filter: TaskFilter = TaskFilter.ALL,
+    val categoryFilter: CategoryFilter = CategoryFilter.All,
+    /** Catégories existantes : filtre et sections n'apparaissent que s'il y en a. */
+    val categories: List<Category> = emptyList(),
+    /** Tâches retenues, groupées par catégorie puis « Sans catégorie » (US-50). */
+    val groups: List<TaskGroup> = emptyList(),
+    /** Tâches retenues, dans l'ordre d'affichage. */
     val tasks: List<Task> = emptyList(),
     /** Nombre total de tâches actives, pour distinguer « aucune tâche » de « aucun résultat ». */
     val total: Int = 0,
@@ -43,17 +69,30 @@ class TaskListViewModel(repository: TaskRepository) : ViewModel() {
 
     private val criteria = MutableStateFlow(TaskListUiState())
 
-    val state: StateFlow<TaskListUiState> = combine(criteria, repository.observeTasks()) { c, all ->
-        val q = fold(c.query.trim())
-        c.copy(
-            tasks = all.filter { c.filter.accepts(it) && (q.isEmpty() || fold(it.name).contains(q)) },
-            total = all.size,
-            loaded = true,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TaskListUiState())
+    val state: StateFlow<TaskListUiState> =
+        combine(criteria, repository.observeTasks(), repository.observeCategories()) { c, all, categories ->
+            val q = fold(c.query.trim())
+            // Catégorie filtrée supprimée entre-temps : plus de filtre.
+            val categoryFilter = c.categoryFilter.takeUnless { f ->
+                f is CategoryFilter.Of && categories.none { it.id == f.categoryId }
+            } ?: CategoryFilter.All
+            val kept = all.filter {
+                c.filter.accepts(it) && categoryFilter.accepts(it) && (q.isEmpty() || fold(it.name).contains(q))
+            }
+            val groups = CategoryRules.group(kept, categories)
+            c.copy(
+                categoryFilter = categoryFilter,
+                categories = categories,
+                groups = groups,
+                tasks = groups.flatMap { it.tasks },
+                total = all.size,
+                loaded = true,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TaskListUiState())
 
     fun onQueryChange(value: String) = criteria.update { it.copy(query = value) }
     fun onFilterChange(filter: TaskFilter) = criteria.update { it.copy(filter = filter) }
+    fun onCategoryFilterChange(filter: CategoryFilter) = criteria.update { it.copy(categoryFilter = filter) }
     fun reset() = criteria.update { TaskListUiState() }
 
     private companion object {

@@ -12,14 +12,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * de schéma passe par une migration testée (schémas exportés dans app/schemas).
  */
 @Database(
-    entities = [TaskEntity::class, OccurrenceEntity::class, AbsenceEntity::class],
-    version = 4,
+    entities = [TaskEntity::class, OccurrenceEntity::class, AbsenceEntity::class, CategoryEntity::class],
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun occurrenceDao(): OccurrenceDao
     abstract fun absenceDao(): AbsenceDao
+    abstract fun categoryDao(): CategoryDao
 
     companion object {
         const val NAME = "taskmanager.db"
@@ -29,7 +30,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .addMigrations(*MIGRATIONS)
                 .build()
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }
 
@@ -73,6 +74,21 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
             "CREATE TABLE IF NOT EXISTS `absence` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                 "`name` TEXT NOT NULL, `start_date` INTEGER NOT NULL, `end_date` INTEGER NOT NULL, " +
                 "`created_at` INTEGER NOT NULL)",
+        )
+    }
+}
+
+/**
+ * v4 → v5 (incrément 8) : catégories. Les tâches existantes sont « Sans catégorie » et gardent
+ * leur gommette.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE task ADD COLUMN category_id INTEGER")
+        db.execSQL("ALTER TABLE task ADD COLUMN shape_custom INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `category` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `shape` TEXT NOT NULL, `created_at` INTEGER NOT NULL)",
         )
     }
 }
