@@ -178,7 +178,8 @@ class Increment6ScenarioTest {
         compose.onNodeWithContentDescription("Gommette Cœur aqua").performClick()
         waitForText("Cœur aqua")
         click("Enregistrer")
-        waitForText("Plantes")
+        // « Plantes » est aussi le texte du champ : on attend la tâche en base, pas seulement à l'écran.
+        compose.waitUntil(5_000) { runBlocking { repository.observeTasks().first() }.any { it.name == "Plantes" } }
         val plantes = runBlocking { repository.observeTasks().first() }.first { it.name == "Plantes" }
         assertEquals(Sticker(StickerShape.HEART, StickerColor.AQUA), plantes.sticker)
     }

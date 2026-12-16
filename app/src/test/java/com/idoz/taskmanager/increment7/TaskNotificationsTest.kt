@@ -130,6 +130,7 @@ class TaskNotificationsTest {
     fun `bouton Fait - tache faite, sa notification disparait`() = runBlocking<Unit> {
         env.repository.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
         env.repository.createTask("Balai", Schedule.Fixed(DEMO_DAY))
+        syncAt(DEMO_DAY.atTime(6, 0)) // rappel programmé à 9 h 30
         syncAt(DEMO_DAY.atTime(9, 30))
         press(taskNotification("Arroser")!!, "Fait")
         waitUntil { status("Arroser").status == OccurrenceStatus.DONE }
@@ -141,6 +142,7 @@ class TaskNotificationsTest {
     @Test
     fun `bouton Decaler - reportee au lendemain, notification retiree`() = runBlocking<Unit> {
         env.repository.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
+        syncAt(DEMO_DAY.atTime(6, 0)) // rappel programmé à 9 h 30
         syncAt(DEMO_DAY.atTime(9, 30))
         press(taskNotification("Arroser")!!, "Décaler")
         waitUntil { status("Arroser").date == day(16) }
@@ -153,6 +155,7 @@ class TaskNotificationsTest {
     @Test
     fun `bouton Fait a 1 h du matin - compte pour la veille`() = runBlocking<Unit> {
         env.repository.createTask("Vaisselle", Schedule.Fixed(DEMO_DAY))
+        syncAt(DEMO_DAY.atTime(6, 0)) // rappel programmé à 9 h 30
         syncAt(DEMO_DAY.atTime(9, 30))
         val n = taskNotification("Vaisselle")!!
         syncAt(day(16).atTime(1, 0)) // toujours mardi pour l'app : rien ne bouge
@@ -165,6 +168,7 @@ class TaskNotificationsTest {
     @Test
     fun `decalage automatique a 4 h - notification de la tache avec Fait, Decaler, Deja faite`() = runBlocking<Unit> {
         env.repository.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
+        syncAt(DEMO_DAY.atTime(6, 0)) // rappel programmé à 9 h 30
         syncAt(DEMO_DAY.atTime(9, 30))
         syncAt(day(16).atTime(3, 59))
         assertEquals(0, status("Arroser").shifts)
@@ -177,6 +181,7 @@ class TaskNotificationsTest {
 
     @Test
     fun `rappel du lendemain programme apres 4 h, pas de second rappel dans la nuit`() {
+        syncAt(DEMO_DAY.atTime(6, 0)) // rappel programmé à 9 h 30
         syncAt(DEMO_DAY.atTime(9, 30))
         assertEquals(DEMO_DAY, store.lastHandledDay)
         syncAt(day(16).atTime(1, 0))
