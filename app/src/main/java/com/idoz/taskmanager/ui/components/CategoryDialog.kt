@@ -21,6 +21,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -72,8 +74,19 @@ fun CategoryDialog(
     val error = CategoryRules.validateName(name, existing, editing?.id)
         .takeIf { tried || it != CategoryRules.NameError.EMPTY }
     // Création : le curseur est tout de suite dans le nom, clavier ouvert (0.8.1).
+    // La fenêtre de dialogue n'accepte pas toujours le focus à sa première image : on réessaie
+    // brièvement jusqu'à ce que le champ l'ait.
     val nameFocus = remember { FocusRequester() }
-    if (editing == null) LaunchedEffect(Unit) { nameFocus.requestFocus() }
+    var nameFocused by remember { mutableStateOf(false) }
+    if (editing == null) {
+        LaunchedEffect(Unit) {
+            repeat(20) {
+                if (nameFocused) return@LaunchedEffect
+                runCatching { nameFocus.requestFocus() }
+                delay(50)
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -96,7 +109,7 @@ fun CategoryDialog(
                         }
                     },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).onFocusChanged { nameFocused = it.isFocused },
                 )
                 Text("Forme des gommettes", style = MaterialTheme.typography.labelLarge, color = Muted)
                 StickerShape.entries.chunked(4).forEach { row ->
