@@ -2,6 +2,11 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.8.1] – correctif choix de catégorie
+
+**Modifié**
+- Formulaire d'une tâche : le bouton **+** (nouvelle catégorie) est au début, à la place de « + Nouvelle catégorie » ; les catégories s'affichent sur **2 lignes au plus**, qui défilent vers la droite.
+
 ## [0.8.0] – incrément 8 « catégories »
 
 **Nouveau**

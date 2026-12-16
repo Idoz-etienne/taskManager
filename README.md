@@ -110,7 +110,7 @@ Besoin : vérifier d'un coup d'œil qu'aucune tâche n'est oubliée (ex. ménage
 
 - **US-46 Gérer les catégories** : menu › **Catégories** : créer, renommer, changer la forme, supprimer. Chaque catégorie affiche son nombre de tâches.
 - **US-47 Nom et forme** : une catégorie a un nom (30 caractères au plus, **pas de doublon**, sans tenir compte de la casse, des accents ni des espaces en trop) et une forme de gommette. Forme proposée : la première qu'aucune autre catégorie n'utilise ; au-delà de 8 catégories, la moins utilisée.
-- **US-48 Catégorie facultative dans le formulaire** : « Aucune », une catégorie existante, ou **+ Nouvelle catégorie** créée sans quitter le formulaire (aussitôt choisie).
+- **US-48 Catégorie facultative dans le formulaire** : « Aucune », une catégorie existante, ou une nouvelle catégorie créée sans quitter le formulaire avec le bouton **+** placé au début (aussitôt choisie). Depuis la 0.8.1, les puces tiennent sur 2 lignes au plus et défilent vers la droite.
 - **US-49 Forme de la catégorie** : une tâche prend la forme de sa catégorie (couleur gardée si le couple est libre, sinon une couleur libre de cette forme). Choisir une autre gommette reste possible : la forme est alors « changée à la main ». Changer la forme d'une catégorie met à jour ses tâches, **sauf** celles changées à la main.
 - **US-50 Mes tâches par catégorie** : sections par catégorie (ordre alphabétique, avec le nombre de tâches) puis « Sans catégorie », et filtre par catégorie (Toutes catégories, chaque catégorie, Sans catégorie). Sans aucune catégorie, l'écran est inchangé.
 - **US-51 Supprimer une catégorie** : ses tâches passent « Sans catégorie » et gardent leur gommette.
@@ -259,6 +259,7 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment8ScenarioTest.changer_la_forme_d_une_categorie_sauf_taches_changees_a_la_main` | US-46, US-49 |
 | `Increment8ScenarioTest.nom_en_double_refuse` | US-47 |
 | `Increment8ScenarioTest.supprimer_une_categorie_ses_taches_passent_sans_categorie` | US-51 |
+| `Increment8ScenarioTest.formulaire_bouton_plus_au_debut_et_puces_sur_deux_lignes` | US-48 (correctif 0.8.1) |
 | `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3, v3 → v4 et v4 → v5 avec données) | T-01, US-06, incrément 8 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
 | `PastDateScenarioTest.date_fixe_les_jours_passes_sont_grises_dans_le_selecteur` | US-01 (correctif 0.6.1) |
@@ -366,6 +367,7 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 
 | Classe | User stories |
 |---|---|
+| `core` `ChipRowsTest` | US-48 (0.8.1 : une ligne jusqu'à 3 puces, sinon 2 lignes) |
 | `core` `CategoryRulesTest` | US-47 (nom vide, trop long, doublon insensible à la casse et aux accents, forme proposée, au-delà de 8), US-49 (couleur gardée, couleur libre de la forme, doublon), US-50 (sections, ordre, « Sans catégorie ») |
 | `app` `CategoryRepositoryTest` | US-46, US-47 (créer, renommer, doublons), US-48, US-49 (forme de la catégorie, forme changée à la main, propagation, changement de catégorie), US-51 (suppression), US-52 (export, import, ancien export, refus) |
 | `app` `CategoryViewModelTest` | US-48 (choix et création depuis le formulaire, modification), US-49, US-50 (groupes et filtres, catégorie filtrée supprimée), US-46, US-47 (écran de gestion) |

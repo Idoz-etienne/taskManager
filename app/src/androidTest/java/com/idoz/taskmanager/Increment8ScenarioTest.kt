@@ -34,6 +34,7 @@ import org.junit.runner.RunWith
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Tests système de l'incrément 8 (catégories) : application complète sur émulateur, base en
@@ -124,7 +125,8 @@ class Increment8ScenarioTest {
         // US-48 : catégorie créée sans quitter le formulaire, aussitôt choisie.
         add("Nouvelle tâche")
         compose.onNode(hasSetTextAction() and hasText("Nom de la tâche")).performTextInput("Balai")
-        click("+ Nouvelle catégorie")
+        // Bouton « + » au début des puces (0.8.1).
+        compose.onNodeWithContentDescription("Nouvelle catégorie").performScrollTo().performClick()
         typeCategoryName("Salon")
         dialogButton("Enregistrer")
         compose.waitUntil(5_000) { runBlocking { repository.categories() }.size == 2 }
@@ -198,5 +200,26 @@ class Increment8ScenarioTest {
         waitForTask { it["Vaisselle"]?.categoryId == null }
         assertEquals(sticker, tasks().getValue("Vaisselle").sticker)
         assertNull(tasks().getValue("Vaisselle").categoryId)
+    }
+
+    @Test
+    fun formulaire_bouton_plus_au_debut_et_puces_sur_deux_lignes() {
+        listOf("Cuisine", "Salon", "Bureau", "Entrée", "Garage").forEach { category(it, StickerShape.STAR) }
+        launch()
+        waitForText("Décembre 2026")
+        add("Nouvelle tâche")
+        waitForText("Garage")
+        // Ordre alphabétique : [Aucune, Bureau, Cuisine] puis [Entrée, Garage, Salon].
+        fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+        fun left(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.left
+        assertEquals(top("Aucune"), top("Cuisine"))
+        assertEquals(top("Entrée"), top("Salon"))
+        assertTrue(top("Entrée") > top("Aucune"))
+        // Le « + » est avant les puces.
+        val plus = compose.onNodeWithContentDescription("Nouvelle catégorie").fetchSemanticsNode().boundsInRoot
+        assertTrue(plus.left < left("Aucune") && plus.left < left("Entrée"))
+        assertEquals(0, compose.onAllNodes(hasText("+ Nouvelle catégorie")).fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("Nouvelle catégorie").performClick()
+        waitForText("Nom de la catégorie")
     }
 }

@@ -111,3 +111,20 @@ class CategoryRulesTest {
         assertEquals(listOf("Bureau", "Entrée", "salon"), CategoryRules.sorted(list).map { it.name })
     }
 }
+
+/** Puces de catégorie du formulaire sur 2 lignes au plus (0.8.1). */
+class ChipRowsTest {
+    @Test
+    fun `peu de puces, une seule ligne`() {
+        assertEquals(listOf(listOf(1, 2, 3)), ChipRows.split(listOf(1, 2, 3)))
+        assertEquals(emptyList(), ChipRows.split(emptyList<Int>()))
+    }
+
+    @Test
+    fun `au dela, deux lignes, la premiere un peu plus longue`() {
+        assertEquals(listOf(listOf(1, 2), listOf(3, 4)), ChipRows.split(listOf(1, 2, 3, 4)))
+        assertEquals(listOf(listOf(1, 2, 3), listOf(4, 5)), ChipRows.split(listOf(1, 2, 3, 4, 5)))
+        val many = (1..21).toList()
+        assertEquals(listOf(11, 10), ChipRows.split(many).map { it.size })
+    }
+}

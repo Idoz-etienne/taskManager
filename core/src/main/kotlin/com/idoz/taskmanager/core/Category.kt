@@ -73,3 +73,13 @@ object CategoryRules {
             listOfNotNull(byCategory[null]?.let { TaskGroup(null, it) })
     }
 }
+
+/** Disposition des puces de catégorie du formulaire (0.8.1) : 2 lignes au plus, défilant vers la droite. */
+object ChipRows {
+    /** Jusqu'à [oneRowMax] puces : une seule ligne ; au-delà, deux lignes, la première prenant la moitié arrondie au-dessus. */
+    fun <T> split(items: List<T>, oneRowMax: Int = 3): List<List<T>> = when {
+        items.isEmpty() -> emptyList()
+        items.size <= oneRowMax -> listOf(items)
+        else -> items.chunked((items.size + 1) / 2)
+    }
+}
