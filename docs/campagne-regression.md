@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.7.0 (incrément 7, ergonomie).
+Mise à jour : 0.7.1 (correctif de l'écran Absences).
 
 ## 1. Partie automatique
 
@@ -61,7 +61,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M38 | Rappel du jour avec 3 tâches (flexible, ferme, créneau) : un résumé et 3 notifications groupées ; **Fait** et **Décaler** depuis le volet et depuis l'écran verrouillé ; Décaler absent pour la date ferme et le créneau | US-44 | Rendu du groupe selon la surcouche Android du téléphone, écran verrouillé |
 | M39 | Glisser sur le calendrier (semaine puis mois) : change de période ; glisser sur la liste du jour : coche seulement ; défiler verticalement : pas de changement de semaine | US-43 | Geste réel, sensibilité |
 | M40 | Semaine avec une absence et un jour chargé (3 gommettes) : hachures sous la lettre du jour, jusqu'en bas du bloc ; légende sous le calendrier, Masquer, fermer et rouvrir l'app : toujours masquée | US-41, US-45 | Rendu visuel |
-| M41 | Absences : commencer à saisir une absence avec 2 absences existantes : la liste se replie, le formulaire est entièrement visible clavier ouvert ; Ajouter ou Annuler : la liste revient | US-42 | Clavier réel, petite hauteur d'écran |
+| M41 | Absences (menu › Absences) : le formulaire « Nouvelle absence » est en haut de l'écran (0.7.1) ; commencer à saisir une absence avec 2 absences existantes : la liste se replie, nom, dates et bouton Ajouter visibles clavier ouvert ; modifier une absence de la liste remonte au formulaire ; Ajouter ou Annuler : la liste revient | US-42 | Clavier réel, petite hauteur d'écran |
 | M42 | Créer une absence qui crée un conflit : aucune notification ; l'écran des conflits s'ouvre et le bandeau reste sur l'accueil | US-40, US-31 | Vraies notifications |
 
 ## 3. Historique
@@ -77,6 +77,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.6.1 | correctif | Pas de tâche dans le passé (sélecteurs, validation, bouton +, modification d'une tâche ancienne) : `PastDateRulesTest`, `PastDateFormViewModelTest`, `PastDateScenarioTest` ; M34 |
 | 0.6.2 | après MVP | Prise d'avance depuis la fenêtre du jour (US-36) : `AheadRulesTest`, `AheadRepositoryTest`, `AheadScenarioTest` ; M35–M36 |
 | 0.7.0 | 7 (ergonomie) | Journée à 4 h, ordre d'affichage, heure de réalisation, plus de notification de conflit, hachures, absences repliées, glisser sur le calendrier, notifications par tâche (Fait / Décaler), légende masquable ; heure réglable dans les Outils de test : `AppDayTest`, `ErgonomieTest`, `DayBoundaryRepositoryTest`, `TaskNotificationsTest`, `ErgonomieViewModelTest`, `Increment7ScenarioTest` ; test système de la notification de conflit retiré ; M37–M42, D6 ; pas de migration |
+| 0.7.1 | correctif | Formulaire « Nouvelle absence » en haut de l'écran Absences : `Increment7ScenarioTest.absences_formulaire_en_haut_de_l_ecran` ; M41 mis à jour ; pas de migration |
 
 ## 4. Outils de test (APK debug)
 

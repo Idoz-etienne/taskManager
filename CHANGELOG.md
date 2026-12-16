@@ -2,6 +2,11 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.7.1] – correctif écran Absences
+
+**Modifié**
+- Écran Absences : le formulaire « Nouvelle absence » est maintenant **tout en haut**, au-dessus de l'explication et de la liste. Clavier ouvert, le nom, les dates et les boutons restent visibles. Modifier une absence de la liste remonte au formulaire.
+
 ## [0.7.0] – incrément 7 « ergonomie »
 
 **Nouveau**
