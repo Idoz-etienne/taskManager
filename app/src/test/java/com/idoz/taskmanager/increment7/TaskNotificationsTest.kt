@@ -43,8 +43,8 @@ class TaskNotificationsTest {
 
     private val app = ApplicationProvider.getApplicationContext<TaskManagerApp>()
     private var now: LocalDateTime = DEMO_DAY.atTime(6, 0)
-    private val notifier = Notifier(app) { env.repository.today() }
-    private val env = TestEnv(events = notifier)
+    private val notifier: Notifier = Notifier(app) { env.repository.today() }
+    private val env: TestEnv = TestEnv(events = notifier)
     private val store = ReminderStore(app, "reminder-inc7-test")
     private val scheduled = mutableListOf<LocalDateTime>()
     private val reminder = DailyReminder(
