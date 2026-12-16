@@ -208,4 +208,61 @@ class DebugToolsTest {
         settings.time = settings.time.copy(alarm = SimulatedAlarm.None)
         assertNull(VariantHooks.nextAlarm(context) { LocalDateTime.now().plusHours(1) }.nextAlarm())
     }
+
+    // ---------------------------------------------- Heure simulée et journée à 4 h (incrément 7)
+
+    @Test
+    fun `aller a 1 h - nuit suivante, encore le meme jour de l'app, rien n'est decale`() = runBlocking {
+        repository.createTask("Vaisselle", Schedule.Fixed(DEMO_DAY))
+        tools.goToNext(LocalTime.of(1, 0)) // 10 h → mercredi 1 h
+        val s = tools.state()
+        assertEquals(day(16).atTime(1, 0), s.simulatedNow)
+        assertEquals(DEMO_DAY, s.appDay)
+        assertEquals(15 * 60L, s.offsetMinutes)
+        assertEquals(0, occurrencesOf("Vaisselle").single().shifts)
+        assertTrue(notifications(Notifier.CHANNEL_SHIFT).isEmpty())
+        // Cochée à 1 h : faite pour mardi.
+        assertTrue(repository.markDone(occurrencesOf("Vaisselle").single().occurrenceId))
+        assertEquals(DEMO_DAY, occurrencesOf("Vaisselle").single().date)
+    }
+
+    @Test
+    fun `aller a 3 h 59 puis 4 h - le passage de 4 h decale et notifie`() = runBlocking {
+        repository.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
+        tools.goToNext(LocalTime.of(3, 59))
+        assertEquals(DEMO_DAY, tools.state().appDay)
+        assertEquals(0, occurrencesOf("Arroser").single().shifts)
+        tools.goToNext(LocalTime.of(4, 0))
+        assertEquals(day(16), tools.state().appDay)
+        assertEquals(1, occurrencesOf("Arroser").single().shifts)
+        assertEquals("« Arroser » décalée", notifications(Notifier.CHANNEL_SHIFT).single().extras.getString(NotificationCompat.EXTRA_TITLE))
+    }
+
+    @Test
+    fun `plus et moins une heure`() = runBlocking {
+        tools.moveMinutes(60)
+        assertEquals(realNow.plusHours(1), tools.state().simulatedNow)
+        tools.moveMinutes(-120)
+        assertEquals(realNow.minusHours(1), tools.state().simulatedNow)
+    }
+
+    @Test
+    fun `ancien reglage en jours relu en minutes`() {
+        context.getSharedPreferences(DebugSettings.NAME, Context.MODE_PRIVATE).edit().clear().putLong("offset_days", 2).commit()
+        assertEquals(2 * SimulatedTime.MINUTES_PER_DAY, DebugSettings(context).time.offsetMinutes)
+    }
+
+    @Test
+    fun `libelles du decalage et saisie d'une heure`() {
+        assertEquals("réelle", DebugToolsActivity.offsetLabel(0))
+        assertEquals("J+1", DebugToolsActivity.offsetLabel(SimulatedTime.MINUTES_PER_DAY))
+        assertEquals("J−2", DebugToolsActivity.offsetLabel(-2 * SimulatedTime.MINUTES_PER_DAY))
+        assertEquals("+15 h 00", DebugToolsActivity.offsetLabel(15 * 60))
+        assertEquals("J+1 +2 h 30", DebugToolsActivity.offsetLabel(SimulatedTime.MINUTES_PER_DAY + 150))
+        assertEquals(LocalTime.of(1, 30), DebugToolsActivity.parseTime("01:30"))
+        assertEquals(LocalTime.of(1, 30), DebugToolsActivity.parseTime("1h30"))
+        assertEquals(null, DebugToolsActivity.parseTime("25:00"))
+        assertEquals(null, DebugToolsActivity.parseTime("bof"))
+        assertEquals("3 h 59", DebugToolsActivity.hour(LocalTime.of(3, 59)))
+    }
 }
