@@ -472,13 +472,14 @@ class TaskRepository(
             .map { rows -> AheadRules.summarize(rows.map { it.toOccurrence() }, today) }
 
     /** Export complet (US-34), lu dans une seule transaction pour rester cohérent. */
-    suspend fun exportJson(appVersion: String): String = db.withTransaction {
+    suspend fun exportJson(appVersion: String, preferences: PreferencesBackup? = null): String = db.withTransaction {
         BackupFormat.export(
             taskDao.all(),
             occurrenceDao.all(),
             absenceDao.all(),
             categories = categoryDao.all(),
             badges = BadgeBackup(badges.earnedEntities(), badges.drawEntities(), badges.history().startedOn),
+            preferences = preferences,
             exportedAt = now(),
             appVersion = appVersion,
         )

@@ -101,6 +101,9 @@ class BadgeRepository(
     /** Tous les badges sont vus (outils de test). */
     suspend fun markAllSeen() = dao.markAllSeen()
 
+    /** Nombre de badges gagnés, toutes années et Héritage (palier d'éclat, incrément 12). */
+    fun observeCount(): Flow<Int> = dao.observeAll().map { it.size }
+
     /** Galerie (BAD-04), tenue à jour. */
     fun observeGallery(): Flow<BadgeGallery> =
         combine(dao.observeAll(), dao.observeDraws()) { earned, draws ->

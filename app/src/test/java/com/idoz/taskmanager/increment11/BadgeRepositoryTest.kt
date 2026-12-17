@@ -94,7 +94,7 @@ class BadgeRepositoryTest {
         done("Arroser")
         val json = repo.exportJson("0.11.0")
         val root = JSONObject(json)
-        assertEquals(3, root.getInt("formatVersion"))
+        assertEquals(4, root.getInt("formatVersion")) // version 4 depuis la 0.12.0 (réglages)
         val badges = root.getJSONObject("badges")
         assertTrue(badges.getJSONArray("earned").length() >= 1)
         assertEquals(DEMO_DAY.toString(), badges.getString("startDate"))

@@ -19,10 +19,13 @@ import java.time.Instant
  * Incrément 11 : clé `badges` (racine : date de début d'Hokori, badges gagnés, tirages des
  * surprises) et `alreadyDone` (occurrence) ; version 3 (même règle : une app plus ancienne
  * refuse le fichier). Une sauvegarde sans badges s'importe : ils sont recalculés.
+ * Incrément 12 : clé `preferences` (racine : prénom, interrupteur de l'éclat, gommette de l'accueil,
+ * teinte de l'en-tête, palier d'éclat le plus haut atteint) ; version 4 (même règle). Une
+ * sauvegarde sans `preferences` s'importe : les réglages actuels sont gardés.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 3
+    const val FORMAT_VERSION = 4
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 
@@ -32,6 +35,7 @@ object BackupFormat {
         absences: List<AbsenceEntity> = emptyList(),
         categories: List<CategoryEntity> = emptyList(),
         badges: BadgeBackup? = null,
+        preferences: PreferencesBackup? = null,
         exportedAt: Long,
         appVersion: String,
     ): String {
@@ -45,6 +49,7 @@ object BackupFormat {
         root.put("absences", JSONArray(absences.map { it.toJson() }))
         root.put("categories", JSONArray(categories.map { it.toJson() }))
         if (badges != null) root.put("badges", badges.toJson())
+        if (preferences != null) root.put("preferences", preferences.toJson())
         return root.toString(2)
     }
 
@@ -80,6 +85,19 @@ object BackupFormat {
             JSONArray(
                 draws.map { JSONObject().put("year", it.year).put("code", it.code).put("position", it.position).put("active", it.active) },
             ),
+        )
+    }
+
+    private fun PreferencesBackup.toJson() = JSONObject().apply {
+        put("firstName", firstName)
+        put(
+            "eclat",
+            JSONObject().apply {
+                put("enabled", eclatEnabled)
+                put("sticker", JSONObject().put("shape", greetingSticker.shape.name).put("color", greetingSticker.color.name))
+                put("headerTint", headerTint.name)
+                put("highest", eclatHighest)
+            },
         )
     }
 
@@ -172,8 +190,10 @@ object BackupFormat {
         val absences = array(root, "absences", required = false).map { readAbsence(it) }
         if (absences.map { it.id }.toSet().size != absences.size) invalid("absences en double")
         val badges = root.optJSONObject("badges")?.let { readBadges(it) }
+        val preferences = root.optJSONObject("preferences")?.let { readPreferences(it) }
         return BackupData(
             badges = badges,
+            preferences = preferences,
             tasks = tasks,
             occurrences = occurrences,
             absences = absences,
@@ -307,6 +327,30 @@ object BackupFormat {
         return BadgeBackup(earned, draws, start)
     }
 
+    /** Réglages (incrément 12) : valeurs inconnues refusées, clés absentes = valeurs par défaut. */
+    private fun readPreferences(o: JSONObject): PreferencesBackup {
+        val eclat = o.optJSONObject("eclat") ?: JSONObject()
+        val sticker = eclat.optJSONObject("sticker")
+        val highest = eclat.optInt("highest", 0)
+        if (highest !in 0..com.idoz.taskmanager.core.Eclat.MAX_PALIER) invalid("palier d'éclat invalide")
+        return PreferencesBackup(
+            firstName = UserSettings.normalizeFirstName(o.optString("firstName")),
+            eclatEnabled = eclat.optBoolean("enabled", true),
+            greetingSticker = if (sticker == null) {
+                UserSettings.DEFAULT_STICKER
+            } else {
+                com.idoz.taskmanager.core.Sticker(
+                    com.idoz.taskmanager.core.StickerShape.valueOf(sticker.oneOf("shape", SHAPES)),
+                    com.idoz.taskmanager.core.StickerColor.valueOf(sticker.oneOf("color", COLORS)),
+                )
+            },
+            headerTint = com.idoz.taskmanager.core.StickerColor.valueOf(
+                eclat.oneOf("headerTint", COLORS, default = UserSettings.DEFAULT_TINT.name),
+            ),
+            eclatHighest = highest,
+        )
+    }
+
     private fun readAbsence(o: JSONObject): AbsenceEntity {
         val start = o.day("start")!!
         val end = o.day("end")!!
@@ -324,6 +368,8 @@ data class BackupData(
     val categories: List<CategoryEntity> = emptyList(),
     /** Badges (incrément 11) ; null pour une sauvegarde plus ancienne (recalculés à l'import). */
     val badges: BadgeBackup? = null,
+    /** Réglages (incrément 12) ; null pour une sauvegarde plus ancienne (réglages actuels gardés). */
+    val preferences: PreferencesBackup? = null,
     val exportedAt: String? = null,
     val appVersion: String? = null,
 ) {

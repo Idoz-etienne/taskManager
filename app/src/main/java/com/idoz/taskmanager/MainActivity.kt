@@ -1,5 +1,6 @@
 package com.idoz.taskmanager
 
+import com.idoz.taskmanager.ui.eclat.EclatViewModel
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -136,15 +137,27 @@ class MainActivity : ComponentActivity() {
             initializer { CreateTaskViewModel(repository) }
             initializer { TaskListViewModel(repository) }
             // Après un import, le rappel du jour est recalculé sur les nouvelles données.
-            initializer { BackupViewModel(repository, version, onImported = { app.reminder.sync() }) }
+            // Sauvegarde v4 (incrément 12) : prénom et éclat exportés, repris à l'import.
+            initializer {
+                BackupViewModel(
+                    repository,
+                    version,
+                    onImported = { app.reminder.sync() },
+                    preferences = app.settings::preferences,
+                    restorePreferences = app.settings::restore,
+                )
+            }
             initializer { AbsencesViewModel(repository) }
             initializer { ConflictsViewModel(repository) }
             initializer { CategoriesViewModel(repository) }
             initializer { StatsViewModel(repository) }
             initializer { BadgesViewModel(repository.badges) }
+            initializer { EclatViewModel(app.settings, repository.badges.observeCount()) }
         }
         setContent {
-            TaskManagerTheme {
+            val eclat: EclatViewModel = viewModel(factory = factory)
+            val eclatState by eclat.state.collectAsState()
+            TaskManagerTheme(eclat = eclatState.theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     var stack by rememberSaveable { mutableStateOf(Nav.HOME) }
                     val screen = stack.substringAfterLast('/')
@@ -193,6 +206,13 @@ class MainActivity : ComponentActivity() {
                     val unseen by badges.unseen.collectAsState()
                     LaunchedEffect(unseen) { if (app.badgePopins) badges.showPopin(unseen) }
                     val popin by badges.popin.collectAsState()
+                    // Éclat (incrément 12) : un palier franchi s'annonce dans la popin de badge s'il y en a
+                    // une (ou va en avoir une), sinon en bandeau sur l'accueil ; l'animation attend la popin.
+                    val popinPending = unseen.isNotEmpty() || popin.isNotEmpty()
+                    fun closePopin() {
+                        if (eclatState.announcement != null) eclat.announcementShown()
+                        badges.closePopin()
+                    }
                     val sheet by badges.sheet.collectAsState()
                     fun openGallery() {
                         if (screen != Nav.BADGES) push(Nav.BADGES)
@@ -220,10 +240,6 @@ class MainActivity : ComponentActivity() {
                             onOpenCategories = { push(Nav.CATEGORIES) },
                             onOpenStats = { push(Nav.STATS) },
                             onOpenBadges = ::openGallery,
-                            onOpenBackup = {
-                                backup.reset()
-                                push(Nav.BACKUP)
-                            },
                             onEditTask = ::openEdit,
                             notificationsOff = !notificationsEnabled.value,
                             onEnableNotifications = ::enableNotifications,
@@ -232,6 +248,15 @@ class MainActivity : ComponentActivity() {
                                 push(Nav.ABSENCES)
                             },
                             onOpenConflicts = ::openConflicts,
+                            eclatBanner = eclatState.announcement.takeIf { !popinPending },
+                            onEclatBannerClosed = eclat::announcementShown,
+                            onEclatChoose = {
+                                eclat.announcementShown()
+                                push(Nav.SETTINGS)
+                            },
+                            eclatArrivals = eclatState.arrivals,
+                            eclatBlocked = popinPending,
+                            onEclatArrivalsPlayed = eclat::arrivalsPlayed,
                         )
                         screen == Nav.CREATE || screen.startsWith("EDIT:") -> CreateTaskScreen(
                             viewModel = form,
@@ -250,7 +275,15 @@ class MainActivity : ComponentActivity() {
                         screen == Nav.BACKUP -> BackupScreen(backup, onBack = ::pop)
                         screen == Nav.ABSENCES -> AbsencesScreen(absences, onBack = ::pop, onOpenConflicts = ::openConflicts)
                         screen == Nav.CONFLICTS -> ConflictsScreen(conflicts, onBack = ::pop)
-                        screen == Nav.SETTINGS -> SettingsScreen(app.settings, onBack = ::pop)
+                        screen == Nav.SETTINGS -> SettingsScreen(
+                            app.settings,
+                            eclat,
+                            onBack = ::pop,
+                            onOpenBackup = {
+                                backup.reset()
+                                push(Nav.BACKUP)
+                            },
+                        )
                         screen == Nav.CATEGORIES -> CategoriesScreen(categories, onBack = ::pop)
                         screen == Nav.STATS -> StatsScreen(stats, onBack = ::pop)
                         screen == Nav.BADGES || screen.startsWith("BADGES_YEAR:") -> BadgesScreen(
@@ -265,10 +298,11 @@ class MainActivity : ComponentActivity() {
                             popin,
                             onOpen = badges::openSheet,
                             onGallery = {
-                                badges.closePopin()
+                                closePopin()
                                 openGallery()
                             },
-                            onClose = badges::closePopin,
+                            onClose = ::closePopin,
+                            eclat = eclatState.announcement,
                         )
                     }
                     sheet?.let { BadgeSheet(it, onClose = badges::closeSheet) }

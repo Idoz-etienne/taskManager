@@ -1,5 +1,13 @@
 package com.idoz.taskmanager.ui.home
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
+import com.idoz.taskmanager.core.EclatAnnouncement
+import com.idoz.taskmanager.core.EclatElement
+import com.idoz.taskmanager.ui.components.GreetingSticker
+import com.idoz.taskmanager.ui.theme.LocalEclat
+import com.idoz.taskmanager.ui.theme.label
+import com.idoz.taskmanager.ui.theme.tint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
@@ -104,7 +112,6 @@ fun HomeScreen(
     onOpenCategories: () -> Unit = {},
     onOpenStats: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
-    onOpenBackup: () -> Unit = {},
     onEditTask: (Long) -> Unit = {},
     notificationsOff: Boolean = false,
     onEnableNotifications: () -> Unit = {},
@@ -116,6 +123,15 @@ fun HomeScreen(
     /** Légende des absences masquée (incrément 7), mémorisée dans les réglages. */
     absenceLegendHidden: Boolean = false,
     onAbsenceLegendHidden: (Boolean) -> Unit = {},
+    /** Annonce d'un palier d'éclat en bandeau (ECL-08), quand aucune popin de badge ne s'ouvre. */
+    eclatBanner: EclatAnnouncement? = null,
+    onEclatBannerClosed: () -> Unit = {},
+    onEclatChoose: () -> Unit = {},
+    /** Éléments d'éclat nouveaux à animer, une fois (« l'éclat qui arrive »). */
+    eclatArrivals: Set<EclatElement> = emptySet(),
+    /** Une popin de badge va s'ouvrir ou est ouverte : l'animation attend sa fermeture. */
+    eclatBlocked: Boolean = false,
+    onEclatArrivalsPlayed: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -144,19 +160,59 @@ fun HomeScreen(
             )
         },
     ) { padding ->
+        val eclat = LocalEclat.current
+        val look = eclat.look
+        val arrival = rememberEclatArrival(eclatArrivals, eclatBlocked, onEclatArrivalsPlayed)
+        val top = padding.calculateTopPadding() + 16.dp
+        Box(Modifier.fillMaxSize()) {
+        // Collines pastel du bas (palier 3), fixes derrière le contenu.
+        if (look.hills) EclatHills(look.saturatedStickers, arrival, Modifier.align(Alignment.BottomCenter))
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
+            modifier = Modifier.fillMaxSize(),
+            // Marges intérieures (et non `padding`) : la bande d'en-tête peut monter jusqu'en haut de l'écran.
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top, bottom = padding.calculateBottomPadding() + 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            state.greeting,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
+                val tint = eclat.headerTint.tint()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = if (look.tintedHeader) {
+                        Modifier.testTag(TAG_ECLAT_HEADER).headerBand(
+                            tint,
+                            alpha = { arrival.headerAlpha.value },
+                            sheen = { arrival.sheen.value },
+                            sides = 20.dp,
+                            top = top,
+                            bottom = 12.dp,
                         )
+                    } else {
+                        Modifier
+                    },
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (look.greetingSticker) {
+                                Box {
+                                    GreetingSticker(
+                                        eclat.greetingSticker,
+                                        size = 34.dp,
+                                        saturated = look.saturatedStickers,
+                                        contentDescription = "Gommette de l'accueil : ${eclat.greetingSticker.label().lowercase()}",
+                                        modifier = Modifier.testTag(TAG_GREETING_STICKER).graphicsLayer {
+                                            scaleX = arrival.stickerScale.value
+                                            scaleY = arrival.stickerScale.value
+                                        },
+                                    )
+                                    ArrivalSparkle(arrival, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp))
+                                }
+                            }
+                            Text(
+                                state.greeting,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                         // Message du jour (US-17).
                         if (state.message.isNotEmpty()) Text(state.message, color = Muted, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -166,12 +222,14 @@ fun HomeScreen(
                         onOpenCategories = onOpenCategories,
                         onOpenStats = onOpenStats,
                         onOpenBadges = onOpenBadges,
-                        onOpenBackup = onOpenBackup,
                         onOpenAbsences = onOpenAbsences,
                         onOpenConflicts = onOpenConflicts,
                         onOpenSettings = onOpenSettings,
                     )
                 }
+            }
+            if (eclatBanner != null) {
+                item { EclatBanner(eclatBanner, onClose = onEclatBannerClosed, onChoose = onEclatChoose) }
             }
             if (notificationsOff) {
                 item { NotificationsBanner(onEnableNotifications) }
@@ -260,6 +318,7 @@ fun HomeScreen(
                 )
             }
         }
+        }
     }
 
     val day = selectedDay?.let { d -> state.days.firstOrNull { it.date == d } }
@@ -342,7 +401,6 @@ private fun MainMenu(
     onOpenCategories: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenBadges: () -> Unit,
-    onOpenBackup: () -> Unit,
     onOpenAbsences: () -> Unit,
     onOpenConflicts: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -388,10 +446,7 @@ private fun MainMenu(
                 open = false
                 onOpenBadges()
             })
-            DropdownMenuItem(text = { Text("Sauvegarde") }, onClick = {
-                open = false
-                onOpenBackup()
-            })
+            // Incrément 12 : « Sauvegarde » déplacée dans les Réglages (menu allégé).
             DropdownMenuItem(text = { Text("Réglages") }, onClick = {
                 open = false
                 onOpenSettings()

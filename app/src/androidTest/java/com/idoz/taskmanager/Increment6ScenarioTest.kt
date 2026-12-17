@@ -234,7 +234,8 @@ class Increment6ScenarioTest {
             )
             launch()
             waitForText("Ancienne tâche")
-            openMenu("Sauvegarde")
+            openMenu("Réglages") // incrément 12 : Sauvegarde déplacée dans les Réglages
+            click("Sauvegarde")
             click("Importer une sauvegarde")
             waitForText("Remplacer vos données ?")
             waitForText("1 tâche et 1 absence", substring = true)
@@ -244,6 +245,7 @@ class Increment6ScenarioTest {
             Intents.release()
         }
         click("‹ Retour")
+        click("‹ Retour") // Réglages → accueil
         waitForText("Balai")
         compose.waitUntilDoesNotExist(hasText("Ancienne tâche"), 5_000)
         assertEquals(listOf("Vacances"), runBlocking { repository.observeAbsences().first() }.map { it.name })
@@ -259,7 +261,8 @@ class Increment6ScenarioTest {
                 Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(file))),
             )
             launch()
-            openMenu("Sauvegarde")
+            openMenu("Réglages") // incrément 12 : Sauvegarde déplacée dans les Réglages
+            click("Sauvegarde")
             click("Importer une sauvegarde")
             waitForText("Fichier refusé", substring = true)
             waitForText("Vos données n'ont pas changé", substring = true)

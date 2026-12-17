@@ -2,11 +2,21 @@ package com.idoz.taskmanager.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.idoz.taskmanager.core.EclatLook
+import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
 
 val Background = Color(0xFFFAFAF7)
+
+/** Fond un peu plus chaud (éclat 3, palier 4 : incrément 12). */
+val WarmBackground = Color(0xFFFCF8EF)
 val Ink = Color(0xFF2F3A4F)
 val Muted = Color(0xFF7A8294)
 
@@ -25,6 +35,60 @@ fun StickerColor.toColor(): Color = when (this) {
     StickerColor.SAND -> Color(0xFFE5D3B3)
     StickerColor.MAUVE -> Color(0xFFD7A9CF)
 }
+
+/**
+ * Pastel un cran plus saturé (éclat 4, palier 5 : incrément 12). Écart minimal entre deux couleurs
+ * 12 → 17 (ΔE CIELAB), écart au rouge « manqué » ≥ 28, au vert « fait » ≥ 30 (EclatColorsTest).
+ */
+fun StickerColor.toColor(saturated: Boolean): Color = if (!saturated) toColor() else when (this) {
+    StickerColor.BLUE -> Color(0xFF9BBEFF)
+    StickerColor.LAVENDER -> Color(0xFFB99EF5)
+    StickerColor.PEACH -> Color(0xFFFFBC94)
+    StickerColor.YELLOW -> Color(0xFFFFE086)
+    StickerColor.PINK -> Color(0xFFFF9CC2)
+    StickerColor.AQUA -> Color(0xFF8EE7DE)
+    StickerColor.SAND -> Color(0xFFE7CC9C)
+    StickerColor.MAUVE -> Color(0xFFD794CC)
+}
+
+/** Teinte claire de la bande d'en-tête (éclat 2 ; 30 % du pastel sur le fond d'origine). */
+fun StickerColor.tint(): Color = when (this) {
+    StickerColor.BLUE -> Color(0xFFE4ECF9)
+    StickerColor.LAVENDER -> Color(0xFFEBE6F5)
+    StickerColor.PEACH -> Color(0xFFFCEBDF)
+    StickerColor.YELLOW -> Color(0xFFFCF4DB)
+    StickerColor.PINK -> Color(0xFFF9E6EB)
+    StickerColor.AQUA -> Color(0xFFE1F3EF)
+    StickerColor.SAND -> Color(0xFFF4EEE3)
+    StickerColor.MAUVE -> Color(0xFFF0E2EB)
+}
+
+/** Collines pastel du bas de l'accueil (palier 3) : arrière (lavande) et avant (pêche) ; un peu plus vives au palier 5. */
+fun hillColors(saturated: Boolean): Pair<Color, Color> =
+    if (saturated) Color(0xFFEFE7FA) to Color(0xFFFCE9DC) else Color(0xFFF1EDF7) to Color(0xFFFBEFE6)
+
+/**
+ * Éclat affiché (incrément 12) : ce que montre le palier, la gommette de l'accueil et la teinte de
+ * l'en-tête. Lu par la gommette ([com.idoz.taskmanager.ui.components.StickerView]) et l'accueil.
+ */
+data class EclatTheme(
+    val look: EclatLook = EclatLook.ORIGINAL,
+    /** Gommette choisie dans Réglages (prise en compte à partir du palier 3). */
+    val chosenSticker: Sticker = DefaultGreetingSticker,
+    /** Teinte choisie dans Réglages (prise en compte à partir du palier 6). */
+    val chosenTint: StickerColor = StickerColor.LAVENDER,
+) {
+    /** Gommette affichée devant « Bonjour » : la choisie si la personnalisation est débloquée. */
+    val greetingSticker: Sticker get() = if (look.stickerChoice) chosenSticker else DefaultGreetingSticker
+
+    /** Teinte affichée de la bande d'en-tête. */
+    val headerTint: StickerColor get() = if (look.tintChoice) chosenTint else StickerColor.LAVENDER
+}
+
+/** Gommette par défaut devant « Bonjour » : rond rose coché, comme le logo. */
+val DefaultGreetingSticker = Sticker(com.idoz.taskmanager.core.StickerShape.CIRCLE, StickerColor.PINK)
+
+val LocalEclat = staticCompositionLocalOf { EclatTheme() }
 
 fun StickerColor.label(): String = when (this) {
     StickerColor.BLUE -> "bleu"
@@ -65,6 +129,15 @@ private val Colors = lightColorScheme(
 )
 
 @Composable
-fun TaskManagerTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Colors, content = content)
+fun TaskManagerTheme(eclat: EclatTheme = EclatTheme(), content: @Composable () -> Unit) {
+    // Fondu doux du fond quand il devient plus chaud (« l'éclat qui arrive »).
+    val background by animateColorAsState(
+        if (eclat.look.warmBackground) WarmBackground else Background,
+        animationSpec = tween(800),
+        label = "fond",
+    )
+    val colors = Colors.copy(background = background)
+    CompositionLocalProvider(LocalEclat provides eclat) {
+        MaterialTheme(colorScheme = colors, content = content)
+    }
 }

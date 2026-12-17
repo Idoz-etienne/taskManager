@@ -11,6 +11,9 @@ import org.junit.runners.model.Statement
  * Accorde la permission de notifier (Android 13+) avant le test, comme si l'utilisateur
  * l'avait acceptée : pas de bandeau « Notifications coupées » ni de boîte de dialogue système.
  * Sans effet avant Android 13 (pas de permission à demander).
+ *
+ * Incrément 12 : remet aussi l'éclat à zéro (réglages conservés d'un test à l'autre sur l'appareil :
+ * un palier atteint dans un scénario de badges ne doit pas colorer les scénarios suivants).
  */
 class NotificationsAllowed : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
@@ -22,6 +25,10 @@ class NotificationsAllowed : TestRule {
                     Manifest.permission.POST_NOTIFICATIONS,
                 )
             }
+            val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as TaskManagerApp
+            app.settings.resetEclat()
+            app.settings.setEclatForced(null)
+            app.settings.setEclatEnabled(true, reached = 0)
             base.evaluate()
         }
     }

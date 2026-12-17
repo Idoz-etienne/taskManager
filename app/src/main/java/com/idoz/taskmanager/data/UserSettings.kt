@@ -5,12 +5,17 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.idoz.taskmanager.core.Eclat
 import com.idoz.taskmanager.core.ReturnGreeting
+import com.idoz.taskmanager.core.Sticker
+import com.idoz.taskmanager.core.StickerColor
+import com.idoz.taskmanager.core.StickerShape
 import java.time.LocalDate
 
 /**
  * Réglages de l'utilisateur : prénom de l'accueil (US-17), légende des absences masquée
- * (incrément 7), dernier retour d'absence salué (incrément 10).
+ * (incrément 7), dernier retour d'absence salué (incrément 10), éclat et personnalisations
+ * (incrément 12). Prénom et éclat sont exportés dans la sauvegarde ([preferences], [restore]).
  */
 class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
 
@@ -37,6 +42,131 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         _absenceLegendHidden.value = hidden
     }
 
+    // ------------------------------------------------------------ Éclat (incrément 12)
+
+    private val _eclatEnabled = MutableStateFlow(prefs.getBoolean(KEY_ECLAT_ON, true))
+
+    /** Interrupteur « Éclat » des Réglages (ECL-09), allumé par défaut. */
+    val eclatEnabled: StateFlow<Boolean> = _eclatEnabled.asStateFlow()
+
+    private val _greetingSticker = MutableStateFlow(readSticker())
+
+    /** Gommette devant « Bonjour » (ECL-02, ECL-06) ; par défaut rond rose, comme le logo. */
+    val greetingSticker: StateFlow<Sticker> = _greetingSticker.asStateFlow()
+
+    private val _headerTint = MutableStateFlow(readColor(KEY_HEADER_TINT, DEFAULT_TINT))
+
+    /** Teinte de la bande d'en-tête (ECL-03, ECL-07) ; par défaut lavande. */
+    val headerTint: StateFlow<StickerColor> = _headerTint.asStateFlow()
+
+    private val _eclatHighest = MutableStateFlow(prefs.getInt(KEY_ECLAT_HIGHEST, 0))
+
+    /** Palier le plus haut atteint (ECL-01) : le palier ne redescend jamais. */
+    val eclatHighest: StateFlow<Int> = _eclatHighest.asStateFlow()
+
+    private val _eclatAnnounced = MutableStateFlow(prefs.getInt(KEY_ECLAT_ANNOUNCED, 0))
+
+    /** Dernier palier annoncé (ECL-08). */
+    val eclatAnnounced: StateFlow<Int> = _eclatAnnounced.asStateFlow()
+
+    private val _eclatAnimated = MutableStateFlow(prefs.getInt(KEY_ECLAT_ANIMATED, 0))
+
+    /** Dernier palier dont l'arrivée a été animée sur l'accueil. */
+    val eclatAnimated: StateFlow<Int> = _eclatAnimated.asStateFlow()
+
+    private val _eclatForced = MutableStateFlow(prefs.getInt(KEY_ECLAT_FORCED, -1).takeIf { it >= 0 })
+
+    /** Palier forcé par les outils de test (APK debug seulement ; jamais écrit en release). */
+    val eclatForced: StateFlow<Int?> = _eclatForced.asStateFlow()
+
+    /**
+     * Allume ou éteint l'éclat. Au rallumage, rien n'est annoncé ni animé après coup : le palier
+     * atteint ([reached]) est noté comme vu.
+     */
+    fun setEclatEnabled(enabled: Boolean, reached: Int = _eclatHighest.value) {
+        prefs.edit().putBoolean(KEY_ECLAT_ON, enabled).apply()
+        _eclatEnabled.value = enabled
+        if (enabled) {
+            setEclatAnnounced(maxOf(_eclatAnnounced.value, reached))
+            setEclatAnimated(maxOf(_eclatAnimated.value, reached))
+        }
+    }
+
+    fun setGreetingSticker(sticker: Sticker) {
+        prefs.edit().putString(KEY_STICKER_SHAPE, sticker.shape.name).putString(KEY_STICKER_COLOR, sticker.color.name).apply()
+        _greetingSticker.value = sticker
+    }
+
+    fun setHeaderTint(color: StickerColor) {
+        prefs.edit().putString(KEY_HEADER_TINT, color.name).apply()
+        _headerTint.value = color
+    }
+
+    /** Retient un palier atteint ; jamais en dessous du plus haut déjà retenu. */
+    fun raiseEclatHighest(palier: Int) {
+        val value = maxOf(_eclatHighest.value, palier.coerceIn(0, Eclat.MAX_PALIER))
+        if (value == _eclatHighest.value) return
+        prefs.edit().putInt(KEY_ECLAT_HIGHEST, value).apply()
+        _eclatHighest.value = value
+    }
+
+    fun setEclatAnnounced(palier: Int) {
+        prefs.edit().putInt(KEY_ECLAT_ANNOUNCED, palier).apply()
+        _eclatAnnounced.value = palier
+    }
+
+    fun setEclatAnimated(palier: Int) {
+        prefs.edit().putInt(KEY_ECLAT_ANIMATED, palier).apply()
+        _eclatAnimated.value = palier
+    }
+
+    /** Outils de test : force un palier (null = calcul normal). */
+    fun setEclatForced(palier: Int?) {
+        prefs.edit().putInt(KEY_ECLAT_FORCED, palier ?: -1).apply()
+        _eclatForced.value = palier
+    }
+
+    /** Outils de test, « Effacer tous les badges » : l'éclat repart de zéro (seule exception au « jamais redescendre »). */
+    fun resetEclat() {
+        prefs.edit().putInt(KEY_ECLAT_HIGHEST, 0).putInt(KEY_ECLAT_ANNOUNCED, 0).putInt(KEY_ECLAT_ANIMATED, 0).apply()
+        _eclatHighest.value = 0
+        _eclatAnnounced.value = 0
+        _eclatAnimated.value = 0
+    }
+
+    // -------------------------------------------------------- Sauvegarde (incrément 12)
+
+    /** Réglages exportés : prénom, interrupteur, personnalisations, palier le plus haut atteint. */
+    fun preferences() = PreferencesBackup(
+        firstName = _firstName.value,
+        eclatEnabled = _eclatEnabled.value,
+        greetingSticker = _greetingSticker.value,
+        headerTint = _headerTint.value,
+        eclatHighest = _eclatHighest.value,
+    )
+
+    /**
+     * Import : reprend les réglages de la sauvegarde. Le palier ne redescend pas (le plus haut des
+     * deux), et ce qui est déjà atteint n'est ni ré-annoncé ni ré-animé.
+     */
+    fun restore(p: PreferencesBackup) {
+        setFirstName(p.firstName)
+        setGreetingSticker(p.greetingSticker)
+        setHeaderTint(p.headerTint)
+        raiseEclatHighest(p.eclatHighest)
+        setEclatEnabled(p.eclatEnabled, _eclatHighest.value)
+        setEclatAnnounced(maxOf(_eclatAnnounced.value, _eclatHighest.value))
+        setEclatAnimated(maxOf(_eclatAnimated.value, _eclatHighest.value))
+    }
+
+    private fun readSticker(): Sticker {
+        val shape = prefs.getString(KEY_STICKER_SHAPE, null)?.let { n -> StickerShape.entries.firstOrNull { it.name == n } }
+        return Sticker(shape ?: DEFAULT_STICKER.shape, readColor(KEY_STICKER_COLOR, DEFAULT_STICKER.color))
+    }
+
+    private fun readColor(key: String, default: StickerColor): StickerColor =
+        prefs.getString(key, null)?.let { n -> StickerColor.entries.firstOrNull { it.name == n } } ?: default
+
     override fun read(): ReturnGreeting? {
         if (!prefs.contains(KEY_RETURN_END)) return null
         return ReturnGreeting(
@@ -61,10 +191,33 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         private const val KEY_RETURN_END = "return_absence_end"
         private const val KEY_RETURN_ON = "return_seen_on"
         private const val KEY_RETURN_GREETED = "return_greeted"
+        private const val KEY_ECLAT_ON = "eclat_on"
+        private const val KEY_STICKER_SHAPE = "eclat_sticker_shape"
+        private const val KEY_STICKER_COLOR = "eclat_sticker_color"
+        private const val KEY_HEADER_TINT = "eclat_header_tint"
+        private const val KEY_ECLAT_HIGHEST = "eclat_highest"
+        private const val KEY_ECLAT_ANNOUNCED = "eclat_announced"
+        private const val KEY_ECLAT_ANIMATED = "eclat_animated"
+        private const val KEY_ECLAT_FORCED = "eclat_forced"
         const val MAX_FIRST_NAME = 30
+
+        /** Gommette par défaut devant « Bonjour » : rond rose coché, comme le logo. */
+        val DEFAULT_STICKER = Sticker(StickerShape.CIRCLE, StickerColor.PINK)
+
+        /** Teinte par défaut de la bande d'en-tête. */
+        val DEFAULT_TINT = StickerColor.LAVENDER
 
         /** Espaces superflus retirés, 30 caractères au plus. */
         fun normalizeFirstName(value: String): String =
             value.trim().replace(Regex("\\s+"), " ").take(MAX_FIRST_NAME).trim()
     }
 }
+
+/** Réglages repris dans la sauvegarde (incrément 12, format 4). */
+data class PreferencesBackup(
+    val firstName: String = "",
+    val eclatEnabled: Boolean = true,
+    val greetingSticker: Sticker = UserSettings.DEFAULT_STICKER,
+    val headerTint: StickerColor = UserSettings.DEFAULT_TINT,
+    val eclatHighest: Int = 0,
+)
