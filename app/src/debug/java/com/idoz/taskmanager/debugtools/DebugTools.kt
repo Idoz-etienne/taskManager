@@ -1,5 +1,6 @@
 package com.idoz.taskmanager.debugtools
 
+import com.idoz.taskmanager.data.UserSettings
 import com.idoz.taskmanager.TaskManagerApp
 import com.idoz.taskmanager.core.AppDay
 import com.idoz.taskmanager.core.HistorySample
@@ -30,6 +31,8 @@ class DebugTools(
     private val realNow: () -> LocalDateTime = LocalDateTime::now,
     private val realNextAlarm: () -> LocalDateTime? = { null },
     private val random: () -> Random = { Random(System.nanoTime()) },
+    /** Réglages de l'app (éclat, incrément 12). */
+    private val userSettings: UserSettings? = null,
 ) {
     data class State(
         val realDate: LocalDate,
@@ -155,7 +158,19 @@ class DebugTools(
     suspend fun unlockAllBadges() = repository().badges.unlockAll()
 
     /** Badges (BAD-08) : efface badges et tirages ; le prochain calcul les refait depuis l'historique. */
-    suspend fun clearBadges() = repository().badges.clearAll()
+    suspend fun clearBadges() {
+        repository().badges.clearAll()
+        // Seule exception au « le palier ne redescend jamais » (décision du 17 déc., point 11).
+        userSettings?.resetEclat()
+    }
+
+    /** Éclat (ECL-10) : force un palier de 0 à 6 pour voir chaque rendu, ou null pour le calcul normal. */
+    fun forceEclat(palier: Int?) {
+        userSettings?.setEclatForced(palier?.coerceIn(0, com.idoz.taskmanager.core.Eclat.MAX_PALIER))
+    }
+
+    /** Palier forcé, ou null (calcul normal). */
+    fun forcedEclat(): Int? = userSettings?.eclatForced?.value
 
     /** Badges (BAD-08) : refait le tirage des surprises de l'année (badges gagnés gardés). */
     suspend fun redrawBadges(): List<String> {
@@ -187,6 +202,7 @@ class DebugTools(
             store = ReminderStore(app),
             notifier = app.notifier,
             realNextAlarm = realNextAlarm,
+            userSettings = app.settings,
         )
     }
 }

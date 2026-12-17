@@ -179,7 +179,7 @@ class RecurringTaskRepositoryTest {
 
         val json = JSONObject(repo.exportJson("0.2.0"))
         assertEquals("hokori-export", json.getString("format"))
-        assertEquals(3, json.getInt("formatVersion")) // version 3 depuis la 0.11.0 (badges)
+        assertEquals(4, json.getInt("formatVersion")) // version 4 depuis la 0.12.0 (réglages)
         assertEquals("0.2.0", json.getString("appVersion"))
         val tasks = json.getJSONArray("tasks")
         assertEquals(2, tasks.length())

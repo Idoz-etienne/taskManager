@@ -23,6 +23,7 @@ import com.idoz.taskmanager.core.StickerOutline
 import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.ui.theme.CancelledGrey
 import com.idoz.taskmanager.ui.theme.DoneGreen
+import com.idoz.taskmanager.ui.theme.LocalEclat
 import com.idoz.taskmanager.ui.theme.MissedRed
 import com.idoz.taskmanager.ui.theme.toColor
 import kotlin.math.PI
@@ -48,7 +49,7 @@ fun StickerView(
     stateDescription: String? = null,
 ) {
     val fill = when (status) {
-        OccurrenceStatus.TODO -> sticker.color.toColor()
+        OccurrenceStatus.TODO -> sticker.color.toColor(saturated = LocalEclat.current.look.saturatedStickers)
         OccurrenceStatus.DONE -> DoneGreen
         OccurrenceStatus.MISSED -> MissedRed
         OccurrenceStatus.CANCELLED -> CancelledGrey

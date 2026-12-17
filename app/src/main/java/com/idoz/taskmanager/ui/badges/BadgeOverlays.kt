@@ -1,5 +1,8 @@
 package com.idoz.taskmanager.ui.badges
 
+import com.idoz.taskmanager.core.EclatAnnouncement
+import com.idoz.taskmanager.ui.components.Sparkle
+import com.idoz.taskmanager.ui.theme.tint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -47,7 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.core.BadgeCell
 import com.idoz.taskmanager.core.BadgeFamily
 import com.idoz.taskmanager.ui.fullDateLabel
-import com.idoz.taskmanager.ui.theme.Background
+import androidx.compose.material3.MaterialTheme
 import com.idoz.taskmanager.ui.theme.Ink
 
 const val TAG_BADGE_POPIN = "badge_popin"
@@ -74,7 +77,7 @@ fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
     ) {
         Column(
             Modifier.fillMaxWidth()
-                .background(Background, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .swallowTouches()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
@@ -146,6 +149,8 @@ fun BadgePopin(
     onOpen: (BadgeCell) -> Unit,
     onGallery: () -> Unit,
     onClose: () -> Unit,
+    /** Palier d'éclat franchi avec ces badges (incrément 12) : annoncé dans la popin. */
+    eclat: EclatAnnouncement? = null,
 ) {
     BackHandler(onBack = onClose)
     val context = LocalContext.current
@@ -162,7 +167,7 @@ fun BadgePopin(
         Column(
             Modifier.fillMaxWidth()
                 .shadow(16.dp, RoundedCornerShape(24.dp))
-                .background(Background, RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(24.dp))
                 .verticalScroll(rememberScrollState())
                 .padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 20.dp)
                 .testTag(TAG_BADGE_POPIN)
@@ -222,6 +227,7 @@ fun BadgePopin(
                     Hint("Touchez un badge pour lire son histoire.")
                 }
             }
+            if (eclat != null) EclatLine(eclat)
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
                     onClick = onGallery,
@@ -237,6 +243,25 @@ fun BadgePopin(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) { Text("Fermer", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
             }
+        }
+    }
+}
+
+const val TAG_POPIN_ECLAT = "badge_popin_eclat"
+
+/** Ligne « Hokori s'illumine un peu. » (+ personnalisation débloquée) dans la popin (maquette validée). */
+@Composable
+private fun EclatLine(announcement: EclatAnnouncement) {
+    Row(
+        Modifier.fillMaxWidth().background(com.idoz.taskmanager.ui.theme.LocalEclat.current.headerTint.tint(), RoundedCornerShape(14.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp).testTag(TAG_POPIN_ECLAT),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Sparkle(size = 20.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(announcement.title, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+            announcement.detail?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = Ink) }
         }
     }
 }

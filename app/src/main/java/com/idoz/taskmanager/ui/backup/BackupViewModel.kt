@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.idoz.taskmanager.data.BackupData
 import com.idoz.taskmanager.data.BackupFormat
 import com.idoz.taskmanager.data.ImportParse
+import com.idoz.taskmanager.data.PreferencesBackup
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,11 +44,15 @@ data class BackupUiState(
  * Sauvegarde : export JSON vers un fichier choisi par l'utilisateur (US-34) et restauration
  * d'un export (US-35), après confirmation, en remplaçant toutes les données.
  * [onImported] : à appeler après un import (rappel quotidien à reprogrammer).
+ * [preferences] / [restorePreferences] (incrément 12) : réglages exportés (prénom, éclat) et
+ * repris à l'import d'une sauvegarde qui en contient.
  */
 class BackupViewModel(
     private val repository: TaskRepository,
     private val appVersion: String,
     private val onImported: suspend () -> Unit = {},
+    private val preferences: () -> PreferencesBackup? = { null },
+    private val restorePreferences: (PreferencesBackup) -> Unit = {},
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupUiState())
@@ -65,7 +70,7 @@ class BackupViewModel(
         _state.value = BackupUiState(exporting = true)
         viewModelScope.launch {
             val result = try {
-                val json = repository.exportJson(appVersion)
+                val json = repository.exportJson(appVersion, preferences())
                 withContext(Dispatchers.IO) {
                     val stream = open() ?: error("fichier inaccessible")
                     stream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
@@ -115,6 +120,7 @@ class BackupViewModel(
         viewModelScope.launch {
             val result = try {
                 repository.importBackup(data)
+                data.preferences?.let(restorePreferences)
                 onImported()
                 ImportResult.Success(data.activeTasks, data.absences.size)
             } catch (e: Exception) {

@@ -228,11 +228,26 @@ class DebugToolsActivity : ComponentActivity() {
             }
             Action("Effacer tous les badges") {
                 tools.clearBadges()
-                "Badges et tirage effacés. Ils seront recalculés depuis l'historique à la prochaine ouverture."
+                "Badges, tirage et éclat effacés. Ils seront recalculés depuis l'historique à la prochaine ouverture."
             }
             Action("Refaire le tirage des surprises") {
                 val codes = tools.redrawBadges()
                 "Nouveau tirage : ${codes.size} surprises (${codes.joinToString(", ")})."
+            }
+
+            Section("Éclat")
+            Text("Palier forcé : ${tools.forcedEclat()?.toString() ?: "aucun (calcul normal)"}")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (0..com.idoz.taskmanager.core.Eclat.MAX_PALIER).forEach { p ->
+                    Action("Palier $p") {
+                        tools.forceEclat(p)
+                        "Palier d'éclat forcé à $p : annonce et animation à l'ouverture d'Hokori si c'est un nouveau palier."
+                    }
+                }
+            }
+            Action("Revenir au calcul normal") {
+                tools.forceEclat(null)
+                "Palier d'éclat calculé depuis les badges."
             }
 
             HorizontalDivider()

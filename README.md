@@ -6,7 +6,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 
 ## Fonctionnalités livrées
 
-Version actuelle : **0.9.0** (MVP complet, prise d'avance, incréments 7 « ergonomie », 8 « catégories » et 9 « Motivation A » ; découpage en user stories US-xx). Historique des versions : [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : **0.12.0** (MVP complet, prise d'avance, incréments 7 à 12 : ergonomie, catégories, Motivation A, formulaire, badges, éclat ; découpage en user stories). Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
 ### Incrément 1 : squelette (0.1.0)
 
@@ -23,7 +23,7 @@ Version actuelle : **0.9.0** (MVP complet, prise d'avance, incréments 7 « ergo
 - **Mes tâches** (US-08) : menu ☰ › Tâches, recherche (sans tenir compte des accents) et filtres Toutes / Créneaux / Dates fixes / Ponctuelles.
 - **Modifier** (US-09) : le nom change partout ; la planification ne change que les occurrences à venir non faites (une période en cours déjà faite n'est pas recréée).
 - **Supprimer** (US-10) : les occurrences à venir disparaissent, l'historique reste, la gommette redevient libre.
-- **Exporter** (US-34) : menu ☰ › Sauvegarde › Exporter, fichier JSON versionné (`formatVersion`) enregistré via le sélecteur de fichiers Android.
+- **Exporter** (US-34) : menu ☰ › Réglages › Sauvegarde › Exporter (depuis la 0.12.0), fichier JSON versionné (`formatVersion`) enregistré via le sélecteur de fichiers Android.
 
 ### Incrément 3 : retard et décalage (0.3.0)
 
@@ -71,7 +71,7 @@ Version actuelle : **0.9.0** (MVP complet, prise d'avance, incréments 7 « ergo
 - **Réglages** (menu ☰ › Réglages) : prénom affiché dans l'accueil (30 caractères au plus) ; vide = « Bonjour, ».
 - **Choisir sa gommette** (US-07) : dans le formulaire de tâche (création et modification), « Changer » ouvre les 64 gommettes forme × couleur ; celles déjà prises par une autre tâche active sont estompées et inactives. Si les 64 sont prises, toutes sont permises (doublon signalé, comme l'attribution automatique). Sans choix, la gommette est attribuée automatiquement comme avant.
 - **Bouton +** (US-18) : propose **Nouvelle tâche** ou **Nouvelle absence**, pré-remplies sur la période affichée. Tâche : aujourd'hui si la semaine ou le mois affiché le contient, sinon son premier jour (jamais dans le passé depuis 0.6.1). Absence : même début (jamais dans le passé), jusqu'au dimanche depuis la vue semaine, un seul jour depuis la vue mois. « Nouvelle absence » ouvre l'écran Absences sur le formulaire pré-rempli.
-- **Restaurer** (US-35) : menu ☰ › Sauvegarde › **Importer une sauvegarde**. Le fichier est vérifié entièrement avant toute modification ; un fichier invalide (pas du JSON, pas une sauvegarde Hokori, version plus récente, valeur inconnue, occurrence sans tâche…) est refusé avec la raison, sans rien changer. Un fichier valide affiche son contenu (N tâches, N absences) et **remplace toutes les données** après confirmation. Les exports des versions précédentes (0.2.0 et suivantes) sont acceptés. Après l'import, les statuts sont remis au jour courant (décalages, manquées, conflits échus) et le rappel du jour est recalculé.
+- **Restaurer** (US-35) : menu ☰ › Réglages › Sauvegarde › **Importer une sauvegarde**. Le fichier est vérifié entièrement avant toute modification ; un fichier invalide (pas du JSON, pas une sauvegarde Hokori, version plus récente, valeur inconnue, occurrence sans tâche…) est refusé avec la raison, sans rien changer. Un fichier valide affiche son contenu (N tâches, N absences) et **remplace toutes les données** après confirmation. Les exports des versions précédentes (0.2.0 et suivantes) sont acceptés. Après l'import, les statuts sont remis au jour courant (décalages, manquées, conflits échus) et le rappel du jour est recalculé.
 - Pas de changement de schéma de base (reste v4) ni du format d'export (`formatVersion` 1).
 
 ### Correctif 0.6.1 : pas de tâche dans le passé
@@ -154,6 +154,18 @@ D'après les maquettes, décisions et textes validés le 17 déc.
 - **BAD-04 Galerie** (menu › Badges, après Statistiques), **BAD-05 Fiche**, **BAD-06 Popin** juste après la coche ou à l'ouverture suivante, **BAD-07 Animations** (visuels WebP rendus des SVG validés par `tools/badges/`, coupées si « supprimer les animations »), **BAD-08 Outils de test** : débloquer, effacer, refaire le tirage.
 - **FORM-01** : toucher hors du champ « Nom » ferme le clavier. **FORM-02** : zone sous le calendrier : astuce (une autre à chaque ouverture), hachures expliquées si le mois a une absence, erreur de date en rouge avec la date fautive cerclée.
 
+### Incrément 12 : éclat et personnalisations (0.12.0)
+
+D'après les choix et la maquette validés le 17 déc.
+
+- **ECL-01 Paliers** (`core` `Eclat`) : palier calculé sur les badges gagnés cumulés (toutes années + Héritage) : 2 / 5 / 8 / 12 / 16 / 20 badges → paliers 1 à 6. Le palier retenu **ne redescend jamais** (seul « Effacer tous les badges » des Outils de test le remet à zéro).
+- **ECL-02** palier 1 : gommette cochée en style sticker (liseré blanc, ombre, inclinée) devant « Bonjour », rond rose par défaut. **ECL-03** palier 2 : bande d'en-tête teintée pleine largeur jusqu'en haut de l'écran (accueil seulement), lavande par défaut. **ECL-04** palier 3 : collines pastel en bas de l'accueil ; palier 4 : fond chaud #FCF8EF partout. **ECL-05** palier 5 : pastels plus saturés sur toutes les gommettes (badges inchangés).
+- **ECL-06** palier 3 : choisir la gommette de l'accueil (8 formes × 8 couleurs) ; **ECL-07** palier 6 : choisir la teinte de l'en-tête. Dans **Réglages › Éclat**, qui affiche aussi le niveau (« Éclat N · N badges ») ; rien n'est dit des paliers suivants.
+- **ECL-08 Annonce, une seule fois** : « Hokori s'illumine un peu. » (+ « Nouveau : vous pouvez choisir … ») dans la popin de badge ; bandeau sur l'accueil seulement sans popin (mise à jour, import, palier forcé) ; plusieurs paliers d'un coup = une seule annonce. Puis petite animation (~1,5 s, une fois) de ce qui arrive : gommette qui « plop » avec une étincelle, bande qui apparaît puis reflet, collines qui montent du bas l'une après l'autre, couleurs en fondu ; coupée si « supprimer les animations ».
+- **ECL-09 Interrupteur « Éclat »** (allumé par défaut) : éteint = design d'origine, choix gardés, rallumé sans nouvelle annonce.
+- **ECL-10 Outils de test** : forcer le palier 0 à 6, revenir au calcul normal.
+- **Sauvegarde** déplacée du menu vers **Réglages** (ligne « Sauvegarde » vers l'écran existant). Export **format 4** : prénom, interrupteur, gommette, teinte et palier le plus haut ; à l'import, le palier retenu est le plus haut des deux ; une sauvegarde plus ancienne (sans réglages) garde les réglages du téléphone.
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -179,7 +191,7 @@ Incrément 12 : éclat et personnalisations.
 1. GitHub › onglet **Actions** › workflow **Android** › dernier run vert de la branche voulue.
 2. En bas de la page, artefact **taskmanager-debug-apk** : le télécharger et le dézipper.
 3. Copier `app-debug.apk` sur le téléphone et l'installer.
-4. Une nouvelle version s'installe **par-dessus** la précédente : les données sont conservées (migrations de base testées). Ne pas désinstaller avant, sinon les données sont perdues (pensez à Sauvegarde › Exporter).
+4. Une nouvelle version s'installe **par-dessus** la précédente : les données sont conservées (migrations de base testées). Ne pas désinstaller avant, sinon les données sont perdues (pensez à Réglages › Sauvegarde › Exporter).
 
 **Avec Android Studio ou le SDK** (JDK 17 + SDK Android 36) : brancher le téléphone en débogage USB, puis `./gradlew :app:installDebug`.
 
@@ -231,14 +243,15 @@ Menu temporaire pour tester à la main ce qui dépend du temps, sans attendre. I
 | Rappel quotidien | Envoyer le rappel maintenant, Réarmer le rappel du jour | Affiche le dernier jour traité et le prochain passage. « Envoyer » montre tout de suite la notification du jour sans toucher à la programmation. |
 | Notification de décalage | Renvoyer les notifications de décalage | Renvoie la notification (Fait, Décaler si permis, Déjà faite) de chaque date flexible décalée encore à faire aujourd'hui. |
 | Statistiques | Générer un historique | Ajoute 100 tâches sur les 10 dernières semaines (0.10.0) : ≈ 70 faites (heures variées, plus souvent le soir ; environ 1 sur 3 après 1 ou 2 décalages, avec fantômes), ≈ 25 manquées, 5 en retard aujourd'hui. Réparties sur 4 tâches « (test) » rangées dans vos catégories existantes, à supprimer ensuite depuis Tâches. Seules les faites comptent dans les statistiques. |
+| Éclat | Palier 0 à 6, Revenir au calcul normal | Affiche le palier forcé ; force le rendu d'un palier (annonce et animation comprises) sans toucher aux badges. « Effacer tous les badges » remet aussi l'éclat à zéro. |
 | — | Tout remettre au réel, Ouvrir Hokori | Date et alarme réelles. |
 
 Précautions :
-- Le menu agit sur **vos vraies données** : avancer la date peut décaler ou marquer manquées vos tâches, et « Date réelle » ne l'annule pas. Exportez avant (Sauvegarde) ou utilisez des tâches de test.
+- Le menu agit sur **vos vraies données** : avancer la date peut décaler ou marquer manquées vos tâches, et « Date réelle » ne l'annule pas. Exportez avant (Réglages › Sauvegarde) ou utilisez des tâches de test.
 - Les réglages sont conservés jusqu'à « Tout remettre au réel », même après fermeture de l'app.
 - Ne pas forcer l'arrêt de l'app (Paramètres › Forcer l'arrêt) avant une alarme : Android annule alors ses alarmes.
 
-Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugToolsTest` (Robolectric, `app/src/testDebug`), `DebugToolsSystemTest` (émulateur). Ils entrent dans la campagne de régression comme les autres. Vérifications manuelles : D1 à D7 de la [campagne](docs/campagne-regression.md#4-outils-de-test-apk-debug).
+Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugToolsTest` (Robolectric, `app/src/testDebug`), `DebugToolsSystemTest` (émulateur). Ils entrent dans la campagne de régression comme les autres. Vérifications manuelles : D1 à D9 de la [campagne](docs/campagne-regression.md#4-outils-de-test-apk-debug).
 
 ## Traçabilité tests ↔ user stories
 
@@ -322,6 +335,12 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment11ScenarioTest.formulaire_astuce_sur_les_absences` | FORM-02 |
 | `Increment11ScenarioTest.formulaire_toucher_le_calendrier_ferme_le_clavier` | FORM-01 |
 | `DatabaseSchemaTest.migration_5_6_badges_vides_et_occurrences_intactes` | BAD-03 |
+| `Increment12ScenarioTest.palier_0_design_d_origine` | ECL-01 |
+| `Increment12ScenarioTest.bandeau_puis_choix_de_la_gommette` | ECL-08, ECL-06, ECL-02, ECL-03, ECL-04 |
+| `Increment12ScenarioTest.palier_6_teinte_de_l_en_tete` | ECL-07, ECL-08 |
+| `Increment12ScenarioTest.interrupteur_eclat` | ECL-09 |
+| `Increment12ScenarioTest.annonce_dans_la_popin_de_badge` | ECL-08, ECL-01 |
+| `Increment12ScenarioTest.sauvegarde_dans_les_reglages` | Sauvegarde dans Réglages |
 
 ### Tests unitaires (incrément 1)
 
@@ -458,3 +477,10 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `BadgeAnimationTest` | BAD-07 (courbes, clés, paliers, remplissage avant / après, durée) |
 | `app` `BadgeRepositoryTest` | BAD-01/03 (gagné, vu, jamais retiré), BAD-04 (galerie), BAD-08 (outils), BAD-03 (export format 3, import avec et sans badges, code inconnu refusé) |
 | `app` `TaskFormIncrement10Test` (inc.11) | FORM-02 : texte de l'astuce sur les absences |
+
+### Tests unitaires (incrément 12, éclat)
+
+| Classe | User stories |
+|---|---|
+| `core` `EclatTest` | ECL-01 (seuils, ne redescend jamais), ECL-02 à ECL-07 (rendu par palier, niveau), ECL-08 (annonce, personnalisations, arrivées à animer), ECL-09/10 (éteint, palier forcé) |
+| `app` `increment12.EclatTest` | ECL-01 (palier retenu, remise à zéro), ECL-06/07 (choix pris en compte une fois débloqués), ECL-08 (annonce et animation une seule fois), ECL-09, ECL-10, ECL-05 (écarts de couleur des pastels saturés), sauvegarde format 4 (aller-retour, ancienne sauvegarde, valeurs refusées) |

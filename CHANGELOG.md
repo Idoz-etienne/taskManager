@@ -2,6 +2,26 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.12.0] – incrément 12 « éclat et personnalisations »
+
+**Nouveau**
+- **Éclat** : Hokori prend un peu de couleur au fil des badges gagnés (2, 5, 8, 12, 16 et 20 badges, toutes années et Héritage compris). L'éclat ne redescend jamais.
+  - Gommette cochée façon sticker devant « Bonjour » ; bande d'en-tête teintée sur l'accueil ; collines pastel en bas de l'accueil ; fond plus chaud partout ; pastels des gommettes plus vifs (badges inchangés).
+  - Personnalisations débloquées en chemin : **la gommette de l'accueil** (forme et couleur) puis **la teinte de l'en-tête**, dans Réglages.
+  - Annonce une seule fois, « Hokori s'illumine un peu. », dans la popin de badge (ou en bandeau sur l'accueil s'il n'y a pas de popin), suivie d'une petite animation de ce qui arrive (coupée si « supprimer les animations »).
+- **Réglages › Éclat** : interrupteur (éteint = design d'origine, vos choix sont gardés), niveau atteint, personnalisations.
+
+**Modifié**
+- **Sauvegarde** quitte le menu : elle s'ouvre depuis **Réglages**.
+- La sauvegarde (**format 4**) contient aussi le prénom et les réglages de l'éclat ; l'import garde le palier le plus haut. Les sauvegardes plus anciennes s'importent toujours (réglages du téléphone gardés). Une sauvegarde 0.12.0 ne s'importe pas dans une version plus ancienne.
+
+**Outils de test (APK debug)**
+- Éclat : **Palier 0 à 6**, **Revenir au calcul normal**. « Effacer tous les badges » remet aussi l'éclat à zéro.
+
+**Base** : inchangée (v6).
+
+**À tester avec soin** : les couleurs partout au palier 5 (M67), un palier franchi juste après une coche (popin puis animation, M68), éteindre / rallumer l'éclat (M69), importer une sauvegarde plus ancienne ou d'un autre téléphone (M70), le nouveau chemin vers la Sauvegarde (M71).
+
 ## [0.11.0] – incrément 11 « badges »
 
 **Nouveau**

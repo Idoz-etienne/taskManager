@@ -257,6 +257,8 @@ class Increment2ScenarioTest {
             )
             launch()
             compose.onNodeWithContentDescription("Menu").performClick()
+            // Incrément 12 : Sauvegarde déplacée dans les Réglages.
+            compose.onNodeWithText("Réglages").performClick()
             compose.onNodeWithText("Sauvegarde").performClick()
             compose.onNodeWithText("Exporter mes données").performClick()
             waitForText("Export enregistré.")
@@ -265,7 +267,7 @@ class Increment2ScenarioTest {
         }
         val json = JSONObject(file.readText())
         assertEquals("hokori-export", json.getString("format"))
-        assertEquals(3, json.getInt("formatVersion")) // version 3 depuis la 0.11.0 (badges)
+        assertEquals(4, json.getInt("formatVersion")) // version 4 depuis la 0.12.0 (réglages)
         assertEquals("Payer le loyer", json.getJSONArray("tasks").getJSONObject(0).getString("name"))
         assertEquals(13, json.getJSONArray("occurrences").length())
     }
