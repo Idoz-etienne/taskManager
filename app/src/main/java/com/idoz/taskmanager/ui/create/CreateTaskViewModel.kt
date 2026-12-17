@@ -4,7 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.CategoryRules
-import com.idoz.taskmanager.core.Planner
+import com.idoz.taskmanager.core.Absence
+import com.idoz.taskmanager.core.AbsenceCalendar
+import com.idoz.taskmanager.core.DatePick
+import com.idoz.taskmanager.core.DateSpan
+import com.idoz.taskmanager.core.MonthMode
+import com.idoz.taskmanager.core.Repetition
+import com.idoz.taskmanager.core.TaskForm
 import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.data.CategoryResult
 import com.idoz.taskmanager.core.Recurrence
@@ -25,27 +31,34 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 
-enum class ScheduleKind { FIXED, SLOT }
-
-enum class RecurrenceChoice { NONE, WEEKLY, EVERY_N_WEEKS, MONTHLY_DATE, MONTHLY_WEEKDAY }
-
+/**
+ * État du formulaire de tâche (incrément 10) : la date fixe ou le créneau se choisit sur un
+ * calendrier ([pick]), la répétition en 3 onglets ([repetition], [weeks], [monthMode]).
+ * Une nouvelle tâche s'ouvre sans date (décision du 17 déc.) : la répétition et « Faisable hors
+ * domicile » restent grisées, « Date ferme » masquée, tant qu'aucun jour n'est choisi.
+ */
 data class CreateTaskUiState(
     val name: String = "",
-    /** Date fixe, ou premier jour du créneau. */
-    val date: LocalDate,
     /** Aujourd'hui : aucune date antérieure ne peut être choisie. */
-    val today: LocalDate = date,
-    val kind: ScheduleKind = ScheduleKind.FIXED,
-    /** Dernier jour du créneau. */
-    val endDate: LocalDate = date,
-    val recurrence: RecurrenceChoice = RecurrenceChoice.NONE,
-    /** N de « toutes les N semaines ». */
-    val weeks: Int = 2,
+    val today: LocalDate,
+    /** Jours choisis : rien, une date fixe ou un créneau. */
+    val pick: DatePick = DatePick(),
+    /** Mois affiché par le calendrier. */
+    val month: YearMonth = YearMonth.from(today),
+    val repetition: Repetition = Repetition.NONE,
+    /** N de « toutes les N semaines » (1 = chaque semaine). */
+    val weeks: Int = 1,
+    val monthMode: MonthMode = MonthMode.SAME_DATE,
     /** Date ferme (US-05) ; faux = date flexible (défaut). Sans effet pour un créneau. */
     val firm: Boolean = false,
-    /** Faisable hors domicile (US-06) : « non » par défaut. */
+    /** Faisable hors domicile (US-06), choisi par l'utilisateur ; voir [awayOkEffective]. */
     val awayOk: Boolean = false,
+    /** Message « Impossible de décocher » affiché après une tentative sur la case verrouillée. */
+    val awayLockMessage: Boolean = false,
+    /** Absences, pour les hachures du calendrier et la case cochée d'office. */
+    val absences: List<Absence> = emptyList(),
     /** Gommette choisie (US-07) ; null = attribution automatique (création) ou inchangée (modification). */
     val sticker: Sticker? = null,
     /** Gommette actuelle de la tâche modifiée. */
@@ -66,33 +79,46 @@ data class CreateTaskUiState(
 ) {
     val isEditing: Boolean get() = editingId != null
 
-    fun schedule(): Schedule {
-        val r = when (recurrence) {
-            RecurrenceChoice.NONE -> Recurrence.None
-            RecurrenceChoice.WEEKLY -> Recurrence.EveryWeeks(1)
-            RecurrenceChoice.EVERY_N_WEEKS -> Recurrence.EveryWeeks(weeks)
-            RecurrenceChoice.MONTHLY_DATE -> Recurrence.MonthlySameDate
-            RecurrenceChoice.MONTHLY_WEEKDAY -> Recurrence.MonthlySameWeekday
-        }
-        return when (kind) {
-            ScheduleKind.FIXED -> Schedule.Fixed(date, r)
-            ScheduleKind.SLOT -> Schedule.Slot(date, endDate, r)
-        }
-    }
+    val hasDate: Boolean get() = !pick.isEmpty
+    val isSlot: Boolean get() = pick.isSlot
+    val isFixed: Boolean get() = pick.isFixed
 
-    /** Erreur de planification, affichée en direct (fin avant début, créneau trop long, passé…). */
-    val scheduleError: TaskRules.ScheduleError? get() = TaskRules.validateSchedule(schedule(), today, original)
+    val recurrence: Recurrence get() = TaskForm.recurrence(repetition, weeks, monthMode)
 
-    /** Date d'origine encore sélectionnable bien que passée (modification d'une tâche ancienne). */
-    val allowedPastDate: LocalDate? get() = original?.start?.takeIf { it.isBefore(today) }
+    /** Planification, ou null tant qu'aucun jour n'est choisi. */
+    fun schedule(): Schedule? = pick.schedule(recurrence)
 
-    /** Date jamais antérieure à aujourd'hui, sauf la date d'origine de la tâche modifiée. */
-    fun notPast(day: LocalDate): LocalDate = if (day.isBefore(today) && day != allowedPastDate) today else day
+    val calendar: AbsenceCalendar get() = AbsenceCalendar(absences)
+
+    /** Jour d'absence choisi : « Faisable hors domicile » coché d'office et verrouillé. */
+    val awayForced: Boolean get() = TaskForm.awayForced(pick, calendar)
+
+    val awayOkEffective: Boolean get() = awayOk || awayForced
+
+    /** Moins de semaines que n'en demande le créneau : le « − » est bloqué. */
+    val minWeeks: Int get() = TaskForm.minWeeks(pick.length)
+
+    /** Erreur de planification, affichée en direct (rythme impossible, passé…). */
+    val scheduleError: TaskRules.ScheduleError?
+        get() = schedule()?.let { TaskRules.validateSchedule(it, today, original) }
+
+    val canSave: Boolean get() = hasDate && scheduleError == null && !saving
+
+    /** Dates d'origine encore sélectionnables bien que passées (modification d'une tâche ancienne). */
+    val allowedPast: Set<LocalDate>
+        get() = when (val o = original) {
+            null -> emptySet()
+            is Schedule.Fixed -> setOf(o.start)
+            is Schedule.Slot -> setOf(o.start, o.end)
+        }.filter { it.isBefore(today) }.toSet()
+
+    /** Les 3 prochaines périodes, pour le lien « Afficher les 3 prochaines occurrences ». */
+    val nextSpans: List<DateSpan> get() = TaskForm.nextSpans(schedule())
 }
 
 class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() {
 
-    private val _state = MutableStateFlow(CreateTaskUiState(date = repository.today()))
+    private val _state = MutableStateFlow(CreateTaskUiState(today = repository.today()))
     val state: StateFlow<CreateTaskUiState> = _state.asStateFlow()
 
     val nextSticker: StateFlow<StickerAllocation?> = repository.observeNextSticker()
@@ -106,6 +132,13 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
     /** Catégories existantes, dans l'ordre des noms (incrément 8). */
     val categories: StateFlow<List<Category>> = repository.observeCategories()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    init {
+        // Absences : hachures du calendrier et case « hors domicile » cochée d'office.
+        viewModelScope.launch {
+            repository.observeAbsences().collect { list -> _state.update { it.copy(absences = list) } }
+        }
+    }
 
     /** Gommettes des tâches actives : couleur libre quand une catégorie impose sa forme. */
     private val usedStickers: StateFlow<List<Sticker>> = repository.observeUsedStickers()
@@ -138,10 +171,13 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
         }
     }
 
-    /** Formulaire neuf pour une création, à la date [date] (bouton + pré-rempli, US-18). */
+    /**
+     * Formulaire neuf pour une création, sans date choisie (décision du 17 déc.) ; le calendrier
+     * s'ouvre sur le mois de [date] (période affichée par le bouton +, US-18).
+     */
     fun reset(date: LocalDate = repository.today()) {
         val today = repository.today()
-        _state.value = CreateTaskUiState(date = maxOf(date, today), today = today)
+        _state.value = CreateTaskUiState(today = today, month = YearMonth.from(maxOf(date, today)), absences = _state.value.absences)
     }
 
     /** Gommette choisie dans le sélecteur (US-07). */
@@ -149,36 +185,31 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
 
     /** Formulaire pré-rempli pour modifier une tâche existante (US-09). */
     fun startEdit(taskId: Long) {
-        _state.value = CreateTaskUiState(date = repository.today(), editingId = taskId, saving = true)
         val today = repository.today()
+        val absences = _state.value.absences
+        _state.value = CreateTaskUiState(today = today, editingId = taskId, saving = true, absences = absences)
         viewModelScope.launch {
             val task = repository.task(taskId)
             _state.value = if (task == null) {
-                CreateTaskUiState(date = repository.today(), finished = true)
+                CreateTaskUiState(today = today, finished = true, absences = absences)
             } else {
-                stateOf(task, today)
+                stateOf(task, today).copy(absences = _state.value.absences)
             }
         }
     }
 
     private fun stateOf(task: Task, today: LocalDate): CreateTaskUiState {
         val s = task.schedule
-        val (choice, weeks) = when (val r = s.recurrence) {
-            Recurrence.None -> RecurrenceChoice.NONE to 2
-            is Recurrence.EveryWeeks ->
-                if (r.weeks == 1) RecurrenceChoice.WEEKLY to 2 else RecurrenceChoice.EVERY_N_WEEKS to r.weeks
-            Recurrence.MonthlySameDate -> RecurrenceChoice.MONTHLY_DATE to 2
-            Recurrence.MonthlySameWeekday -> RecurrenceChoice.MONTHLY_WEEKDAY to 2
-        }
+        val (tab, weeks, monthMode) = TaskForm.controlsOf(s.recurrence)
         return CreateTaskUiState(
             name = task.name,
-            date = s.start,
             today = today,
+            pick = DatePick.of(s),
+            month = YearMonth.from(s.start),
             original = s,
-            kind = if (s is Schedule.Slot) ScheduleKind.SLOT else ScheduleKind.FIXED,
-            endDate = (s as? Schedule.Slot)?.end ?: s.start,
-            recurrence = choice,
+            repetition = tab,
             weeks = weeks,
+            monthMode = monthMode,
             firm = task.firm,
             awayOk = task.awayOk,
             editingId = task.id,
@@ -194,38 +225,38 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
         _state.update { it.copy(name = value, nameError = error) }
     }
 
-    /** Date fixe, ou début du créneau : la fin suit pour garder la même durée. */
-    fun onDateChange(date: LocalDate) = _state.update {
-        val length = java.time.temporal.ChronoUnit.DAYS.between(it.date, it.endDate).coerceAtLeast(0)
-        it.copy(date = date, endDate = date.plusDays(length))
+    /**
+     * Jour touché dans le calendrier : 1 jour = date fixe, 2ᵉ jour = créneau, 3ᵉ toucher = nouvelle
+     * sélection, re-toucher la date fixe la désélectionne. Les jours passés sont ignorés, sauf
+     * les dates d'origine de la tâche modifiée.
+     */
+    fun onDayTap(day: LocalDate) = _state.update {
+        if (!TaskForm.selectable(day, it.today, it.allowedPast)) it
+        else it.copy(pick = it.pick.tap(day), awayLockMessage = false)
     }
 
-    fun onEndDateChange(date: LocalDate) = _state.update { it.copy(endDate = date) }
+    /** Lien « Effacer » : plus aucun jour choisi. */
+    fun onClearDates() = _state.update { it.copy(pick = DatePick(), awayLockMessage = false) }
 
-    /** Période du créneau choisie sur le calendrier : elle définit la 1ʳᵉ occurrence. */
-    fun onRangeChange(start: LocalDate, end: LocalDate) = _state.update { it.copy(date = start, endDate = end) }
+    /** Mois affiché ; la sélection en cours est gardée (créneau sur deux mois). */
+    fun onMonthChange(month: YearMonth) = _state.update { it.copy(month = month) }
 
-    /** Passer en créneau propose par défaut la semaine (lundi → dimanche) de la date choisie. */
-    fun onKindChange(kind: ScheduleKind) = _state.update {
-        when {
-            kind == it.kind -> it
-            kind == ScheduleKind.SLOT -> {
-                // Semaine de la date choisie, ou la semaine en cours si cette date est passée.
-                val monday = Planner.weekStart(maxOf(it.date, it.today))
-                it.copy(kind = kind, date = monday, endDate = monday.plusDays(6))
-            }
-            // Le lundi du créneau peut être passé : la date fixe repart alors d'aujourd'hui.
-            else -> it.notPast(it.date).let { d -> it.copy(kind = kind, date = d, endDate = d) }
-        }
-    }
+    fun onRepetitionChange(tab: Repetition) = _state.update { it.copy(repetition = tab) }
+
+    fun onMonthModeChange(mode: MonthMode) = _state.update { it.copy(monthMode = mode) }
 
     fun onFirmChange(firm: Boolean) = _state.update { it.copy(firm = firm) }
 
-    fun onAwayOkChange(awayOk: Boolean) = _state.update { it.copy(awayOk = awayOk) }
+    /**
+     * « Faisable hors domicile ». Verrouillé quand la date tombe pendant une absence : la case
+     * reste cochée et le message « Impossible de décocher » s'affiche.
+     */
+    fun onAwayOkChange(awayOk: Boolean) = _state.update {
+        if (it.awayForced) it.copy(awayLockMessage = true) else it.copy(awayOk = awayOk, awayLockMessage = false)
+    }
 
-    fun onRecurrenceChange(choice: RecurrenceChoice) = _state.update { it.copy(recurrence = choice) }
-
-    fun onWeeksChange(weeks: Int) = _state.update { it.copy(weeks = weeks.coerceIn(2, TaskRules.MAX_WEEKS)) }
+    /** « Chaque semaine » (1) à « Toutes les 52 semaines ». */
+    fun onWeeksChange(weeks: Int) = _state.update { it.copy(weeks = weeks.coerceIn(1, TaskRules.MAX_WEEKS)) }
 
     fun save() {
         val current = _state.value
@@ -235,6 +266,7 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
             _state.update { it.copy(nameError = error) }
             return
         }
+        val schedule = current.schedule() ?: return
         if (current.scheduleError != null) return
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
@@ -242,9 +274,9 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
             if (id == null) {
                 val allocation = repository.createTask(
                     current.name,
-                    current.schedule(),
-                    current.firm && current.kind == ScheduleKind.FIXED,
-                    awayOk = current.awayOk,
+                    schedule,
+                    current.firm && current.isFixed,
+                    awayOk = current.awayOkEffective,
                     sticker = current.sticker,
                     categoryId = current.categoryId,
                 )
@@ -253,9 +285,9 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
                 repository.updateTask(
                     id,
                     current.name,
-                    current.schedule(),
-                    current.firm && current.kind == ScheduleKind.FIXED,
-                    awayOk = current.awayOk,
+                    schedule,
+                    current.firm && current.isFixed,
+                    awayOk = current.awayOkEffective,
                     sticker = current.sticker,
                     categoryId = current.categoryId,
                 )

@@ -3,13 +3,14 @@ package com.idoz.taskmanager.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.core.DatePick
+import com.idoz.taskmanager.core.MonthMode
 import com.idoz.taskmanager.core.Recurrence
+import com.idoz.taskmanager.core.Repetition
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.create.CreateTaskUiState
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
-import com.idoz.taskmanager.ui.create.RecurrenceChoice
-import com.idoz.taskmanager.ui.create.ScheduleKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -54,36 +55,31 @@ class TaskFormViewModelTest {
     private fun tasks() = runBlocking { env.repository.observeTasks().first() }
 
     @Test
-    fun `passer en creneau propose la semaine lundi-dimanche`() {
-        vm.onKindChange(ScheduleKind.SLOT)
+    fun `inc10 - deux jours touches font un creneau`() {
+        vm.onDayTap(monday.plusDays(7))
+        vm.onDayTap(monday.plusDays(13))
         with(vm.state.value) {
-            assertEquals(monday, date)
-            assertEquals(monday.plusDays(6), endDate)
-            assertEquals(Schedule.Slot(monday, monday.plusDays(6)), schedule())
+            assertTrue(isSlot)
+            assertEquals(Schedule.Slot(monday.plusDays(7), monday.plusDays(13)), schedule())
         }
-    }
-
-    @Test
-    fun `changer le debut du creneau garde sa duree`() {
-        vm.onKindChange(ScheduleKind.SLOT)
-        vm.onDateChange(monday.plusDays(7))
-        assertEquals(monday.plusDays(13), vm.state.value.endDate)
     }
 
     @Test
     fun `creer un creneau hebdomadaire`() {
         vm.onNameChange("Balai")
-        vm.onKindChange(ScheduleKind.SLOT)
-        vm.onRecurrenceChange(RecurrenceChoice.WEEKLY)
+        vm.onDayTap(DEMO_DAY)
+        vm.onDayTap(monday.plusDays(6))
+        vm.onRepetitionChange(Repetition.WEEKS)
         vm.save()
         await { it.finished }
-        assertEquals(Schedule.Slot(monday, monday.plusDays(6), Recurrence.EveryWeeks(1)), tasks().single().schedule)
+        assertEquals(Schedule.Slot(DEMO_DAY, monday.plusDays(6), Recurrence.EveryWeeks(1)), tasks().single().schedule)
     }
 
     @Test
     fun `date flexible par defaut, date ferme sur demande (US-05)`() {
         assertFalse(vm.state.value.firm)
         vm.onNameChange("Loyer")
+        vm.onDayTap(DEMO_DAY)
         vm.onFirmChange(true)
         vm.save()
         await { it.finished }
@@ -93,8 +89,9 @@ class TaskFormViewModelTest {
     @Test
     fun `date ferme ignoree pour un creneau`() {
         vm.onNameChange("Balai")
+        vm.onDayTap(DEMO_DAY)
         vm.onFirmChange(true)
-        vm.onKindChange(ScheduleKind.SLOT)
+        vm.onDayTap(DEMO_DAY.plusDays(2))
         vm.save()
         await { it.finished }
         assertFalse(tasks().single().firm)
@@ -115,27 +112,35 @@ class TaskFormViewModelTest {
     }
 
     @Test
-    fun `toutes les N semaines borne entre 2 et 52`() {
-        vm.onRecurrenceChange(RecurrenceChoice.EVERY_N_WEEKS)
-        vm.onWeeksChange(1)
-        assertEquals(2, vm.state.value.weeks)
+    fun `inc10 - compteur de semaines de 1 (chaque semaine) a 52`() {
+        vm.onDayTap(DEMO_DAY)
+        vm.onRepetitionChange(Repetition.WEEKS)
+        assertEquals(Recurrence.EveryWeeks(1), vm.state.value.schedule()?.recurrence)
+        vm.onWeeksChange(0)
+        assertEquals(1, vm.state.value.weeks)
         vm.onWeeksChange(99)
         assertEquals(TaskRules.MAX_WEEKS, vm.state.value.weeks)
-        assertEquals(Recurrence.EveryWeeks(52), vm.state.value.schedule().recurrence)
+        assertEquals(Recurrence.EveryWeeks(52), vm.state.value.schedule()?.recurrence)
     }
 
     @Test
-    fun `creneau trop long pour la recurrence - erreur affichee et enregistrement bloque`() {
+    fun `creneau trop long pour la recurrence - enregistrement bloque`() {
         vm.onNameChange("Balai")
-        vm.onKindChange(ScheduleKind.SLOT)
-        vm.onEndDateChange(monday.plusDays(9))
-        vm.onRecurrenceChange(RecurrenceChoice.WEEKLY)
-        assertEquals(TaskRules.ScheduleError.SLOT_TOO_LONG, vm.state.value.scheduleError)
+        vm.onDayTap(DEMO_DAY)
+        vm.onDayTap(DEMO_DAY.plusDays(9)) // 10 jours
+        vm.onRepetitionChange(Repetition.WEEKS)
+        with(vm.state.value) {
+            assertEquals(TaskRules.ScheduleError.SLOT_TOO_LONG, scheduleError)
+            assertEquals(2, minWeeks)
+            assertFalse(canSave)
+        }
         vm.save()
         assertFalse(vm.state.value.finished)
         assertTrue(tasks().isEmpty())
-        vm.onEndDateChange(monday.minusDays(1))
-        assertEquals(TaskRules.ScheduleError.END_BEFORE_START, vm.state.value.scheduleError)
+        vm.onWeeksChange(2)
+        assertTrue(vm.state.value.canSave)
+        vm.onRepetitionChange(Repetition.MONTH)
+        assertTrue(vm.state.value.canSave)
     }
 
     @Test
@@ -148,12 +153,13 @@ class TaskFormViewModelTest {
         with(await { it.editingId == id && !it.saving }) {
             assertTrue(isEditing)
             assertEquals("Poubelles", name)
-            assertEquals(RecurrenceChoice.EVERY_N_WEEKS, recurrence)
+            assertEquals(Repetition.WEEKS, repetition)
             assertEquals(3, weeks)
-            assertEquals(DEMO_DAY, date)
+            assertEquals(DatePick(DEMO_DAY), pick)
         }
         vm.onNameChange("Sortir les poubelles")
-        vm.onRecurrenceChange(RecurrenceChoice.MONTHLY_WEEKDAY)
+        vm.onRepetitionChange(Repetition.MONTH)
+        vm.onMonthModeChange(MonthMode.SAME_WEEKDAY)
         vm.save()
         await { it.finished }
         with(tasks().single()) {

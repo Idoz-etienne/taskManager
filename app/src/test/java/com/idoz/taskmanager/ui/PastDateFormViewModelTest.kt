@@ -3,12 +3,12 @@ package com.idoz.taskmanager.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.core.DatePick
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.create.CreateTaskUiState
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
-import com.idoz.taskmanager.ui.create.ScheduleKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -21,6 +21,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -64,43 +66,27 @@ class PastDateFormViewModelTest {
     }
 
     @Test
-    fun `creation - date passee refusee, enregistrement bloque`() {
+    fun `inc10 - creation - un jour passe touche est ignore`() {
         vm.onNameChange("Loyer")
-        vm.onDateChange(today.minusDays(1))
-        assertEquals(past, vm.state.value.scheduleError)
+        vm.onDayTap(today.minusDays(1))
+        assertFalse(vm.state.value.hasDate)
+        assertFalse(vm.state.value.canSave)
         vm.save()
         assertFalse(vm.state.value.finished)
         assertTrue(tasks().isEmpty())
-        vm.onDateChange(today)
+        vm.onDayTap(today)
         assertNull(vm.state.value.scheduleError)
+        assertTrue(vm.state.value.canSave)
     }
 
     @Test
-    fun `creation - creneau de la semaine en cours permis, creneau termine refuse`() {
-        vm.onNameChange("Balai")
-        vm.onKindChange(ScheduleKind.SLOT) // lundi 14 → dimanche 20 : lundi passé, mais créneau en cours
-        assertNull(vm.state.value.scheduleError)
-        vm.onRangeChange(today.minusDays(8), today.minusDays(2))
-        assertEquals(past, vm.state.value.scheduleError)
-        vm.save()
-        assertTrue(tasks().isEmpty())
-    }
-
-    @Test
-    fun `creneau puis date fixe - le lundi passe redevient aujourd'hui`() {
-        vm.onKindChange(ScheduleKind.SLOT)
-        assertEquals(today.minusDays(1), vm.state.value.date)
-        vm.onKindChange(ScheduleKind.FIXED)
-        assertEquals(today, vm.state.value.date)
-        assertNull(vm.state.value.scheduleError)
-    }
-
-    @Test
-    fun `formulaire pre-rempli sur une periode passee - date du jour proposee`() {
-        vm.reset(today.minusDays(8))
-        assertEquals(today, vm.state.value.date)
-        vm.reset(today.plusDays(6))
-        assertEquals(today.plusDays(6), vm.state.value.date)
+    fun `inc10 - formulaire neuf sans date, calendrier sur le mois de la periode affichee`() {
+        vm.reset(today.minusDays(40)) // période passée : mois du jour
+        assertEquals(YearMonth.from(today), vm.state.value.month)
+        assertFalse(vm.state.value.hasDate)
+        vm.reset(LocalDate.of(2027, 2, 3))
+        assertEquals(YearMonth.of(2027, 2), vm.state.value.month)
+        assertFalse(vm.state.value.hasDate)
     }
 
     @Test
@@ -109,8 +95,8 @@ class PastDateFormViewModelTest {
         val id = oldTask("Poubelles", Schedule.Fixed(start, Recurrence.EveryWeeks(1)))
         vm.startEdit(id)
         with(await { it.editingId == id && !it.saving }) {
-            assertEquals(start, date)
-            assertEquals(start, allowedPastDate)
+            assertEquals(DatePick(start), pick)
+            assertEquals(setOf(start), allowedPast)
             assertNull(scheduleError)
         }
         vm.onNameChange("Sortir les poubelles")
@@ -124,30 +110,35 @@ class PastDateFormViewModelTest {
 
     @Test
     fun `modification - creneau ancien conserve, autre date passee refusee`() {
-        val id = oldTask("Balai", Schedule.Slot(today.minusDays(15), today.minusDays(9), Recurrence.EveryWeeks(1)))
+        val start = today.minusDays(15)
+        val end = today.minusDays(9)
+        val id = oldTask("Balai", Schedule.Slot(start, end, Recurrence.EveryWeeks(1)))
         vm.startEdit(id)
         assertNull(await { it.editingId == id && !it.saving }.scheduleError)
-        vm.onRangeChange(today.minusDays(15), today.minusDays(10))
-        assertEquals(past, vm.state.value.scheduleError)
-        vm.save()
-        assertFalse(vm.state.value.finished)
-        vm.onRangeChange(today, today.plusDays(6))
+        vm.onDayTap(start) // 3e toucher : nouvelle sélection sur la date d'origine (permise)
+        vm.onDayTap(today.minusDays(10)) // autre jour passé : ignoré
+        assertEquals(DatePick(start), vm.state.value.pick)
+        vm.onDayTap(end) // retour au créneau d'origine
+        assertNull(vm.state.value.scheduleError)
+        vm.onDayTap(today)
+        vm.onDayTap(today.plusDays(6))
         assertNull(vm.state.value.scheduleError)
     }
 
     @Test
-    fun `modification - date ancienne changee pour une autre date passee refusee`() {
+    fun `modification - date ancienne remplacee par une date a venir`() {
         val start = today.minusDays(14)
         val id = oldTask("Vitres", Schedule.Fixed(start, Recurrence.EveryWeeks(4)))
         vm.startEdit(id)
         await { it.editingId == id && !it.saving }
-        vm.onDateChange(start.plusDays(1))
-        assertEquals(past, vm.state.value.scheduleError)
-        vm.onDateChange(start) // retour à la date d'origine : permis
+        vm.onDayTap(start) // désélection
+        assertFalse(vm.state.value.hasDate)
+        vm.onDayTap(start.plusDays(1)) // jour passé non permis : ignoré
+        assertFalse(vm.state.value.hasDate)
+        vm.onDayTap(today.plusDays(2))
         assertNull(vm.state.value.scheduleError)
-        // Passer en créneau : semaine en cours (pas la semaine passée de la date d'origine).
-        vm.onKindChange(ScheduleKind.SLOT)
-        assertEquals(today.minusDays(1), vm.state.value.date)
-        assertNull(vm.state.value.scheduleError)
+        vm.save()
+        await { it.finished }
+        assertEquals(Schedule.Fixed(today.plusDays(2), Recurrence.EveryWeeks(4)), tasks().single().schedule)
     }
 }

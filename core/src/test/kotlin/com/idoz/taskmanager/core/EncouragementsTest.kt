@@ -37,45 +37,72 @@ class EncouragementsTest {
 
     @Test
     fun `jour ordinaire, lundi, premier du mois`() {
-        assertEquals(WelcomeContext.ORDINARY, Encouragements.situation(tuesday, false, none))
-        assertEquals(WelcomeContext.MONDAY, Encouragements.situation(monday, false, none))
-        assertEquals(WelcomeContext.NEW_MONTH, Encouragements.situation(LocalDate.of(2026, 12, 1), false, none))
+        assertEquals(WelcomeContext.ORDINARY, Encouragements.situation(tuesday, false, false))
+        assertEquals(WelcomeContext.MONDAY, Encouragements.situation(monday, false, false))
+        assertEquals(WelcomeContext.NEW_MONTH, Encouragements.situation(LocalDate.of(2026, 12, 1), false, false))
         // Lundi 1er : le nouveau mois l'emporte.
-        assertEquals(WelcomeContext.NEW_MONTH, Encouragements.situation(firstOfMonth, false, none))
+        assertEquals(WelcomeContext.NEW_MONTH, Encouragements.situation(firstOfMonth, false, false))
     }
 
     @Test
-    fun `le retard passe avant le lundi et le premier du mois`() {
-        assertEquals(WelcomeContext.LATE, Encouragements.situation(monday, true, none))
-        assertEquals(WelcomeContext.LATE, Encouragements.situation(firstOfMonth, true, none))
+    fun `inc10 - lundi et premier du mois passent avant le retard`() {
+        assertEquals(WelcomeContext.MONDAY, Encouragements.situation(monday, true, false))
+        assertEquals(WelcomeContext.NEW_MONTH, Encouragements.situation(firstOfMonth, true, false))
+        assertEquals(WelcomeContext.LATE, Encouragements.situation(tuesday, true, false))
+        // Le retour d'absence reste prioritaire sur tout.
+        assertEquals(WelcomeContext.ABSENCE_RETURN, Encouragements.situation(firstOfMonth, true, true))
     }
 
     @Test
-    fun `retour d absence pendant 3 jours, prioritaire sur tout`() {
-        val trip = absence(LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 13)) // fin dimanche 13
-        assertEquals(WelcomeContext.ABSENCE_RETURN, Encouragements.situation(monday, true, trip))
-        assertEquals(WelcomeContext.ABSENCE_RETURN, Encouragements.situation(LocalDate.of(2026, 12, 16), false, trip))
-        assertEquals(WelcomeContext.ORDINARY, Encouragements.situation(LocalDate.of(2026, 12, 17), false, trip))
+    fun `inc10 - retour salue a la 1re ouverture apres l absence, puis toute la journee`() {
+        val trip = absence(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 8))
+        // Absence notée comme vue avant son début (ouverture le 30 nov.).
+        val before = Encouragements.returnCheck(LocalDate.of(2026, 11, 30), trip, null)
+        assertFalse(before.greet)
+        // Pendant l'absence : rien.
+        val during = Encouragements.returnCheck(LocalDate.of(2026, 12, 5), trip, before.record)
+        assertFalse(during.greet)
+        // 1re ouverture le 14, 6 jours après la fin : salué (plus de fenêtre de 3 jours).
+        val first = Encouragements.returnCheck(monday, trip, during.record)
+        assertTrue(first.greet)
+        assertEquals(ReturnGreeting(LocalDate.of(2026, 12, 8), monday, true), first.record)
+        // Toute la journée du 14, encore salué ; le lendemain, plus.
+        assertTrue(Encouragements.returnCheck(monday, trip, first.record).greet)
+        assertFalse(Encouragements.returnCheck(tuesday, trip, first.record).greet)
+    }
+
+    @Test
+    fun `inc10 - mise en place - retour recent salue, absence ancienne notee sans message`() {
+        val trip = absence(LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 13))
+        assertTrue(Encouragements.returnCheck(LocalDate.of(2026, 12, 16), trip, null).greet)
+        val old = Encouragements.returnCheck(LocalDate.of(2026, 12, 17), trip, null)
+        assertFalse(old.greet)
+        assertEquals(LocalDate.of(2026, 12, 13), old.record.absenceEnd)
+        // Aucune absence à la mise en place : la première absence terminée sera saluée.
+        val none0 = Encouragements.returnCheck(LocalDate.of(2026, 12, 1), none, null)
+        assertFalse(none0.greet)
+        assertTrue(Encouragements.returnCheck(LocalDate.of(2026, 12, 30), trip, none0.record).greet)
     }
 
     @Test
     fun `pendant l absence, pas de bon retour`() {
         val trip = absence(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 20))
-        assertNotEquals(WelcomeContext.ABSENCE_RETURN, Encouragements.situation(tuesday, false, trip))
+        assertEquals(null, Encouragements.lastReturn(tuesday, trip))
         // Une absence qui finit le 13 et une autre qui couvre aujourd'hui : toujours absent.
         val two = AbsenceCalendar(
             listOf(Absence(1, "A", LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 13)), Absence(2, "B", tuesday, tuesday)),
         )
-        assertNotEquals(WelcomeContext.ABSENCE_RETURN, Encouragements.situation(tuesday, false, two))
+        assertFalse(Encouragements.returnCheck(tuesday, two, null).greet)
     }
 
     @Test
     fun `message de la famille du jour, stable dans la journee`() {
-        val msg = Encouragements.welcome(monday, false, none)
+        val msg = Encouragements.welcome(monday, false, false)
         assertTrue(msg in Encouragements.MONDAY.messages)
-        assertEquals(msg, Encouragements.welcome(monday, false, none))
-        assertTrue(Encouragements.welcome(tuesday, false, none) in Greetings.DEFAULT.messages)
-        assertTrue(Encouragements.welcome(tuesday, true, none) in Encouragements.LATE.messages)
+        assertEquals(msg, Encouragements.welcome(monday, false, false))
+        assertTrue(Encouragements.welcome(tuesday, false, false) in Greetings.DEFAULT.messages)
+        assertTrue(Encouragements.welcome(tuesday, true, false) in Encouragements.LATE.messages)
+        assertTrue(Encouragements.welcome(tuesday, false, true) in Encouragements.ABSENCE_RETURN.messages)
     }
 
     @Test
@@ -90,10 +117,25 @@ class EncouragementsTest {
     }
 
     @Test
-    fun `messages tache faite a la suite, puis recommencent`() {
-        val n = Encouragements.DONE.size
-        assertEquals((0 until n).map { Encouragements.DONE[it] }, (0 until n).map(Encouragements::done))
-        assertEquals(Encouragements.done(0), Encouragements.done(n))
-        assertNotEquals(Encouragements.done(0), Encouragements.done(1))
+    fun `inc10 - message tache faite tire au hasard, jamais deux fois de suite le meme`() {
+        val random = kotlin.random.Random(42)
+        var previous: String? = null
+        val seen = mutableSetOf<String>()
+        repeat(200) {
+            val m = Encouragements.randomDone(random, previous)
+            assertTrue(m in Encouragements.DONE)
+            assertNotEquals(previous, m)
+            seen += m
+            previous = m
+        }
+        assertEquals(Encouragements.DONE.toSet(), seen)
+    }
+
+    @Test
+    fun `inc10 - accueil reformule - non genre et sans bravo`() {
+        val all = Greetings.DEFAULT.messages
+        assertTrue("Moins de poussière, plus de fierté ?" in all)
+        assertTrue("Vous en faites déjà beaucoup, ça compte." in all)
+        assertTrue(all.none { it.contains("Fier de") || it.contains("bravo", ignoreCase = true) })
     }
 }

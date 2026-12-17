@@ -20,6 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -48,12 +49,18 @@ class CreateTaskViewModelTest {
     private fun stored() = runBlocking { env.repository.observeBetween(DEMO_DAY.minusYears(1), DEMO_DAY.plusYears(1)).first() }
 
     @Test
-    fun `date proposee par defaut = aujourd'hui`() {
-        assertEquals(DEMO_DAY, vm.state.value.date)
+    fun `inc10 - formulaire neuf sans date, enregistrement bloque`() {
+        with(vm.state.value) {
+            assertFalse(hasDate)
+            assertNull(schedule())
+            assertFalse(canSave)
+            assertEquals(java.time.YearMonth.from(DEMO_DAY), month)
+        }
     }
 
     @Test
     fun `enregistrer sans nom est bloque avec un message`() {
+        vm.onDayTap(DEMO_DAY)
         vm.save()
         assertEquals(TaskRules.NameError.EMPTY, vm.state.value.nameError)
         assertNull(vm.state.value.saved)
@@ -69,6 +76,7 @@ class CreateTaskViewModelTest {
 
     @Test
     fun `nom trop long signale des la saisie et bloque l'enregistrement`() {
+        vm.onDayTap(DEMO_DAY)
         vm.onNameChange("x".repeat(TaskRules.MAX_NAME_LENGTH + 1))
         assertEquals(TaskRules.NameError.TOO_LONG, vm.state.value.nameError)
         vm.save()
@@ -78,7 +86,7 @@ class CreateTaskViewModelTest {
     @Test
     fun `enregistrer cree la tache a la date choisie`() {
         vm.onNameChange("Payer le loyer")
-        vm.onDateChange(DEMO_DAY.plusDays(3))
+        vm.onDayTap(DEMO_DAY.plusDays(3))
         vm.save()
         val saved = await { it.saved != null }.saved
         assertNotNull(saved)
@@ -98,6 +106,7 @@ class CreateTaskViewModelTest {
     @Test
     fun `reset rend un formulaire neuf apres un enregistrement`() {
         vm.onNameChange("Payer le loyer")
+        vm.onDayTap(DEMO_DAY)
         vm.save()
         await { it.saved != null }
         vm.reset()
@@ -105,7 +114,7 @@ class CreateTaskViewModelTest {
             assertEquals("", name)
             assertNull(saved)
             assertNull(nameError)
-            assertEquals(DEMO_DAY, date)
+            assertFalse(hasDate)
         }
     }
 }

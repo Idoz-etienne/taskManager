@@ -132,6 +132,18 @@ Issu de la recherche sur la motivation : du retour positif, centré sur les tâc
 - **US-60 Pointillés de la vue mois** : points ronds gris clair au lieu de tirets noirs ou de la couleur de la tâche (créneau en retard : gommette pleine + points ; fantôme : points seuls). La vue semaine est inchangée.
 - Outils de test : bascule A/B, **Générer un historique** (60 tâches faites sur 10 semaines). Pas de changement de base (v5) ni d'export.
 
+### Incrément 10 : formulaire date / créneau (0.10.0)
+
+D'après les maquettes validées le 17 déc. (variante A).
+
+- **US-61 Date ou créneau au calendrier** : le calendrier est dans le formulaire. Touchez **1 jour** pour une date fixe, **2 jours** pour un créneau (premier et dernier, dans n'importe quel ordre) ; un 3ᵉ toucher recommence, retoucher la date seule la désélectionne, lien **Effacer**. La 1ʳᵉ date reste choisie quand on change de mois. Jours passés grisés (sauf la date d'origine d'une tâche modifiée), aujourd'hui cerclé. Une nouvelle tâche s'ouvre **sans date** (décision du 17 déc.) : Répétition et Faisable hors domicile grisés, Date ferme masquée (affichée seulement pour une date fixe), Enregistrer gris. Le bouton + ouvre le calendrier sur le mois de la période affichée. Résumé : « Date fixe : jeudi 24 décembre », « Créneau : du lundi 21 au mercredi 30 déc. · 10 jours ».
+- **US-62 Répétition en onglets** : Aucune / Semaines / Mois. Semaines : compteur « Chaque semaine » à « Toutes les 52 semaines ». Mois : « Le 24 du mois » ou « Le 4e jeudi ». Un rythme impossible pour la longueur du créneau est expliqué et bloque l'enregistrement (« − » bloqué au minimum de semaines).
+- **US-63 3 prochaines occurrences** : lien « Afficher les 3 prochaines occurrences » sous le résumé, avec une répétition (sans tenir compte des absences).
+- **US-64 Absences dans le calendrier** : jours hachurés et légende « Absence prévue (26–29 déc.) ». Une date fixe dans une absence, ou un créneau entièrement dans des absences, coche **Faisable hors domicile** d'office ; l'interrupteur est verrouillé et un toucher affiche « Impossible de décocher… ».
+- **Choix de la PR 20 tranchés** : une tâche compte pour son **jour prévu** dans les statistiques (cochée en avance : jour à venir ; créneau : jour fixé, sinon jour fait ramené dans le créneau) ; accueil par priorité **retour d'absence › 1er du mois › lundi › retard**, « Bon retour » à la **1re ouverture après l'absence** (toute cette journée) ; petit mot après une tâche **tiré au hasard**, sans le nom de la tâche ; « Moins de poussière, plus de fierté ? » et « Vous en faites déjà beaucoup, ça compte. » remplacent deux anciens messages ; **points ronds gris clair aussi en vue semaine** (et dans la liste du jour).
+- Statistiques : variante A gardée (absences hachurées), bascule A/B retirée. Absences : le texte « hachures / » à côté de la croix est retiré, l'échantillon reste.
+- Outils de test : **Générer un historique** crée 100 tâches (≈ 70 faites dont certaines après 1 ou 2 décalages, ≈ 25 manquées, 5 en retard aujourd'hui). Base inchangée (v5), export inchangé.
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -139,13 +151,13 @@ Issu de la recherche sur la motivation : du retour positif, centré sur les tâc
 | Pleine, couleur pastel de la tâche | À faire |
 | Verte / rouge / grise | Faite / manquée / annulée |
 | Contour noir plein | Jour fixé dans un créneau |
-| Pleine + contour pointillé (sur aujourd'hui) | Créneau en retard (vue mois : points gris clair) |
-| Contour pointillé, sans remplissage | Fantôme : jour quitté par une date flexible décalée (vue mois : points gris clair) |
+| Pleine + contour en points gris clair (sur aujourd'hui) | Créneau en retard |
+| Contour en points gris clair, sans remplissage | Fantôme : jour quitté par une date flexible décalée |
 | Jour hachuré | Absence (direction des hachures propre à chaque absence) |
 
 ### Ensuite
 
-Incrément 10 : formulaire date / créneau et récurrence compacte (maquettes validées). Puis Motivation B : badges et éclat.
+Motivation B : badges et éclat (visuels validés).
 
 
 
@@ -208,7 +220,7 @@ Menu temporaire pour tester à la main ce qui dépend du temps, sans attendre. I
 | Alarme du réveil | Réveil réel, Aucune alarme, Réveil à 7 h 00, Réveil dans 2 min | Remplace la prochaine alarme lue par l'app (US-24). « Dans 2 min » réarme le rappel du jour : la vraie alarme Android le déclenche environ 2 min plus tard, s'il y a une tâche à faire. |
 | Rappel quotidien | Envoyer le rappel maintenant, Réarmer le rappel du jour | Affiche le dernier jour traité et le prochain passage. « Envoyer » montre tout de suite la notification du jour sans toucher à la programmation. |
 | Notification de décalage | Renvoyer les notifications de décalage | Renvoie la notification (Fait, Décaler si permis, Déjà faite) de chaque date flexible décalée encore à faire aujourd'hui. |
-| Statistiques (0.9.0) | A : hachurées, B : non montrées ; Générer un historique | A/B des absences dans les barres des statistiques (choix conservé). « Générer » ajoute 60 tâches faites sur les 10 dernières semaines (heures variées, plus souvent le soir), réparties sur 4 tâches ponctuelles « (test) » rangées dans vos catégories existantes, à supprimer ensuite depuis Tâches. |
+| Statistiques | Générer un historique | Ajoute 100 tâches sur les 10 dernières semaines (0.10.0) : ≈ 70 faites (heures variées, plus souvent le soir ; environ 1 sur 3 après 1 ou 2 décalages, avec fantômes), ≈ 25 manquées, 5 en retard aujourd'hui. Réparties sur 4 tâches « (test) » rangées dans vos catégories existantes, à supprimer ensuite depuis Tâches. Seules les faites comptent dans les statistiques. |
 | — | Tout remettre au réel, Ouvrir Hokori | Date et alarme réelles. |
 
 Précautions :
@@ -216,7 +228,7 @@ Précautions :
 - Les réglages sont conservés jusqu'à « Tout remettre au réel », même après fermeture de l'app.
 - Ne pas forcer l'arrêt de l'app (Paramètres › Forcer l'arrêt) avant une alarme : Android annule alors ses alarmes.
 
-Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugToolsTest` (Robolectric, `app/src/testDebug`), `DebugToolsSystemTest` (émulateur). Ils entrent dans la campagne de régression comme les autres. Vérifications manuelles : D1 à D8 de la [campagne](docs/campagne-regression.md#4-outils-de-test-apk-debug).
+Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugToolsTest` (Robolectric, `app/src/testDebug`), `DebugToolsSystemTest` (émulateur). Ils entrent dans la campagne de régression comme les autres. Vérifications manuelles : D1 à D7 de la [campagne](docs/campagne-regression.md#4-outils-de-test-apk-debug).
 
 ## Traçabilité tests ↔ user stories
 
@@ -279,15 +291,19 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment8ScenarioTest.formulaire_bouton_plus_au_debut_et_puces_sur_deux_lignes` | US-48 (correctif 0.8.1) |
 | `Increment9ScenarioTest.statistiques_compteurs_top_et_moment_a_venir` | US-53, US-55, US-56 |
 | `Increment9ScenarioTest.statistiques_vides_sans_reproche` | US-53 |
-| `Increment9ScenarioTest.ab_absences_hachurees_puis_masquees` | US-54 |
+| `Increment9ScenarioTest.absences_hachurees_dans_les_barres` | US-54 (variante A) |
 | `Increment9ScenarioTest.accueil_en_retard_puis_message_apres_une_tache_faite` | US-57, US-58 |
 | `DemoScenarioTest`, `AheadScenarioTest` (mis à jour : la confirmation se termine par un message) | US-58 |
 | `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3, v3 → v4 et v4 → v5 avec données) | T-01, US-06, incrément 8 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
-| `PastDateScenarioTest.date_fixe_les_jours_passes_sont_grises_dans_le_selecteur` | US-01 (correctif 0.6.1) |
-| `PastDateScenarioTest.creneau_les_jours_passes_sont_indisponibles_sur_le_calendrier` | US-04 (correctif 0.6.1) |
-| `PastDateScenarioTest.bouton_plus_depuis_une_semaine_passee_propose_aujourd_hui` | US-18 (correctif 0.6.1) |
+| `PastDateScenarioTest.date_fixe_les_jours_passes_sont_grises_dans_le_calendrier` | US-01, US-61 (correctif 0.6.1, calendrier 0.10.0) |
+| `PastDateScenarioTest.creneau_choisi_sur_le_calendrier_puis_enregistre` | US-04, US-61 |
+| `PastDateScenarioTest.bouton_plus_depuis_une_semaine_passee_ouvre_le_mois_du_jour_sans_date` | US-18, US-61 |
 | `PastDateScenarioTest.modifier_une_tache_ancienne_sans_changer_sa_date` | US-09 (correctif 0.6.1) |
+| `Increment10ScenarioTest.sans_date_grise_puis_creneau_de_10_jours_toutes_les_2_semaines` | US-61, US-62, US-63 |
+| `Increment10ScenarioTest.retoucher_effacer_et_creneau_sur_deux_mois` | US-61 |
+| `Increment10ScenarioTest.jour_d_absence_hors_domicile_coche_d_office_et_verrouille` | US-64, US-06 |
+| `Increment10ScenarioTest.accueil_bon_retour_a_la_premiere_ouverture_apres_l_absence` | US-57 (choix PR 20 n° 5) |
 
 ### Tests unitaires (incrément 1)
 
@@ -399,6 +415,19 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | Classe | User stories |
 |---|---|
 | `core` `StatsTest` | US-53 (compteurs, frontière de 4 h, sans heure, cochée en avance, vide), US-54 (8 semaines, jours d'absence jusqu'à aujourd'hui), US-55 (catégories, catégorie supprimée, top 3 actif, égalités, nom actuel), US-56 (tranches horaires, seuil de 20, égalité) |
-| `core` `HistorySampleTest` | Outils de test : 60 tâches, 10 semaines, jamais dans le futur, moment préféré atteint |
+| `core` `HistorySampleTest` | Outils de test (0.9.0 : 60 tâches ; 100 depuis la 0.10.0, voir ci-dessous) |
 | `core` `EncouragementsTest` | US-57 (26 messages sans doublon ni « manqué » ni « bravo », priorités retour d'absence › retard › 1er du mois › lundi, 3 jours après l'absence, retard détecté), US-58 (messages à la suite) |
 | `app` `MotivationTest` | US-53 à US-56 en base (cocher, annuler, tâche supprimée, catégories, heure de l'app, absences A/B, historique fictif), US-57 (accueil ordinaire, retard, lundi, retour d'absence), US-58 |
+
+### Tests unitaires (incrément 10, formulaire date / créneau)
+
+| Classe | User stories |
+|---|---|
+| `core` `TaskFormTest` | US-61 (1, 2, 3 touchers, ordre des bornes, désélection, deux mois, jours passés), US-62 (onglets ↔ récurrence, minimum de semaines, 28 jours pour le mois), US-63 (3 prochaines occurrences), US-64 (date fixe ou créneau entier dans une absence, absences accolées) |
+| `app` `TaskFormIncrement10Test` | US-61 (sans date, Effacer, changement de mois), US-62/63 (4e jeudi enregistré), US-64 (coché d'office, verrou et message, créneau partiel), textes du formulaire |
+| `app` `TaskFormViewModelTest`, `CreateTaskViewModelTest`, `PastDateFormViewModelTest`, `CategoryViewModelTest`, `ComfortViewModelTest` | US-01 à US-10, US-18, US-48 adaptés au calendrier (formulaire neuf sans date, jours passés ignorés, compteur de semaines 1 à 52) |
+| `core` `StatsTest` (inc.10) | US-53 : jour prévu (date fixe, cochée en avance, faite en retard, créneau : jour fixé ou ramené dans le créneau) |
+| `core` `HistorySampleTest` (inc.10) | Outils de test : 100 tâches, 70 faites (dont décalées), 25 manquées, 5 en retard aujourd'hui |
+| `core` `EncouragementsTest` (inc.10) | US-57 : priorité retour › 1er du mois › lundi › retard, retour à la 1re ouverture et toute la journée, mise en place ; US-58 : tirage au hasard sans répétition ; 2 messages reformulés |
+| `app` `MotivationTest` (inc.10) | Variante A, historique à 100 tâches en base, retour d'absence 6 jours après, lundi avant retard, petit mot au hasard |
+| `app` `DebugToolsTest` (inc.10) | « Générer un historique » : 100 tâches, 4 tâches « (test) », retards du jour |

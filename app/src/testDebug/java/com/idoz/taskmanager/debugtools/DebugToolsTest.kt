@@ -273,4 +273,17 @@ class DebugToolsTest {
         assertEquals(null, DebugToolsActivity.parseTime("bof"))
         assertEquals("3 h 59", DebugToolsActivity.hour(LocalTime.of(3, 59)))
     }
+
+    /** Inc.10 : « Générer un historique » = 100 tâches (≈ 70 faites, ≈ 25 manquées, 5 en retard). */
+    @Test
+    fun `generer un historique de 100 taches sur 4 taches test`() = runBlocking<Unit> {
+        val entries = tools.generateHistory()
+        assertEquals(100, entries.size)
+        val tasks = repository.observeTasks().first()
+        assertEquals(4, tasks.size)
+        assertTrue(tasks.all { it.name.endsWith("(test)") })
+        val late = repository.todayItems()
+        assertEquals(entries.count { it.status == OccurrenceStatus.TODO }, late.size)
+        assertTrue(late.all { it.shifts in 1..2 })
+    }
 }

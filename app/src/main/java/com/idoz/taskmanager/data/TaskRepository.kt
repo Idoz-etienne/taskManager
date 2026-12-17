@@ -554,18 +554,18 @@ class TaskRepository(
     fun observePendingCount(): Flow<Int> = occurrenceDao.observePendingCount()
 
     /**
-     * Outils de test (incrément 9, APK debug) : crée la tâche ponctuelle [rawName] et lui
-     * ajoute une occurrence faite à chaque instant de [doneAt] (heure de l'app). Sert à
-     * remplir l'écran Statistiques sans cocher à la main pendant des semaines.
+     * Outils de test : ajoute une tâche « historique » (date fixe, une occurrence par entrée)
+     * avec ses occurrences faites, manquées ou en retard (décalées) telles quelles, sans
+     * matérialiser de récurrence (inc.10 : historique à 100 tâches).
      */
-    suspend fun addDoneHistory(rawName: String, categoryId: Long?, doneAt: List<java.time.LocalDateTime>) {
-        if (doneAt.isEmpty()) return
+    suspend fun addHistory(rawName: String, categoryId: Long?, entries: List<com.idoz.taskmanager.core.HistorySample.Entry>) {
+        if (entries.isEmpty()) return
         val zone = ZoneId.systemDefault()
         db.withTransaction {
             val used = taskDao.activeStickers().map { it.toSticker() }
             val category = categoryId?.let { categoryDao.byId(it) }?.toCategory()
             val sticker = category?.let { CategoryRules.stickerFor(it.shape, null, used) } ?: StickerAllocator.allocate(used)
-            val first = doneAt.minOf { com.idoz.taskmanager.core.AppDay.of(it) }
+            val first = entries.minOf { it.date.minusDays(it.shifts.toLong()) }
             val taskId = taskDao.insert(
                 TaskEntity(
                     name = TaskRules.normalizeName(rawName),
@@ -578,12 +578,13 @@ class TaskRepository(
                 ),
             )
             occurrenceDao.insertAll(
-                doneAt.map {
+                entries.map {
                     OccurrenceEntity(
                         taskId = taskId,
-                        date = com.idoz.taskmanager.core.AppDay.of(it).toEpochDay(),
-                        status = OccurrenceStatus.DONE.name,
-                        doneAt = it.atZone(zone).toInstant().toEpochMilli(),
+                        date = it.date.toEpochDay(),
+                        status = it.status.name,
+                        doneAt = it.at?.atZone(zone)?.toInstant()?.toEpochMilli(),
+                        shifts = it.shifts,
                     )
                 },
             )

@@ -57,13 +57,11 @@ class Increment9ScenarioTest {
         db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         repository = TaskRepository(db, clock, events = app.notifier)
         app.repository = repository
-        app.settings.setStatsAbsencesVisible(true)
     }
 
     @After fun tearDown() {
         scenario?.close()
         db.close()
-        app.settings.setStatsAbsencesVisible(true)
     }
 
     private fun launch() {
@@ -116,18 +114,14 @@ class Increment9ScenarioTest {
         waitForText("Vos statistiques se rempliront au fil des tâches faites.")
     }
 
+    /** Inc.10 : variante A gardée, la bascule A/B a disparu des Outils de test. */
     @Test
-    fun ab_absences_hachurees_puis_masquees() {
+    fun absences_hachurees_dans_les_barres() {
         runBlocking { repository.addAbsence("Lyon", today.minusDays(1), today) }
         launch()
         openStats()
         compose.waitUntilAtLeastOneExists(hasTestTag(TAG_STATS_ABSENCE), 5_000)
         waitForText("Jours d'absence")
-        app.settings.setStatsAbsencesVisible(false)
-        compose.waitUntil(5_000) {
-            compose.onAllNodes(hasTestTag(TAG_STATS_ABSENCE)).fetchSemanticsNodes().isEmpty()
-        }
-        assertTrue(compose.onAllNodes(hasText("Jours d'absence")).fetchSemanticsNodes().isEmpty())
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.idoz.taskmanager
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -83,7 +84,11 @@ class DemoScenarioTest {
         compose.onNodeWithContentDescription("Ajouter").performClick()
         compose.onNodeWithText("Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
-        compose.onNodeWithText("Mardi 15 décembre 2026").assertIsDisplayed()
+        // Inc.10 : le formulaire s'ouvre sans date, l'enregistrement est bloqué.
+        waitForText("Aucune date choisie")
+        compose.onNodeWithText("Enregistrer").performScrollTo().assertIsNotEnabled()
+        compose.tapDay(today)
+        waitForText("Date fixe : mardi 15 décembre")
         compose.onNodeWithText("Enregistrer").performScrollTo().performClick()
         waitForText("Donnez un nom à la tâche.")
 

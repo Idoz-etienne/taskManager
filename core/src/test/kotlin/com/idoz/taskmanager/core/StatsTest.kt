@@ -45,11 +45,14 @@ class StatsTest {
     }
 
     @Test
-    fun `une tache faite avant 4 h compte pour la veille`() {
+    fun `inc10 - une date fixe compte pour son jour prevu, meme faite la veille au soir apres minuit`() {
+        // Prévue le lundi 14, faite le lundi 14 à 2 h 30 (journée de l'app du dimanche 13) : compte le 14.
         val s = Stats.summarize(listOf(done(LocalDate.of(2026, 12, 14), at = LocalTime.of(2, 30))), today)
-        // Faite le lundi 14 à 2 h 30 : journée de l'app du dimanche 13, hors semaine.
-        assertEquals(0, s.thisWeek)
-        assertEquals(1, s.thisMonth)
+        assertEquals(1, s.thisWeek)
+        // Prévue le dimanche 13, faite en retard le lundi 14 : compte le 13, hors semaine.
+        val late = Stats.summarize(listOf(done(LocalDate.of(2026, 12, 14), date = LocalDate.of(2026, 12, 13))), today)
+        assertEquals(0, late.thisWeek)
+        assertEquals(1, late.thisMonth)
     }
 
     @Test
@@ -59,9 +62,31 @@ class StatsTest {
     }
 
     @Test
-    fun `cochee en avance, elle compte le jour ou elle a ete faite`() {
-        val s = Stats.summarize(listOf(done(today, date = today.plusDays(5))), today)
-        assertEquals(1, s.thisWeek)
+    fun `inc10 - cochee en avance, elle compte pour son jour prevu a venir`() {
+        // Prévue le samedi 19 (même semaine), cochée aujourd'hui : dans la semaine.
+        assertEquals(1, Stats.summarize(listOf(done(today, date = today.plusDays(2))), today).thisWeek)
+        // Prévue le mardi 22 (semaine suivante) : hors semaine, mais dans le mois.
+        val next = Stats.summarize(listOf(done(today, date = today.plusDays(5))), today)
+        assertEquals(0, next.thisWeek)
+        assertEquals(1, next.thisMonth)
+        assertEquals(1, next.total)
+        // Prévue le 2 janvier : compte pour l'an prochain, pas pour décembre.
+        val january = Stats.summarize(listOf(done(today, date = LocalDate.of(2027, 1, 2))), today)
+        assertEquals(0, january.thisMonth)
+        assertEquals(0, january.thisYear)
+        assertEquals(1, january.total)
+    }
+
+    @Test
+    fun `inc10 - creneau - jour fixe, sinon jour fait ramene dans le creneau`() {
+        val monday = LocalDate.of(2026, 12, 14)
+        val sunday = LocalDate.of(2026, 12, 20)
+        fun slot(doneOn: LocalDate, pinned: LocalDate? = null) =
+            DoneRecord(1, "Balai", blue, null, true, monday, doneOn.atTime(10, 0), sunday, pinned)
+        assertEquals(LocalDate.of(2026, 12, 16), slot(LocalDate.of(2026, 12, 16)).plannedDay)
+        assertEquals(LocalDate.of(2026, 12, 19), slot(LocalDate.of(2026, 12, 16), pinned = LocalDate.of(2026, 12, 19)).plannedDay)
+        assertEquals(monday, slot(LocalDate.of(2026, 12, 10)).plannedDay) // cochée en avance
+        assertEquals(sunday, slot(LocalDate.of(2026, 12, 22)).plannedDay) // faite en retard
     }
 
     @Test
@@ -181,29 +206,43 @@ class StatsTest {
     }
 }
 
-/** Outils de test (incrément 9) : historique fictif. */
+/** Outils de test : historique fictif à 100 tâches (inc.10). */
 class HistorySampleTest {
     private val now = LocalDate.of(2026, 12, 17).atTime(9, 0)
+    private val today = now.toLocalDate()
 
     @Test
-    fun `60 taches sur 10 semaines, jamais dans le futur`() {
+    fun `100 taches - 70 faites, 25 manquees, 5 en retard aujourd hui`() {
         val entries = HistorySample.generate(now, kotlin.random.Random(1))
-        assertEquals(60, entries.size)
-        assertTrue(entries.all { !it.at.isAfter(now) })
-        assertTrue(entries.all { !it.at.toLocalDate().isBefore(LocalDate.of(2026, 10, 9)) })
+        assertEquals(100, entries.size)
+        assertEquals(70, entries.count { it.status == OccurrenceStatus.DONE })
+        assertEquals(25, entries.count { it.status == OccurrenceStatus.MISSED })
+        val late = entries.filter { it.status == OccurrenceStatus.TODO }
+        assertEquals(5, late.size)
+        assertTrue(late.all { it.date == today && it.shifts in 1..2 }, "en retard = date flexible décalée, à faire aujourd'hui")
         assertTrue(entries.all { it.task in 0 until HistorySample.TASKS })
-        assertEquals(entries.sortedBy { it.at }, entries)
     }
 
     @Test
-    fun `assez de taches pour le moment prefere et toutes les taches representees`() {
+    fun `faites - jamais dans le futur, sur 10 semaines, une partie apres decalage`() {
+        val entries = HistorySample.generate(now, kotlin.random.Random(1))
+        val done = entries.filter { it.status == OccurrenceStatus.DONE }
+        assertTrue(done.all { it.at != null && !it.at!!.isAfter(now) && AppDay.of(it.at!!) == it.date })
+        val first = LocalDate.of(2026, 10, 9)
+        assertTrue(entries.all { !it.date.minusDays(it.shifts.toLong()).isBefore(first) }, "origine dans la période")
+        assertTrue(done.count { it.shifts > 0 } in 10..40, "environ 1 sur 3 décalée")
+        assertTrue(entries.filter { it.status == OccurrenceStatus.MISSED }.all { it.date.isBefore(today) && it.at == null })
+    }
+
+    @Test
+    fun `seules les faites comptent, assez pour le moment prefere`() {
         val entries = HistorySample.generate(now, kotlin.random.Random(7))
-        val records = entries.map {
-            DoneRecord(it.task.toLong(), "T${it.task}", Sticker(StickerShape.CIRCLE, StickerColor.BLUE), null, true, it.at.toLocalDate(), it.at)
+        val records = entries.filter { it.status == OccurrenceStatus.DONE }.map {
+            DoneRecord(it.task.toLong(), "T${it.task}", Sticker(StickerShape.CIRCLE, StickerColor.BLUE), null, true, it.date, it.at)
         }
-        val s = Stats.summarize(records, now.toLocalDate())
+        val s = Stats.summarize(records, today)
         assertTrue(s.favoriteMoment != null)
-        assertEquals(60, s.total)
+        assertEquals(70, s.total)
         assertEquals(HistorySample.TASKS, entries.map { it.task }.toSet().size)
     }
 }

@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity() {
         val repository = app.repository
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
         val factory = viewModelFactory {
-            initializer { HomeViewModel(repository, app.settings.firstName) }
+            initializer { HomeViewModel(repository, app.settings.firstName, returnGreetings = app.settings) }
             initializer { CreateTaskViewModel(repository) }
             initializer { TaskListViewModel(repository) }
             // Après un import, le rappel du jour est recalculé sur les nouvelles données.
@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
             initializer { AbsencesViewModel(repository) }
             initializer { ConflictsViewModel(repository) }
             initializer { CategoriesViewModel(repository) }
-            initializer { StatsViewModel(repository, app.settings.statsAbsencesVisible) }
+            initializer { StatsViewModel(repository) }
         }
         setContent {
             TaskManagerTheme {

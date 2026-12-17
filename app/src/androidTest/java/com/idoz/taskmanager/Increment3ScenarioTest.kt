@@ -95,6 +95,7 @@ class Increment3ScenarioTest {
         compose.onNodeWithText("Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
         compose.onNode(hasSetTextAction()).performTextInput(name)
+        compose.tapDay(today)
         if (firm) click("Date ferme")
         click("Enregistrer")
         waitForText(name)
@@ -136,9 +137,14 @@ class Increment3ScenarioTest {
         // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
         compose.onNodeWithContentDescription("Ajouter").performClick()
         compose.onNodeWithText("Nouvelle tâche").performClick()
+        // Inc.10 : masquée tant qu'aucune date n'est choisie, affichée pour une date fixe, masquée
+        // pour un créneau.
+        waitForText("Aucune date choisie")
+        compose.waitUntilDoesNotExist(hasText("Date ferme"), 5_000)
+        compose.tapDay(today)
         waitForText("Date ferme")
         waitForText("Date flexible", substring = true)
-        click("Créneau (période libre)")
+        compose.tapDay(day(18))
         compose.waitUntilDoesNotExist(hasText("Date ferme"), 5_000)
     }
 
@@ -196,6 +202,7 @@ class Increment3ScenarioTest {
         compose.onNodeWithText("+ Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
         compose.onNode(hasSetTextAction()).performTextInput("Vitres")
+        compose.tapDay(today)
         click("Enregistrer")
         waitForText("Rechercher")
         waitForText("Vitres")

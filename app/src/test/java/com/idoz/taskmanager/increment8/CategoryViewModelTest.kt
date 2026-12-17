@@ -66,6 +66,7 @@ class CategoryViewModelTest {
         val vm = CreateTaskViewModel(repo)
         await(vm.categories) { it.isNotEmpty() }
         vm.onNameChange("Vaisselle")
+        vm.onDayTap(repo.today())
         vm.onCategoryChange(cuisine)
         assertEquals(cuisine, vm.state.value.categoryId)
         assertEquals(StickerShape.HEART, vm.state.value.sticker?.shape)
@@ -83,6 +84,7 @@ class CategoryViewModelTest {
         val vm = CreateTaskViewModel(repo)
         await(vm.categories) { it.isNotEmpty() }
         vm.onNameChange("Four")
+        vm.onDayTap(repo.today())
         vm.onCategoryChange(cuisine)
         vm.onStickerChange(Sticker(StickerShape.SQUARE, StickerColor.AQUA))
         vm.save()

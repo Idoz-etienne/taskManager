@@ -182,4 +182,6 @@ internal fun DoneRow.toDoneRecord(zone: java.time.ZoneId = java.time.ZoneId.syst
     taskActive = active,
     date = date.toDate(),
     doneAt = doneAt?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime() },
+    endDate = (endDate ?: date).toDate(),
+    pinnedDate = pinnedDate?.toDate(),
 )
