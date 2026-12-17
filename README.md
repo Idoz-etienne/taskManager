@@ -176,6 +176,17 @@ D'après les retours sur la 0.12.0 et la maquette validée le 17 déc.
 - **ECL-11** : au palier 5, choix du fond du bas de l'accueil (Collines / Gommettes) dans Réglages › Éclat ; exporté (format 5), collines par défaut et pour les sauvegardes plus anciennes.
 - **ECL-12** : fond animé très légèrement en continu à partir du palier 5 (collines en houle 40 s / 55 s ; gommettes qui montent de 5 dp et tournent de 6° en 7 à 13 s), immobile si « supprimer les animations ». Le niveau affiché reste « Éclat 4 ».
 
+### Incrément 13, PR 2 : créneaux (0.13.1)
+
+Variante « badge Xj » choisie le 17 déc. (C1 à C4).
+
+- **CRE-01** : un créneau à faire sans jour fixé n'a qu'une gommette, sur aujourd'hui, avec le badge des jours restants (aujourd'hui compris) en vue semaine.
+- **CRE-02** : vue mois, même règle, gommette seule sans badge.
+- **CRE-03** : créneau fait : une seule gommette verte, le jour où il a été fait (ramené dans le créneau s'il a été fait avant ou après).
+- **CRE-04** : créneau à venir : gommette sur son 1er jour, badge de sa durée.
+- **CRE-05** : créneau « domicile uniquement » pendant une absence : gommette sur le 1er jour libre à partir d'aujourd'hui ; le badge compte les jours restants, absence comprise.
+- Inchangés : jour fixé, créneau en retard, créneau manqué ou annulé, « À faire aujourd'hui », dialogue du jour (le créneau y figure sur chacun de ses jours, pour fixer un jour).
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -354,6 +365,9 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment13ScenarioTest.prenom_20_caracteres_et_bouton_disquette` | FIN-03 |
 | `Increment13ScenarioTest.palier_4_pas_de_choix_du_fond` | ECL-11 |
 | `Increment13ScenarioTest.palier_5_fond_gommettes` | ECL-11 |
+| `Increment13ScenarioTest.creneau_une_gommette_badge_et_absence` | CRE-05, CRE-01, CRE-02 |
+| `Increment2ScenarioTest.demo_creneau_hebdomadaire_puis_jour_fixe` (mis à jour) | CRE-01, CRE-04, US-15 |
+| `Increment3ScenarioTest.creneau_en_retard_sur_aujourd_hui_puis_fait_d_un_swipe` (mis à jour) | CRE-03, US-22 |
 
 ### Tests unitaires (incrément 1)
 
@@ -498,4 +512,5 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `EclatTest` | ECL-01 (seuils, ne redescend jamais), ECL-02 à ECL-07 (rendu par palier, niveau), ECL-08 (annonce, personnalisations, arrivées à animer), ECL-09/10 (éteint, palier forcé) |
 | `app` `increment12.EclatTest` | ECL-01 (palier retenu, remise à zéro), ECL-06/07 (choix pris en compte une fois débloqués), ECL-08 (annonce et animation une seule fois), ECL-09, ECL-10, ECL-05 (écarts de couleur des pastels saturés), sauvegarde format 4 (aller-retour, ancienne sauvegarde, valeurs refusées) |
 | `core` `EclatTest` (inc.13) | ECL-11, ECL-12 (choix et animation du fond au palier 5, niveau inchangé, annonce) |
-| `app` `increment13.Increment13Test` | FIN-03 (prénom coupé à 20), ECL-11 (fond par défaut, gardé, appliqué au palier 5), ECL-12 (niveau), sauvegarde format 5 (fond, format 4 sans fond, fond inconnu refusé) |
+| `core` `SlotBadgeTest` | CRE-01 à CRE-05, cas inchangés (jour fixé, retard, manqué, date fixe) |
+| `app` `increment13.Increment13Test` | FIN-03 (prénom coupé à 20), ECL-11 (fond par défaut, gardé, appliqué au palier 5), ECL-12 (niveau), sauvegarde format 5 (fond, format 4 sans fond, fond inconnu refusé), CRE-03 (jour de réalisation lu avec l'occurrence) |

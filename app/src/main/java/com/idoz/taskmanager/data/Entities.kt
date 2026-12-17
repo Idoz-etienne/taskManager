@@ -115,6 +115,8 @@ data class OccurrenceRow(
     val firm: Boolean,
     val awayOk: Boolean,
     val awayAction: String?,
+    /** Heure de réalisation (incrément 13 : jour de la gommette d'un créneau fait). */
+    val doneAt: Long? = null,
 )
 
 /**

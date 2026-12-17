@@ -115,6 +115,8 @@ data class OccurrenceView(
     val awayOk: Boolean = false,
     /** Conflit avec une absence en attente d'arbitrage (US-31). */
     val pendingConflict: Boolean = false,
+    /** Jour de l'app où l'occurrence a été faite (incrément 13 : gommette d'un créneau fait). */
+    val doneDay: LocalDate? = null,
 ) {
     val originalDate: LocalDate get() = date.minusDays(shifts.toLong())
 

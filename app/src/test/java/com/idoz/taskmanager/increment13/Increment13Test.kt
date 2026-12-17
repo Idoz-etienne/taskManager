@@ -8,6 +8,8 @@ import com.idoz.taskmanager.TestEnv
 import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatLook
 import com.idoz.taskmanager.core.FixedClock
+import com.idoz.taskmanager.core.Planner
+import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.BackupFormat
 import com.idoz.taskmanager.data.ImportParse
 import com.idoz.taskmanager.data.UserSettings
@@ -32,10 +34,12 @@ import org.junit.runner.RunWith
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 /**
  * Incrément 13 côté app : prénom limité à 20 caractères (FIN-03), fond du bas de l'accueil au
- * palier 5 (ECL-11), sauvegarde format 5 avec le fond, niveau d'éclat inchangé.
+ * palier 5 (ECL-11), sauvegarde format 5 avec le fond, niveau d'éclat inchangé ; créneau fait
+ * dessiné le jour où il a été fait (CRE-03, 0.13.1).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -56,6 +60,22 @@ class Increment13Test {
 
     private fun EclatViewModel.await(p: (EclatUiState) -> Boolean) = runBlocking {
         withTimeout(5_000) { state.first(p) }
+    }
+
+    @Test
+    fun `CRE-03 jour de realisation lu avec l'occurrence, une gommette le jour fait`() = runBlocking {
+        val clock = FixedClock(DEMO_DAY)
+        val repo = TaskRepository(env.db, clock)
+        repo.createTask("Balai", Schedule.Slot(DEMO_DAY, DEMO_DAY.plusDays(6)))
+        clock.date = DEMO_DAY.plusDays(2)
+        val todo = repo.observeBetween(DEMO_DAY, DEMO_DAY.plusDays(6)).first().single()
+        assertNull(todo.doneDay)
+        repo.markDone(todo.occurrenceId)
+        val done = repo.observeBetween(DEMO_DAY, DEMO_DAY.plusDays(6)).first().single()
+        assertEquals(DEMO_DAY.plusDays(2), done.doneDay)
+        val week = Planner.days((0L..6L).map { DEMO_DAY.plusDays(it) }, clock.today(), listOf(done))
+        assertEquals(listOf(DEMO_DAY.plusDays(2)), week.filter { it.stickers.isNotEmpty() }.map { it.date })
+        assertEquals(7, week.count { it.entries.isNotEmpty() }) // le dialogue du jour garde le créneau
     }
 
     @Test

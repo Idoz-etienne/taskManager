@@ -96,7 +96,7 @@ internal fun DateSpan.toEntity(taskId: Long, schedule: Schedule) = OccurrenceEnt
     endDate = if (schedule is Schedule.Slot) end.toEpochDay() else null,
 )
 
-internal fun OccurrenceRow.toView() = OccurrenceView(
+internal fun OccurrenceRow.toView(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()) = OccurrenceView(
     occurrenceId = occurrenceId,
     taskId = taskId,
     taskName = name,
@@ -110,6 +110,7 @@ internal fun OccurrenceRow.toView() = OccurrenceView(
     isFirm = firm && scheduleType != TYPE_SLOT,
     awayOk = awayOk,
     pendingConflict = awayAction == AWAY_PENDING,
+    doneDay = doneAt?.let { com.idoz.taskmanager.core.AppDay.of(java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime()) },
 )
 
 internal fun AbsenceEntity.toAbsence() = Absence(id, name, startDate.toDate(), endDate.toDate())

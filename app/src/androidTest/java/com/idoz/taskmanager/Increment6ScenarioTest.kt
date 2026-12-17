@@ -124,10 +124,11 @@ class Increment6ScenarioTest {
         // US-16 : grille du lundi 30 novembre au dimanche 3 janvier, jours voisins estompés.
         waitForNode("Lundi 30 novembre", "autre mois")
         waitForNode("Dimanche 3 janvier", "autre mois")
-        // Loyer le 18, vitres le samedi 2 janvier (jour voisin), balai sur chaque jour de ses créneaux.
+        // Loyer le 18, vitres le samedi 2 janvier (jour voisin), balai : une gommette par créneau
+        // (aujourd'hui, puis le lundi des 2 semaines suivantes, CRE-02).
         compose.waitUntil(5_000) { countStickers("Loyer") == 1 }
         compose.waitUntil(5_000) { countStickers("Vitres") == 1 }
-        compose.waitUntil(5_000) { countStickers("Balai") >= 21 }
+        compose.waitUntil(5_000) { countStickers("Balai") == 3 }
 
         // Mois suivant : janvier, bouton « Aujourd'hui » pour revenir.
         compose.onNodeWithContentDescription("Mois suivant").performClick()

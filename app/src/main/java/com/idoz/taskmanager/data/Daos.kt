@@ -100,7 +100,7 @@ interface CategoryDao {
 private const val ROW_COLUMNS = """o.id AS occurrenceId, o.task_id AS taskId, t.name AS name, t.shape AS shape,
                t.color AS color, o.date AS date, o.end_date AS endDate, o.pinned_date AS pinnedDate,
                t.schedule_type AS scheduleType, o.status AS status, o.shifts AS shifts, t.firm AS firm,
-               t.away_ok AS awayOk, o.away_action AS awayAction"""
+               t.away_ok AS awayOk, o.away_action AS awayAction, o.done_at AS doneAt"""
 
 @Dao
 interface OccurrenceDao {

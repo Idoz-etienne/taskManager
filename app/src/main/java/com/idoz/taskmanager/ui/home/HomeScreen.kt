@@ -11,6 +11,7 @@ import com.idoz.taskmanager.ui.theme.LocalEclat
 import com.idoz.taskmanager.ui.theme.label
 import com.idoz.taskmanager.ui.theme.tint
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.draw.alpha
@@ -86,6 +87,8 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.ui.components.hatched
 import androidx.compose.ui.text.font.FontWeight
@@ -104,6 +107,30 @@ import com.idoz.taskmanager.ui.weekTitle
 import kotlinx.coroutines.launch
 
 private const val MAX_STICKERS_PER_DAY = 4
+
+/** Badge « Xj » d'un créneau en vue semaine (incrément 13). */
+const val TAG_SLOT_BADGE = "slot_badge"
+
+/** Jours restants d'un créneau, collés à sa gommette (« 4j »), comme sur la maquette validée. */
+@Composable
+private fun SlotBadge(days: Long) {
+    Text(
+        "${days}j",
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Bold,
+        color = Ink,
+        maxLines = 1,
+        modifier = Modifier
+            .padding(start = 1.dp)
+            .background(Color.White, RoundedCornerShape(6.dp))
+            .border(1.dp, Color(0xFFDCDCE2), RoundedCornerShape(6.dp))
+            .padding(horizontal = 3.dp)
+            .clearAndSetSemantics {
+                testTag = TAG_SLOT_BADGE
+                contentDescription = if (days == 1L) "dernier jour" else "$days jours restants"
+            },
+    )
+}
 
 @Composable
 fun HomeScreen(
@@ -643,17 +670,22 @@ private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClic
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.heightIn(min = 20.dp).padding(bottom = 4.dp),
             ) {
-                val stickers = day.entries.map { it to Planner.outlineOn(it, day.date, today) } +
+                val stickers = day.stickers.map { it to Planner.outlineOn(it, day.date, today) } +
                     day.ghosts.map { it to StickerOutline.GHOST }
                 stickers.take(MAX_STICKERS_PER_DAY).forEach { (entry, outline) ->
-                    StickerView(
-                        entry.sticker,
-                        status = entry.status,
-                        size = 16.dp,
-                        contentDescription = entry.taskName,
-                        outline = outline,
-                        stateDescription = stickerState(entry.status, outline),
-                    )
+                    // Créneau à faire sans jour fixé : une seule gommette, avec le badge « Xj » (CRE-01, CRE-04).
+                    val left = if (outline == StickerOutline.PLAIN) Planner.slotBadgeDays(entry, today) else null
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StickerView(
+                            entry.sticker,
+                            status = entry.status,
+                            size = 16.dp,
+                            contentDescription = entry.taskName,
+                            outline = outline,
+                            stateDescription = stickerState(entry.status, outline),
+                        )
+                        if (left != null) SlotBadge(left)
+                    }
                 }
                 val extra = stickers.size - MAX_STICKERS_PER_DAY
                 if (extra > 0) Text("+$extra", fontSize = 11.sp, color = Muted)
@@ -908,7 +940,8 @@ private fun MonthCell(day: DayPlan, inMonth: Boolean, today: LocalDate, modifier
                 fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
             )
         }
-        val stickers = day.entries.map { it to Planner.outlineOn(it, day.date, today) } +
+        // Vue mois : un créneau n'a qu'une gommette, sans badge (CRE-02).
+        val stickers = day.stickers.map { it to Planner.outlineOn(it, day.date, today) } +
             day.ghosts.map { it to StickerOutline.GHOST }
         Row(
             horizontalArrangement = Arrangement.spacedBy(1.dp),
