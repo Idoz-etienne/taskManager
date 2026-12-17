@@ -104,7 +104,8 @@ fun AbsencesScreen(
     var nameFocused by remember { mutableStateOf(false) }
     LaunchedEffect(focusForm) {
         if (focusForm) {
-            scroll.animateScrollTo(0)
+            // Pas de défilement ici : celui de « entering » ci-dessous l'aurait préempté
+            // (MutatorMutex), annulant cet effet avant la demande de focus.
             // Pendant 2 s, on (re)demande le focus s'il n'est pas là : le menu « Ajouter » qui se
             // ferme peut le prendre ou le reprendre juste après l'arrivée sur l'écran.
             delay(300) // fin de la fermeture du menu « Ajouter »
