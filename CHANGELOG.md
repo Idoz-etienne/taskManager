@@ -5,7 +5,7 @@ Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée
 ## [0.11.0] – incrément 11 « badges »
 
 **Nouveau**
-- **Badges** : chaque année, 24 badges à gagner (12 « Chaque année » + jusqu'à 12 **surprises** tirées au sort à la 1re ouverture de l'année parmi celles atteignables), et 8 badges **Héritage** cumulés depuis vos débuts. Un badge gagné ne se perd jamais.
+- **Badges** : chaque année, 24 badges à gagner (12 « Chaque année » + jusqu'à 12 **surprises** tirées au sort à la 1re ouverture de l'année parmi celles que vos tâches permettent de gagner sur une année complète), et 8 badges **Héritage** cumulés depuis vos débuts. Un badge gagné ne se perd jamais.
 - Entrée **Badges** dans le menu, après Statistiques : série de l'année (« N badges sur 24 »), Héritage (dès le 1er gagné), années passées. Badge non gagné : silhouette grise sans nom.
 - **Fiche** d'un badge gagné : grand badge animé, texte, « Comment : … », date de gain, « Rejouer l'animation ».
 - **Popin** juste après avoir coché la tâche qui fait gagner un badge (plusieurs badges dans la même popin) ; badges gagnés hors de l'app (coche depuis une notification, anniversaire) : popin à l'ouverture suivante. Les badges déjà mérités par votre historique arrivent dans la popin à la 1re ouverture.

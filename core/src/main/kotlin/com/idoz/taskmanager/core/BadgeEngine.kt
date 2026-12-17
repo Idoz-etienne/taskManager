@@ -323,11 +323,52 @@ object BadgeEngine {
     }
 
     /**
+     * Année « théorique » de [year] : les 12 prochains mois des tâches actives (occurrences à
+     * faire matérialisées jusqu'à l'horizon d'un an), supposés faits et ramenés au début de
+     * [year] par semaines entières (jours de la semaine gardés). Sert au tirage : une surprise
+     * est tirée si les tâches actives permettent de la gagner sur une année complète, quel que
+     * soit le temps qui reste (décision du 17 déc. : série 2026 normale, tirage compris).
+     */
+    fun fullYear(year: Int, h: BadgeHistory, today: LocalDate): BadgeHistory {
+        val active = h.tasks.filter { it.active }.map { it.id }.toSet()
+        val weeks = ChronoUnit.WEEKS.between(LocalDate.of(year, 1, 1), today).coerceAtLeast(0)
+        val until = today.plusDays(364)
+        return h.copy(
+            occurrences = h.occurrences
+                .filter { it.status == OccurrenceStatus.TODO && it.taskId in active && it.endDate >= today && it.date <= until }
+                .map { o ->
+                    o.copy(
+                        date = o.date.minusWeeks(weeks),
+                        endDate = o.endDate.minusWeeks(weeks),
+                        pinnedDate = o.pinnedDate?.minusWeeks(weeks),
+                        status = OccurrenceStatus.DONE,
+                        ideal = true,
+                        doneAt = null,
+                    )
+                },
+        )
+    }
+
+    /** La surprise [code] peut être tirée pour [year] : gagnable sur une année complète avec les tâches actives. */
+    fun drawable(code: String, year: Int, h: BadgeHistory, today: LocalDate): Boolean {
+        val target = BadgeCatalog[code].target
+        return when (code) {
+            // Une tâche peut toujours être créée dans l'année.
+            "R28" -> true
+            // Tiré seulement si des absences ont déjà été déclarées.
+            "R29" -> h.absences.absences.isNotEmpty()
+            else -> score(code, year, fullYear(year, h, today), LocalDate.of(year, 12, 31)) >= target
+        }
+    }
+
+    /**
      * Tirage des surprises de [year] (BAD-02) : au plus 12, sans doublon, parmi les critères
-     * atteignables ; moins s'il n'y en a pas assez.
+     * gagnables sur une année complète avec les tâches actives ; moins s'il n'y en a pas assez.
+     * Une surprise tirée tard dans l'année peut être impossible : la règle de remplacement de
+     * septembre s'applique ensuite (seulement par une surprise encore atteignable).
      */
     fun draw(year: Int, h: BadgeHistory, today: LocalDate, random: Random): List<DrawnSurprise> =
-        BadgeCatalog.surprises.filter { reachable(it.code, year, h, today) }
+        BadgeCatalog.surprises.filter { drawable(it.code, year, h, today) }
             .shuffled(random)
             .take(BadgeCatalog.SURPRISES_PER_YEAR)
             .mapIndexed { i, def -> DrawnSurprise(year, def.code, i) }

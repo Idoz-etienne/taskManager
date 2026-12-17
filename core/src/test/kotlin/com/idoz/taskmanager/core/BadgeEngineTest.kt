@@ -364,9 +364,26 @@ class BadgeEngineTest {
         assertEquals(12, draw.size)
         assertEquals(12, draw.map { it.code }.toSet().size)
         assertEquals((0 until 12).toList(), draw.map { it.position })
-        draw.forEach { assertTrue(BadgeEngine.reachable(it.code, y, h, d(1, 1)), it.code) }
+        draw.forEach { assertTrue(BadgeEngine.drawable(it.code, y, h, d(1, 1)), it.code) }
         // Tirage différent selon le hasard, mais toujours parmi la réserve.
         assertTrue(BadgeEngine.draw(y, h, d(1, 1), Random(2)).all { BadgeCatalog[it.code].family == BadgeFamily.SURPRISE })
+    }
+
+    @Test
+    fun `tirage tardif - 12 surprises sur une annee complete, meme si le temps manque`() {
+        // Décision du 17 déc. : série 2026 normale, tirage compris, même tirée en décembre.
+        val dec = d(12, 1, 2026)
+        val h = richYear(dec)
+        val draw = BadgeEngine.draw(2026, h, dec, Random(1))
+        assertEquals(12, draw.size)
+        // Ménage de printemps : tirable (année complète) mais plus atteignable en décembre.
+        assertTrue(BadgeEngine.drawable("R16", 2026, h, dec))
+        assertFalse(BadgeEngine.reachable("R16", 2026, h, dec))
+        // Une seule tâche hebdomadaire : toujours pas 5 tâches le même jour ni 8 formes.
+        val one = BadgeHistory(listOf(task(1)), (0 until 52).map { todo(1, dec.plusWeeks(it.toLong())) })
+        assertFalse(BadgeEngine.drawable("R06", 2026, one, dec))
+        assertFalse(BadgeEngine.drawable("R10", 2026, one, dec))
+        assertTrue(BadgeEngine.drawable("R08", 2026, one, dec))
     }
 
     @Test
