@@ -25,7 +25,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatLook
+import com.idoz.taskmanager.ui.home.BackdropPreview
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
 import com.idoz.taskmanager.core.StickerShape
@@ -66,12 +73,16 @@ import com.idoz.taskmanager.ui.theme.Muted
 const val TAG_ECLAT_SWITCH = "eclat_switch"
 const val TAG_ECLAT_LEVEL = "eclat_level"
 const val TAG_OPEN_BACKUP = "settings_backup"
+const val TAG_NAME_COUNTER = "first_name_counter"
+const val TAG_NAME_SAVED = "first_name_saved"
+fun backgroundTag(background: EclatBackground) = "eclat_background_${background.name}"
 fun stickerShapeTag(shape: StickerShape) = "eclat_shape_${shape.name}"
 fun stickerColorTag(color: StickerColor) = "eclat_color_${color.name}"
 fun headerTintTag(color: StickerColor) = "eclat_tint_${color.name}"
 
 private val CardBorder = Color(0xFFDCDCE2)
 private val Selected = Color(0xFF2F3A4F)
+private val SavedGreen = Color(0xFF2E7D4F)
 
 /**
  * Réglages : prénom de l'accueil (US-17), Sauvegarde (déplacée depuis le menu, incrément 12),
@@ -91,29 +102,46 @@ fun SettingsScreen(settings: UserSettings, eclat: EclatViewModel, onBack: () -> 
     ) {
         TextButton(onClick = onBack) { Text("‹ Retour") }
         Text("Réglages", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        OutlinedTextField(
-            value = name,
-            onValueChange = {
-                name = it.take(UserSettings.MAX_FIRST_NAME)
-                done = false
-            },
-            label = { Text("Votre prénom") },
-            placeholder = { Text("Ex. Camille") },
-            supportingText = { Text("Affiché dans « Bonjour …, » sur l'accueil. Laissez vide pour « Bonjour, ».") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
-            onClick = {
-                settings.setFirstName(name)
-                name = settings.firstName.value
-                done = true
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = Ink),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Enregistrer") }
-        if (done) Text("Prénom enregistré.", color = Muted)
+        // Prénom (FIN-03, incrément 13) : 20 caractères, bouton disquette sur la même ligne,
+        // « Prénom enregistré. » à la place du texte d'aide jusqu'à la frappe suivante.
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it.take(UserSettings.MAX_FIRST_NAME)
+                    done = false
+                },
+                label = { Text("Votre prénom") },
+                placeholder = { Text("Ex. Camille") },
+                supportingText = {
+                    Row {
+                        if (done) {
+                            Text("Prénom enregistré.", color = SavedGreen, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag(TAG_NAME_SAVED))
+                        } else {
+                            Text("Affiché dans « Bonjour …, » sur l'accueil. Laissez vide pour « Bonjour, ».", modifier = Modifier.weight(1f))
+                        }
+                        Text(
+                            "${name.length}/${UserSettings.MAX_FIRST_NAME}",
+                            modifier = Modifier.padding(start = 8.dp).testTag(TAG_NAME_COUNTER),
+                        )
+                    }
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = {
+                    settings.setFirstName(name)
+                    name = settings.firstName.value
+                    done = true
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Ink),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.padding(top = 8.dp).size(56.dp).semantics { contentDescription = "Enregistrer le prénom" },
+            ) { FloppyIcon() }
+        }
 
         // Sauvegarde : déplacée du menu vers les Réglages (incrément 12).
         Row(
@@ -129,7 +157,7 @@ fun SettingsScreen(settings: UserSettings, eclat: EclatViewModel, onBack: () -> 
         }
 
         HorizontalDivider()
-        EclatSection(e.enabled, e.look, e.badges, e.theme.chosenSticker, e.theme.chosenTint, eclat)
+        EclatSection(e.enabled, e.look, e.badges, e.theme.chosenSticker, e.theme.chosenTint, e.theme.chosenBackground, eclat)
     }
 }
 
@@ -142,6 +170,7 @@ private fun EclatSection(
     badges: Int,
     sticker: Sticker,
     tint: StickerColor,
+    background: EclatBackground,
     eclat: EclatViewModel,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -196,6 +225,41 @@ private fun EclatSection(
                         round = true,
                         onClick = { eclat.setGreetingSticker(sticker.copy(color = color)) },
                     ) { StickerView(Sticker(StickerShape.CIRCLE, color), size = 26.dp) }
+                }
+            }
+        }
+    }
+    if (look.backgroundChoice) {
+        // Fond du bas de l'accueil (ECL-11, palier 5) : collines ou gommettes, aperçu dans chaque choix.
+        Column(
+            Modifier.fillMaxWidth().background(Color.White, Card).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Fond du bas de l'accueil", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(EclatBackground.HILLS to "Collines", EclatBackground.STICKERS to "Gommettes").forEach { (option, label) ->
+                    val selected = option == background
+                    val shape = RoundedCornerShape(12.dp)
+                    Column(
+                        Modifier.weight(1f).clip(shape).background(BackdropBg)
+                            .border(if (selected) 2.dp else 1.dp, if (selected) Selected else CardBorder, shape)
+                            .clickable { eclat.setBackground(option) }
+                            .testTag(backgroundTag(option))
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = "Fond $label"
+                                this.selected = selected
+                                role = Role.RadioButton
+                            },
+                    ) {
+                        BackdropPreview(option, Modifier.fillMaxWidth().height(70.dp))
+                        Text(
+                            label,
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            modifier = Modifier.fillMaxWidth().padding(8.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
                 }
             }
         }
@@ -256,4 +320,30 @@ private fun Choice(
             },
         contentAlignment = Alignment.Center,
     ) { content() }
+}
+
+private val BackdropBg = Color(0xFFFCF8EF)
+
+/** Icône disquette du bouton « Enregistrer le prénom » (R4 : disquette plutôt que coche). */
+@Composable
+private fun FloppyIcon() {
+    Canvas(Modifier.size(24.dp)) {
+        val u = size.width / 24f
+        val stroke = Stroke(width = 2f * u)
+        val body = androidx.compose.ui.graphics.Path().apply {
+            moveTo(5f * u, 4f * u)
+            lineTo(16f * u, 4f * u)
+            lineTo(20f * u, 8f * u)
+            lineTo(20f * u, 19f * u)
+            quadraticTo(20f * u, 20f * u, 19f * u, 20f * u)
+            lineTo(5f * u, 20f * u)
+            quadraticTo(4f * u, 20f * u, 4f * u, 19f * u)
+            lineTo(4f * u, 5f * u)
+            quadraticTo(4f * u, 4f * u, 5f * u, 4f * u)
+            close()
+        }
+        drawPath(body, Color.White, style = stroke)
+        drawRect(Color.White, topLeft = Offset(8f * u, 4f * u), size = Size(7f * u, 5f * u), style = stroke)
+        drawRect(Color.White, topLeft = Offset(8f * u, 13f * u), size = Size(8f * u, 7f * u), style = stroke)
+    }
 }

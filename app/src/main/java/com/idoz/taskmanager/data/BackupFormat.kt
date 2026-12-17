@@ -22,10 +22,12 @@ import java.time.Instant
  * Incrément 12 : clé `preferences` (racine : prénom, interrupteur de l'éclat, gommette de l'accueil,
  * teinte de l'en-tête, palier d'éclat le plus haut atteint) ; version 4 (même règle). Une
  * sauvegarde sans `preferences` s'importe : les réglages actuels sont gardés.
+ * Incrément 13 : clé `background` dans `preferences.eclat` (fond du bas de l'accueil, ECL-11) ;
+ * version 5 (même règle). Absente (version 4) = collines.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 4
+    const val FORMAT_VERSION = 5
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 
@@ -97,6 +99,7 @@ object BackupFormat {
                 put("sticker", JSONObject().put("shape", greetingSticker.shape.name).put("color", greetingSticker.color.name))
                 put("headerTint", headerTint.name)
                 put("highest", eclatHighest)
+                put("background", background.name)
             },
         )
     }
@@ -166,6 +169,7 @@ object BackupFormat {
     private val AWAY_ACTIONS = setOf(AWAY_PENDING, AWAY_CANCELLED, AWAY_REDUCED, "BEFORE", "AFTER", "CANCEL", "MISS")
     private val SHAPES = com.idoz.taskmanager.core.StickerShape.entries.map { it.name }.toSet()
     private val COLORS = com.idoz.taskmanager.core.StickerColor.entries.map { it.name }.toSet()
+    private val BACKGROUNDS = com.idoz.taskmanager.core.EclatBackground.entries.map { it.name }.toSet()
 
     private fun read(text: String): BackupData {
         val root = JSONObject(text)
@@ -348,6 +352,9 @@ object BackupFormat {
                 eclat.oneOf("headerTint", COLORS, default = UserSettings.DEFAULT_TINT.name),
             ),
             eclatHighest = highest,
+            background = com.idoz.taskmanager.core.EclatBackground.valueOf(
+                eclat.oneOf("background", BACKGROUNDS, default = com.idoz.taskmanager.core.EclatBackground.HILLS.name),
+            ),
         )
     }
 

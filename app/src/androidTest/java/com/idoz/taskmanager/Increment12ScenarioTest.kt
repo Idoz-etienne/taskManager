@@ -142,7 +142,7 @@ class Increment12ScenarioTest {
         app.settings.setEclatForced(6)
         launch()
         waitForTag(TAG_ECLAT_BANNER)
-        waitForText("la gommette de l'accueil et la teinte de l'en-tête", substring = true)
+        waitForText("la gommette de l'accueil, le fond du bas de l'accueil et la teinte de l'en-tête", substring = true)
         compose.onNodeWithContentDescription("Fermer l'annonce").performClick()
         waitGone(TAG_ECLAT_BANNER)
         openSettings()

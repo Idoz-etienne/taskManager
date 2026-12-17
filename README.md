@@ -166,6 +166,16 @@ D'après les choix et la maquette validés le 17 déc.
 - **ECL-10 Outils de test** : forcer le palier 0 à 6, revenir au calcul normal.
 - **Sauvegarde** déplacée du menu vers **Réglages** (ligne « Sauvegarde » vers l'écran existant). Export **format 4** : prénom, interrupteur, gommette, teinte et palier le plus haut ; à l'import, le palier retenu est le plus haut des deux ; une sauvegarde plus ancienne (sans réglages) garde les réglages du téléphone.
 
+### Incrément 13, PR 1 : finitions et fond (0.13.0)
+
+D'après les retours sur la 0.12.0 et la maquette validée le 17 déc.
+
+- **FIN-01** : la bande teintée de l'en-tête descend jusqu'au milieu du sélecteur Semaine / Mois (mesuré à l'écran, bandeaux compris).
+- **FIN-02** : collines de 180 dp.
+- **FIN-03** : prénom de 20 caractères au plus avec compteur ; bouton disquette (« Enregistrer le prénom ») sur la ligne du champ ; « Prénom enregistré. » remplace le texte d'aide jusqu'à la frappe suivante.
+- **ECL-11** : au palier 5, choix du fond du bas de l'accueil (Collines / Gommettes) dans Réglages › Éclat ; exporté (format 5), collines par défaut et pour les sauvegardes plus anciennes.
+- **ECL-12** : fond animé très légèrement en continu à partir du palier 5 (collines en houle 40 s / 55 s ; gommettes qui montent de 5 dp et tournent de 6° en 7 à 13 s), immobile si « supprimer les animations ». Le niveau affiché reste « Éclat 4 ».
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -341,6 +351,9 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment12ScenarioTest.interrupteur_eclat` | ECL-09 |
 | `Increment12ScenarioTest.annonce_dans_la_popin_de_badge` | ECL-08, ECL-01 |
 | `Increment12ScenarioTest.sauvegarde_dans_les_reglages` | Sauvegarde dans Réglages |
+| `Increment13ScenarioTest.prenom_20_caracteres_et_bouton_disquette` | FIN-03 |
+| `Increment13ScenarioTest.palier_4_pas_de_choix_du_fond` | ECL-11 |
+| `Increment13ScenarioTest.palier_5_fond_gommettes` | ECL-11 |
 
 ### Tests unitaires (incrément 1)
 
@@ -484,3 +497,5 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 |---|---|
 | `core` `EclatTest` | ECL-01 (seuils, ne redescend jamais), ECL-02 à ECL-07 (rendu par palier, niveau), ECL-08 (annonce, personnalisations, arrivées à animer), ECL-09/10 (éteint, palier forcé) |
 | `app` `increment12.EclatTest` | ECL-01 (palier retenu, remise à zéro), ECL-06/07 (choix pris en compte une fois débloqués), ECL-08 (annonce et animation une seule fois), ECL-09, ECL-10, ECL-05 (écarts de couleur des pastels saturés), sauvegarde format 4 (aller-retour, ancienne sauvegarde, valeurs refusées) |
+| `core` `EclatTest` (inc.13) | ECL-11, ECL-12 (choix et animation du fond au palier 5, niveau inchangé, annonce) |
+| `app` `increment13.Increment13Test` | FIN-03 (prénom coupé à 20), ECL-11 (fond par défaut, gardé, appliqué au palier 5), ECL-12 (niveau), sauvegarde format 5 (fond, format 4 sans fond, fond inconnu refusé) |

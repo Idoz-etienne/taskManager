@@ -10,7 +10,7 @@ package com.idoz.taskmanager.core
  * | 2      | 5      | bande d'en-tête teintée (lavande clair)                         |
  * | 3      | 8      | personnalisation de la gommette + collines pastel en bas        |
  * | 4      | 12     | fond un peu plus chaud                                          |
- * | 5      | 16     | pastels des gommettes plus saturés (badges inchangés)           |
+ * | 5      | 16     | pastels plus saturés + choix et animation du fond (inc.13)     |
  * | 6      | 20     | personnalisation de la teinte de l'en-tête                      |
  *
  * Le palier ne redescend jamais : on retient le plus haut atteint (et on l'exporte).
@@ -52,11 +52,15 @@ object Eclat {
     fun announcedAfter(reached: Int, announced: Int): Int = maxOf(reached, announced)
 }
 
-/** Personnalisations débloquées par un palier (incrément 12 : paliers 3 et 6). */
+/** Personnalisations débloquées par un palier (incrément 12 : paliers 3 et 6 ; incrément 13 : palier 5). */
 enum class EclatPerso(val palier: Int, val label: String) {
     GREETING_STICKER(3, "la gommette de l'accueil"),
+    BACKGROUND(5, "le fond du bas de l'accueil"),
     HEADER_TINT(6, "la teinte de l'en-tête"),
 }
+
+/** Fond du bas de l'accueil (ECL-11) : collines (par défaut) ou gommettes semées. */
+enum class EclatBackground { HILLS, STICKERS }
 
 /** Annonce d'un palier : une ligne dans la popin de badge, ou un bandeau sans popin. */
 data class EclatAnnouncement(val palier: Int, val persos: List<EclatPerso>) {
@@ -66,11 +70,15 @@ data class EclatAnnouncement(val palier: Int, val persos: List<EclatPerso>) {
     val detail: String?
         get() = when (persos.size) {
             0 -> null
-            else -> "Nouveau : vous pouvez choisir ${persos.joinToString(" et ") { it.label }} dans Réglages."
+            else -> "Nouveau : vous pouvez choisir ${frenchList(persos.map { it.label })} dans Réglages."
         }
 
     companion object {
         const val TITLE = "Hokori s'illumine un peu."
+
+        /** « a », « a et b », « a, b et c ». */
+        private fun frenchList(items: List<String>): String =
+            if (items.size <= 1) items.joinToString() else items.dropLast(1).joinToString(", ") + " et " + items.last()
     }
 }
 
@@ -88,8 +96,17 @@ data class EclatLook(val palier: Int) {
     val saturatedStickers: Boolean get() = palier >= 5
     val tintChoice: Boolean get() = palier >= EclatPerso.HEADER_TINT.palier
 
-    /** Niveau d'éclat affiché dans Réglages (« Éclat 4 ») : les paliers qui ne sont pas des personnalisations. */
-    val level: Int get() = (1..palier).count { p -> EclatPerso.entries.none { it.palier == p } }
+    /** Choix du fond du bas de l'accueil, collines ou gommettes (ECL-11, palier 5). */
+    val backgroundChoice: Boolean get() = palier >= EclatPerso.BACKGROUND.palier
+
+    /** Fond du bas de l'accueil animé en continu, très lentement (ECL-12, palier 5). */
+    val animatedBackground: Boolean get() = palier >= 5
+
+    /**
+     * Niveau d'éclat affiché dans Réglages (« Éclat 4 ») : les paliers 1, 2, 4 et 5. Les paliers 3
+     * et 6 sont d'abord des personnalisations ; le palier 5 reste un niveau même avec le choix du fond.
+     */
+    val level: Int get() = (1..palier).count { it in LEVEL_PALIERS }
 
     /**
      * Ce que le passage de [from] à ce palier fait apparaître : sert à animer seulement
@@ -107,6 +124,9 @@ data class EclatLook(val palier: Int) {
 
     companion object {
         val ORIGINAL = EclatLook(0)
+
+        /** Paliers qui comptent comme un niveau d'éclat. */
+        val LEVEL_PALIERS = setOf(1, 2, 4, 5)
     }
 }
 
