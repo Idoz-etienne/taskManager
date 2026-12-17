@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,6 +31,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.idoz.taskmanager.ui.absences.AbsencesScreen
 import com.idoz.taskmanager.ui.absences.AbsencesViewModel
 import com.idoz.taskmanager.ui.backup.BackupScreen
+import com.idoz.taskmanager.ui.badges.BadgePopin
+import com.idoz.taskmanager.ui.badges.BadgeSheet
+import com.idoz.taskmanager.ui.badges.BadgesScreen
+import com.idoz.taskmanager.ui.badges.BadgesViewModel
 import com.idoz.taskmanager.ui.categories.CategoriesScreen
 import com.idoz.taskmanager.ui.categories.CategoriesViewModel
 import com.idoz.taskmanager.ui.conflicts.ConflictsScreen
@@ -61,6 +66,8 @@ private object Nav {
     const val SETTINGS = "SETTINGS"
     const val CATEGORIES = "CATEGORIES"
     const val STATS = "STATS"
+    const val BADGES = "BADGES"
+    fun badgesYear(year: Int) = "BADGES_YEAR:$year"
     fun edit(id: Long) = "EDIT:$id"
 }
 
@@ -134,6 +141,7 @@ class MainActivity : ComponentActivity() {
             initializer { ConflictsViewModel(repository) }
             initializer { CategoriesViewModel(repository) }
             initializer { StatsViewModel(repository) }
+            initializer { BadgesViewModel(repository.badges) }
         }
         setContent {
             TaskManagerTheme {
@@ -148,6 +156,7 @@ class MainActivity : ComponentActivity() {
                     val conflicts: ConflictsViewModel = viewModel(factory = factory)
                     val categories: CategoriesViewModel = viewModel(factory = factory)
                     val stats: StatsViewModel = viewModel(factory = factory)
+                    val badges: BadgesViewModel = viewModel(factory = factory)
 
                     fun push(s: String) {
                         stack = "$stack/$s"
@@ -180,7 +189,16 @@ class MainActivity : ComponentActivity() {
                         val id = screen.removePrefix("EDIT:").toLongOrNull()
                         if (screen.startsWith("EDIT:") && id != null && form.state.value.editingId != id) form.startEdit(id)
                     }
+                    // Badges gagnés pas encore vus : popin juste après la coche, ou à l'ouverture (BAD-05).
+                    val unseen by badges.unseen.collectAsState()
+                    LaunchedEffect(unseen) { if (app.badgePopins) badges.showPopin(unseen) }
+                    val popin by badges.popin.collectAsState()
+                    val sheet by badges.sheet.collectAsState()
+                    fun openGallery() {
+                        if (screen != Nav.BADGES) push(Nav.BADGES)
+                    }
                     val legendHidden by app.settings.absenceLegendHidden.collectAsState()
+                    Box(Modifier.fillMaxSize()) {
                     when {
                         screen == Nav.HOME -> HomeScreen(
                             home,
@@ -201,6 +219,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onOpenCategories = { push(Nav.CATEGORIES) },
                             onOpenStats = { push(Nav.STATS) },
+                            onOpenBadges = ::openGallery,
                             onOpenBackup = {
                                 backup.reset()
                                 push(Nav.BACKUP)
@@ -234,6 +253,25 @@ class MainActivity : ComponentActivity() {
                         screen == Nav.SETTINGS -> SettingsScreen(app.settings, onBack = ::pop)
                         screen == Nav.CATEGORIES -> CategoriesScreen(categories, onBack = ::pop)
                         screen == Nav.STATS -> StatsScreen(stats, onBack = ::pop)
+                        screen == Nav.BADGES || screen.startsWith("BADGES_YEAR:") -> BadgesScreen(
+                            badges,
+                            year = screen.removePrefix("BADGES_YEAR:").toIntOrNull(),
+                            onBack = ::pop,
+                            onOpenYear = { push(Nav.badgesYear(it)) },
+                        )
+                    }
+                    if (popin.isNotEmpty()) {
+                        BadgePopin(
+                            popin,
+                            onOpen = badges::openSheet,
+                            onGallery = {
+                                badges.closePopin()
+                                openGallery()
+                            },
+                            onClose = badges::closePopin,
+                        )
+                    }
+                    sheet?.let { BadgeSheet(it, onClose = badges::closeSheet) }
                     }
                 }
             }

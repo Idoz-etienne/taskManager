@@ -151,6 +151,19 @@ class DebugTools(
         return entries
     }
 
+    /** Badges (BAD-08) : débloque toute la série de l'année et l'Héritage (popin à l'ouverture d'Hokori). */
+    suspend fun unlockAllBadges() = repository().badges.unlockAll()
+
+    /** Badges (BAD-08) : efface badges et tirages ; le prochain calcul les refait depuis l'historique. */
+    suspend fun clearBadges() = repository().badges.clearAll()
+
+    /** Badges (BAD-08) : refait le tirage des surprises de l'année (badges gagnés gardés). */
+    suspend fun redrawBadges(): List<String> {
+        val badges = repository().badges
+        badges.redraw()
+        return badges.state().surprisesOf(repository().today().year)
+    }
+
     /** Remet le temps réel et l'alarme réelle. */
     suspend fun resetAll() {
         settings.clear()

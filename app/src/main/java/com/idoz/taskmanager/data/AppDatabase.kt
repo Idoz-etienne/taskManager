@@ -12,8 +12,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * de schéma passe par une migration testée (schémas exportés dans app/schemas).
  */
 @Database(
-    entities = [TaskEntity::class, OccurrenceEntity::class, AbsenceEntity::class, CategoryEntity::class],
-    version = 5,
+    entities = [
+        TaskEntity::class, OccurrenceEntity::class, AbsenceEntity::class, CategoryEntity::class,
+        BadgeEntity::class, BadgeDrawEntity::class,
+    ],
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -21,6 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun occurrenceDao(): OccurrenceDao
     abstract fun absenceDao(): AbsenceDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun badgeDao(): BadgeDao
 
     companion object {
         const val NAME = "taskmanager.db"
@@ -30,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .addMigrations(*MIGRATIONS)
                 .build()
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
     }
 }
 
@@ -89,6 +93,25 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `category` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                 "`name` TEXT NOT NULL, `shape` TEXT NOT NULL, `created_at` INTEGER NOT NULL)",
+        )
+    }
+}
+
+/**
+ * v5 → v6 (incrément 11) : badges gagnés, tirages des surprises, et marque « Déjà faite » des
+ * occurrences (aucune occurrence existante n'est marquée). Les badges déjà mérités sont calculés
+ * à la 1re ouverture.
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN already_done INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `badge` (`code` TEXT NOT NULL, `year` INTEGER NOT NULL, " +
+                "`earned_on` INTEGER NOT NULL, `seen` INTEGER NOT NULL, PRIMARY KEY(`code`, `year`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `badge_draw` (`year` INTEGER NOT NULL, `code` TEXT NOT NULL, " +
+                "`position` INTEGER NOT NULL, `active` INTEGER NOT NULL, PRIMARY KEY(`year`, `code`))",
         )
     }
 }

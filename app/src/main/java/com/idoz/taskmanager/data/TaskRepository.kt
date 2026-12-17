@@ -82,7 +82,12 @@ class TaskRepository(
      */
     private val now: () -> Long = { clock.now().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() },
     private val events: OccurrenceEvents = OccurrenceEvents.NONE,
+    /** Hasard du tirage des surprises (incrément 11), injectable pour les tests. */
+    badgeRandom: kotlin.random.Random = kotlin.random.Random.Default,
 ) {
+    /** Badges (incrément 11) : recalculés après chaque coche, jour choisi, import, et chaque jour. */
+    val badges = BadgeRepository(db, clock, badgeRandom)
+
     private val taskDao = db.taskDao()
     private val occurrenceDao = db.occurrenceDao()
     private val absenceDao = db.absenceDao()
@@ -314,6 +319,7 @@ class TaskRepository(
         extendHorizon()
         applyDueConflicts()
         refreshStatuses()
+        badges.evaluate() // tirage du 1er janvier, anniversaires, badges déjà mérités à la mise à jour
     }
 
     fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<OccurrenceView>> =
@@ -339,6 +345,7 @@ class TaskRepository(
             }
             occurrenceDao.updatePinned(occurrenceId, day?.toEpochDay())
         }
+        if (day != null) badges.evaluate() // badge « Planificateur » (R04)
     }
 
     /**
@@ -366,6 +373,7 @@ class TaskRepository(
         }
         if (changed) events.onSettled(occurrenceId, taskIdOf(occurrenceId))
         if (conflictCleared) events.onConflicts(0, occurrenceDao.pendingCount())
+        if (changed) badges.evaluate()
         return changed
     }
 
@@ -377,10 +385,11 @@ class TaskRepository(
         val changed = db.withTransaction {
             val entity = occurrenceDao.byId(occurrenceId) ?: return@withTransaction false
             val done = DelayEngine.doneAtOrigin(entity.toOccurrence()) ?: return@withTransaction false
-            occurrenceDao.update(entity.withDelay(done).copy(doneAt = now()))
+            occurrenceDao.update(entity.withDelay(done).copy(doneAt = now(), alreadyDone = true))
             true
         }
         events.onSettled(occurrenceId, taskIdOf(occurrenceId))
+        if (changed) badges.evaluate()
         return changed
     }
 
@@ -469,6 +478,7 @@ class TaskRepository(
             occurrenceDao.all(),
             absenceDao.all(),
             categories = categoryDao.all(),
+            badges = BadgeBackup(badges.earnedEntities(), badges.drawEntities(), badges.history().startedOn),
             exportedAt = now(),
             appVersion = appVersion,
         )
@@ -489,6 +499,8 @@ class TaskRepository(
             taskDao.insertAll(data.tasks)
             occurrenceDao.insertAll(data.occurrences)
             absenceDao.insertAll(data.absences)
+            // Sauvegarde avec badges : on les reprend ; sans badges (ancienne) : recalcul ci-dessous.
+            badges.replaceAll(data.badges?.earned.orEmpty(), data.badges?.draws.orEmpty())
         }
         refreshDay()
         events.onConflicts(0, occurrenceDao.pendingCount())

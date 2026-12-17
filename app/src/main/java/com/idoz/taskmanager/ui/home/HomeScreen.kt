@@ -103,6 +103,7 @@ fun HomeScreen(
     onOpenTasks: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
     onOpenStats: () -> Unit = {},
+    onOpenBadges: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onEditTask: (Long) -> Unit = {},
     notificationsOff: Boolean = false,
@@ -164,6 +165,7 @@ fun HomeScreen(
                         onOpenTasks = onOpenTasks,
                         onOpenCategories = onOpenCategories,
                         onOpenStats = onOpenStats,
+                        onOpenBadges = onOpenBadges,
                         onOpenBackup = onOpenBackup,
                         onOpenAbsences = onOpenAbsences,
                         onOpenConflicts = onOpenConflicts,
@@ -339,6 +341,7 @@ private fun MainMenu(
     onOpenTasks: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenStats: () -> Unit,
+    onOpenBadges: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenAbsences: () -> Unit,
     onOpenConflicts: () -> Unit,
@@ -379,6 +382,11 @@ private fun MainMenu(
             DropdownMenuItem(text = { Text("Statistiques") }, onClick = {
                 open = false
                 onOpenStats()
+            })
+            // Incrément 11 : entrée « Badges » juste après Statistiques (lot 3).
+            DropdownMenuItem(text = { Text("Badges") }, onClick = {
+                open = false
+                onOpenBadges()
             })
             DropdownMenuItem(text = { Text("Sauvegarde") }, onClick = {
                 open = false

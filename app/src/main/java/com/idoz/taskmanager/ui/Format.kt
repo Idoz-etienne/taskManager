@@ -89,3 +89,7 @@ fun stickerState(status: OccurrenceStatus, outline: StickerOutline): String =
         outline == StickerOutline.PINNED -> "jour fixé"
         else -> "à faire"
     }
+
+/** « 3 juillet 2027 », « 1er mai 2027 » (date de gain d'un badge). */
+fun LocalDate.fullDateLabel(): String =
+    "${if (dayOfMonth == 1) "1er" else dayOfMonth.toString()} ${month.getDisplayName(TextStyle.FULL_STANDALONE, French).lowercase(French)} $year"

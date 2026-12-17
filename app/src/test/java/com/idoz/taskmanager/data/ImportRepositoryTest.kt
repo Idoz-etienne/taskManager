@@ -126,7 +126,7 @@ class ImportRepositoryTest {
         fun mutate(f: JSONObject.() -> Unit) = JSONObject(good.toString()).apply(f).toString()
         assertTrue(invalid("pas du json").contains("JSON"))
         assertTrue(invalid("""{"format":"autre","formatVersion":1}""").contains("Hokori"))
-        assertTrue(invalid(mutate { put("formatVersion", 3) }).contains("plus récente"))
+        assertTrue(invalid(mutate { put("formatVersion", 4) }).contains("plus récente"))
         assertTrue(invalid(mutate { remove("tasks") }).contains("tasks"))
         invalid(mutate { getJSONArray("occurrences").getJSONObject(0).put("taskId", 999) })
         invalid(mutate { getJSONArray("occurrences").getJSONObject(0).put("status", "PEUT-ÊTRE") })

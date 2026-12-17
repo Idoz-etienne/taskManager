@@ -2,6 +2,7 @@ package com.idoz.taskmanager.data
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -219,7 +220,10 @@ interface OccurrenceDao {
     @Query("SELECT status FROM occurrence WHERE id = :id")
     suspend fun status(id: Long): String?
 
-    @Query("UPDATE occurrence SET status = :status, done_at = :doneAt WHERE id = :id")
+    @Query(
+        "UPDATE occurrence SET status = :status, done_at = :doneAt, " +
+            "already_done = CASE WHEN :status = 'DONE' THEN already_done ELSE 0 END WHERE id = :id",
+    )
     suspend fun updateStatus(id: Long, status: String, doneAt: Long?)
 
     /** Jour fixé ; sur une occurrence adaptée à une absence, il devient aussi le jour fixé d'origine. */
@@ -264,4 +268,41 @@ interface AbsenceDao {
 
     @Query("DELETE FROM absence")
     suspend fun clear()
+}
+
+/** Badges gagnés et tirages des surprises (incrément 11). */
+@Dao
+interface BadgeDao {
+    @Query("SELECT * FROM badge ORDER BY earned_on, code")
+    suspend fun all(): List<BadgeEntity>
+
+    @Query("SELECT * FROM badge ORDER BY earned_on, code")
+    fun observeAll(): Flow<List<BadgeEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(badges: List<BadgeEntity>)
+
+    @Query("UPDATE badge SET seen = 1 WHERE seen = 0")
+    suspend fun markAllSeen()
+
+    @Query("UPDATE badge SET seen = 1 WHERE code = :code AND year = :year")
+    suspend fun markSeen(code: String, year: Int)
+
+    @Query("DELETE FROM badge")
+    suspend fun clear()
+
+    @Query("SELECT * FROM badge_draw ORDER BY year, position")
+    suspend fun draws(): List<BadgeDrawEntity>
+
+    @Query("SELECT * FROM badge_draw ORDER BY year, position")
+    fun observeDraws(): Flow<List<BadgeDrawEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDraws(draws: List<BadgeDrawEntity>)
+
+    @Query("DELETE FROM badge_draw")
+    suspend fun clearDraws()
+
+    @Query("DELETE FROM badge_draw WHERE year = :year")
+    suspend fun clearDraws(year: Int)
 }
