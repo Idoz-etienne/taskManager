@@ -10,7 +10,6 @@ import com.idoz.taskmanager.ui.absences.AbsencesViewModel
 import com.idoz.taskmanager.ui.conflicts.ConflictsUiState
 import com.idoz.taskmanager.ui.conflicts.ConflictsViewModel
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
-import com.idoz.taskmanager.ui.create.ScheduleKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -144,8 +143,8 @@ class AbsencesViewModelTest {
     fun `formulaire de tache - hors domicile et periode choisie sur le calendrier`() {
         val vm = CreateTaskViewModel(repo)
         vm.onNameChange("Plantes")
-        vm.onKindChange(ScheduleKind.SLOT)
-        vm.onRangeChange(day(18), day(20))
+        vm.onDayTap(day(18))
+        vm.onDayTap(day(20))
         vm.onAwayOkChange(true)
         assertEquals(Schedule.Slot(day(18), day(20)), vm.state.value.schedule())
         vm.save()

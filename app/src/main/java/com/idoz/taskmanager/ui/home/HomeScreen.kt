@@ -833,7 +833,6 @@ private fun MonthCell(day: DayPlan, inMonth: Boolean, today: LocalDate, modifier
                     contentDescription = entry.taskName,
                     outline = outline,
                     stateDescription = stickerState(entry.status, outline),
-                    monthStyle = true,
                 )
             }
         }

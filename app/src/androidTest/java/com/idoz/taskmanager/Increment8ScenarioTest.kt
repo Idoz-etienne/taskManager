@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -120,6 +121,7 @@ class Increment8ScenarioTest {
         add("Nouvelle tâche")
         compose.onNode(hasSetTextAction() and hasText("Nom de la tâche")).performTextInput("Vaisselle")
         click("Cuisine")
+        compose.tapDay(today)
         click("Enregistrer")
         waitForTask { it["Vaisselle"]?.sticker?.shape == StickerShape.HEART }
 
@@ -131,6 +133,7 @@ class Increment8ScenarioTest {
         typeCategoryName("Salon")
         dialogButton("Enregistrer")
         compose.waitUntil(5_000) { runBlocking { repository.categories() }.size == 2 }
+        compose.tapDay(today)
         click("Enregistrer")
         waitForTask { it["Balai"]?.categoryId != null }
         val salon = runBlocking { repository.categories() }.single { it.name == "Salon" }
@@ -211,8 +214,10 @@ class Increment8ScenarioTest {
         add("Nouvelle tâche")
         waitForText("Garage")
         // Ordre alphabétique : [Aucune, Bureau, Cuisine] puis [Entrée, Garage, Salon].
-        fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
-        fun left(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.left
+        // Inc.10 : « Aucune » est aussi l'onglet de répétition, plus bas : on prend le premier (la puce).
+        fun node(text: String) = compose.onAllNodesWithText(text)[0].fetchSemanticsNode().boundsInRoot
+        fun top(text: String) = node(text).top
+        fun left(text: String) = node(text).left
         assertEquals(top("Aucune"), top("Cuisine"))
         assertEquals(top("Entrée"), top("Salon"))
         assertTrue(top("Entrée") > top("Aucune"))

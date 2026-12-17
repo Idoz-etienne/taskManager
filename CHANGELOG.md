@@ -2,6 +2,33 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.10.0] – incrément 10 « formulaire date / créneau »
+
+**Nouveau**
+- **Formulaire de tâche** refait d'après les maquettes validées : le **calendrier est dans le formulaire**. Touchez 1 jour pour une date fixe, 2 jours pour un créneau ; un 3ᵉ toucher recommence, retoucher la date la retire, lien **Effacer**. La 1ʳᵉ date reste choisie quand vous changez de mois.
+- Une nouvelle tâche s'ouvre **sans date** : la répétition et « Faisable hors domicile » sont grisées, « Date ferme » n'apparaît que pour une date fixe.
+- **Répétition** en 3 onglets : Aucune / Semaines (« Chaque semaine » à « Toutes les 52 semaines ») / Mois (« Le 24 du mois » ou « Le 4e jeudi »). Un rythme impossible pour la longueur du créneau est expliqué et bloque l'enregistrement.
+- Lien **« Afficher les 3 prochaines occurrences »**.
+- **Absences hachurées** dans le calendrier du formulaire ; choisir un jour d'absence coche **« Faisable hors domicile »** d'office (verrouillé, avec un message si on essaie de le décocher).
+
+**Modifié**
+- Statistiques : une date fixe compte pour son **jour prévu** (cochée en avance, elle compte pour le jour à venir) ; un créneau compte pour le **jour où il a été fait**.
+- Formulaire : un créneau en cours (commencé un jour passé du mois) reste permis ; une date seule passée est refusée. Mensuel à partir du 29 : « (ou le dernier jour) ».
+- « Pas besoin d'être parfait, juste régulier. » devient « Pas besoin de perfection, juste de régularité. »
+- Accueil : **retour d'absence › 1er du mois › lundi › retard** ; « Bon retour » s'affiche à la **1re ouverture après l'absence**, toute cette journée.
+- Le petit mot après une tâche cochée est **tiré au hasard** (jamais deux fois de suite le même).
+- Deux messages d'accueil reformulés : « Moins de poussière, plus de fierté ? » et « Vous en faites déjà beaucoup, ça compte. ».
+- Contours de retard et de fantôme en **points ronds gris clair partout**, vue semaine comprise.
+- Statistiques : absences hachurées dans les barres (variante A gardée). Écran Absences : le texte « hachures / » à côté de la croix est retiré.
+
+**Outils de test (APK debug)**
+- Bascule A/B retirée.
+- **Générer un historique** : 100 tâches (≈ 70 faites dont certaines après décalage, ≈ 25 manquées, 5 en retard aujourd'hui).
+
+**Base** : inchangée (v5), pas de migration. Format d'export inchangé.
+
+**À tester avec soin** : le calendrier du formulaire au doigt (M54), les rythmes bloqués (M55), la case hors domicile cochée d'office (M57), le retour d'absence à la 1re ouverture (M51), les points gris en vue semaine (M53).
+
 ## [0.9.0] – incrément 9 « Motivation A »
 
 **Nouveau**

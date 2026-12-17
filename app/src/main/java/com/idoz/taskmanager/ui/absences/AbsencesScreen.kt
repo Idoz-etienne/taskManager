@@ -251,7 +251,6 @@ private fun AbsenceCard(row: AbsenceRow, onEdit: () -> Unit, onDelete: () -> Uni
                 HatchSwatch(a.hatch)
                 Spacer(Modifier.width(8.dp))
                 Text(a.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Text("hachures ${a.hatch.symbol}", color = Muted, fontSize = 12.sp)
                 TextButton(
                     onClick = onDelete,
                     modifier = Modifier.semantics { contentDescription = "Supprimer l'absence ${a.name}" },

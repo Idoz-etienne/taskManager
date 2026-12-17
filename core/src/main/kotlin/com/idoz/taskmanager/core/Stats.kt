@@ -6,8 +6,9 @@ import java.time.LocalTime
 
 /**
  * Une occurrence faite, vue par les statistiques (incrément 9). [doneAt] : heure de réalisation
- * en heure de l'app (null pour un historique sans heure, ex. import ancien) ; [date] : date de
- * l'occurrence, utilisée à défaut.
+ * en heure de l'app (null pour un historique sans heure, ex. import ancien) ; [date] : date
+ * prévue de l'occurrence (après décalages), ou premier jour du créneau jusqu'à [endDate] ;
+ * [pinnedDate] : jour fixé dans le créneau.
  */
 data class DoneRecord(
     val taskId: Long,
@@ -17,9 +18,19 @@ data class DoneRecord(
     val taskActive: Boolean,
     val date: LocalDate,
     val doneAt: LocalDateTime?,
+    val endDate: LocalDate = date,
+    val pinnedDate: LocalDate? = null,
 ) {
     /** Jour où la tâche a été faite : jour de l'app de [doneAt] (journée qui commence à 4 h), sinon [date]. */
     val doneDay: LocalDate get() = doneAt?.let(AppDay::of) ?: date
+
+    /**
+     * Jour pour lequel la tâche compte (choix tranchés le 17 déc., inc.10). Date fixe : le jour
+     * PRÉVU (sa date après décalages), même cochée en avance ou en retard. Créneau : le jour où
+     * elle a été faite, même hors du créneau et même si un jour était fixé.
+     */
+    val plannedDay: LocalDate
+        get() = if (endDate == date) date else doneDay
 }
 
 /** Moment de la journée (« moment préféré »). */
@@ -88,15 +99,16 @@ object Stats {
         categories: List<Category> = emptyList(),
         absences: AbsenceCalendar = AbsenceCalendar.EMPTY,
     ): StatsSummary {
-        val days = records.map { it.doneDay }
+        val days = records.map { it.plannedDay }
         val week = Planner.weekStart(today)
-        // Les tâches cochées en avance comptent le jour où elles ont été faites (jamais après aujourd'hui).
-        fun countFrom(start: LocalDate) = days.count { !it.isBefore(start) && !it.isAfter(today) }
+        // Chaque tâche compte pour son jour prévu : cochée en avance, elle peut compter pour un
+        // jour à venir de la semaine, du mois ou de l'année en cours.
+        fun countIn(start: LocalDate, end: LocalDate) = days.count { !it.isBefore(start) && !it.isAfter(end) }
         return StatsSummary(
             total = records.size,
-            thisWeek = countFrom(week),
-            thisMonth = countFrom(today.withDayOfMonth(1)),
-            thisYear = countFrom(today.withDayOfYear(1)),
+            thisWeek = countIn(week, week.plusDays(6)),
+            thisMonth = countIn(today.withDayOfMonth(1), today.withDayOfMonth(today.lengthOfMonth())),
+            thisYear = countIn(today.withDayOfYear(1), today.withDayOfYear(today.lengthOfYear())),
             weeks = weekBars(days, today, absences),
             categories = byCategory(records, categories),
             topTasks = topTasks(records),
@@ -137,7 +149,7 @@ object Stats {
             .values
             .sortedWith(
                 compareByDescending<List<DoneRecord>> { it.size }
-                    .thenByDescending { group -> group.maxOf { it.doneDay } }
+                    .thenByDescending { group -> group.maxOf { it.plannedDay } }
                     .thenBy { CategoryRules.key(it.last().taskName) },
             )
             .take(TOP)
@@ -162,17 +174,33 @@ object Stats {
 }
 
 /**
- * Historique fictif pour les Outils de test (incrément 9, APK debug) : [count] tâches faites,
- * réparties sur les [weeks] dernières semaines, jamais après [now]. Heures entre 6 h et 23 h 30,
- * plus nombreuses le soir ; tâches de poids décroissants (la première est la plus faite).
+ * Historique fictif pour les Outils de test (APK debug) : [COUNT] = 100 occurrences sur les
+ * [WEEKS] dernières semaines (répartition validée le 17 déc., inc.10) :
+ * - [DONE] ≈ 70 faites, dont environ 1 sur 3 après 1 ou 2 décalages (fantômes sur les jours quittés) ;
+ * - [MISSED] ≈ 25 manquées (la moitié après 2 décalages) ;
+ * - [LATE] ≈ 5 en retard aujourd'hui (date flexible décalée 1 ou 2 fois, à faire).
+ * Seules les faites comptent dans les statistiques. Heures entre 6 h et 23 h 30, plus
+ * nombreuses le soir ; tâches de poids décroissants (la première est la plus fréquente).
  */
 object HistorySample {
-    const val COUNT = 60
+    const val COUNT = 100
+    const val DONE = 70
+    const val MISSED = 25
+    const val LATE = 5
     const val WEEKS = 10
     const val TASKS = 4
 
-    /** Une tâche faite : rang de la tâche (0 à [tasks] − 1) et heure de réalisation. */
-    data class Entry(val task: Int, val at: LocalDateTime)
+    /**
+     * Une occurrence fictive : rang de la tâche (0 à [TASKS] − 1), date actuelle (après
+     * [shifts] décalages), statut, et heure de réalisation pour une faite.
+     */
+    data class Entry(
+        val task: Int,
+        val date: LocalDate,
+        val status: OccurrenceStatus,
+        val shifts: Int = 0,
+        val at: LocalDateTime? = null,
+    )
 
     private val taskWeights = listOf(40, 25, 20, 15)
 
@@ -180,26 +208,34 @@ object HistorySample {
     private val momentHours = listOf(6..11, 12..13, 14..17, 18..23)
     private val momentWeights = listOf(30, 10, 25, 35)
 
-    fun generate(
-        now: LocalDateTime,
-        random: kotlin.random.Random,
-        count: Int = COUNT,
-        weeks: Int = WEEKS,
-        tasks: Int = TASKS,
-    ): List<Entry> {
+    fun generate(now: LocalDateTime, random: kotlin.random.Random): List<Entry> {
         val today = AppDay.of(now)
-        val first = today.minusDays(weeks * 7L - 1)
-        return List(count) {
+        val first = today.minusDays(WEEKS * 7L - 1)
+        fun task() = pick(taskWeights, random)
+        fun shifts() = 1 + random.nextInt(2)
+
+        val done = List(DONE) {
+            val shifted = random.nextInt(3) == 0
             var at: LocalDateTime
             do {
-                val day = first.plusDays(random.nextLong(weeks * 7L))
+                val day = first.plusDays(random.nextLong(WEEKS * 7L))
                 val hours = momentHours[pick(momentWeights, random)]
                 val hour = hours.first + random.nextInt(hours.last - hours.first + 1)
                 val minute = if (hour == 23) random.nextInt(31) else random.nextInt(60)
                 at = day.atTime(hour, minute)
             } while (at.isAfter(now))
-            Entry(pick(taskWeights.take(tasks), random), at)
-        }.sortedBy { it.at }
+            val day = AppDay.of(at)
+            // Décalée : l'origine (day − shifts) doit rester dans la période.
+            val n = if (shifted) shifts().coerceAtMost(java.time.temporal.ChronoUnit.DAYS.between(first, day).toInt()) else 0
+            Entry(task(), day, OccurrenceStatus.DONE, n, at)
+        }
+        val missed = List(MISSED) {
+            val day = first.plusDays(random.nextLong(WEEKS * 7L - 1)) // jamais aujourd'hui
+            val n = if (random.nextBoolean()) 2.coerceAtMost(java.time.temporal.ChronoUnit.DAYS.between(first, day).toInt()) else 0
+            Entry(task(), day, OccurrenceStatus.MISSED, n)
+        }
+        val late = List(LATE) { Entry(task(), today, OccurrenceStatus.TODO, shifts()) }
+        return (done + missed + late).sortedWith(compareBy({ it.date }, { it.at }))
     }
 
     private fun pick(weights: List<Int>, random: kotlin.random.Random): Int {

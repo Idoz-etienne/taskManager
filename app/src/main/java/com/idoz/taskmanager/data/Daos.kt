@@ -63,6 +63,8 @@ data class DoneRow(
     val active: Boolean,
     val date: Long,
     val doneAt: Long?,
+    val endDate: Long? = null,
+    val pinnedDate: Long? = null,
 )
 
 @Dao
@@ -196,7 +198,8 @@ interface OccurrenceDao {
     @Query(
         """
         SELECT o.task_id AS taskId, t.name AS name, t.shape AS shape, t.color AS color,
-               t.category_id AS categoryId, t.active AS active, o.date AS date, o.done_at AS doneAt
+               t.category_id AS categoryId, t.active AS active, o.date AS date, o.done_at AS doneAt,
+               o.end_date AS endDate, o.pinned_date AS pinnedDate
         FROM occurrence o INNER JOIN task t ON t.id = o.task_id
         WHERE o.status = 'DONE'
         ORDER BY o.id

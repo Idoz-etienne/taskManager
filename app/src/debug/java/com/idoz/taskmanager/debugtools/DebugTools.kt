@@ -134,20 +134,21 @@ class DebugTools(
     }
 
     /**
-     * Statistiques (incrément 9) : ajoute un historique fictif de [HistorySample.COUNT] tâches
-     * faites sur [HistorySample.WEEKS] semaines, réparties sur 4 tâches « (test) ». Les tâches
-     * sont rangées dans les catégories existantes, à tour de rôle (la dernière sans catégorie).
-     * Renvoie le nombre de tâches faites ajoutées.
+     * Statistiques : ajoute un historique fictif de [HistorySample.COUNT] tâches sur
+     * [HistorySample.WEEKS] semaines (≈ 70 faites dont certaines après décalage, ≈ 25 manquées,
+     * quelques-unes en retard aujourd'hui), réparties sur 4 tâches « (test) ». Les tâches sont
+     * rangées dans les catégories existantes, à tour de rôle (la dernière sans catégorie).
+     * Renvoie les entrées ajoutées.
      */
-    suspend fun generateHistory(): Int {
+    suspend fun generateHistory(): List<HistorySample.Entry> {
         val repo = repository()
         val entries = HistorySample.generate(repo.appNow(), random())
         val categories = repo.categories()
         entries.groupBy { it.task }.toSortedMap().forEach { (i, list) ->
             val category = if (i < HistorySample.TASKS - 1) categories.getOrNull(i % maxOf(categories.size, 1)) else null
-            repo.addDoneHistory("${HISTORY_NAMES[i]} (test)", category?.id, list.map { it.at })
+            repo.addHistory("${HISTORY_NAMES[i]} (test)", category?.id, list)
         }
-        return entries.size
+        return entries
     }
 
     /** Remet le temps réel et l'alarme réelle. */

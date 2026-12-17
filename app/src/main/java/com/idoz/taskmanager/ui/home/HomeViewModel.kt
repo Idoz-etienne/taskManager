@@ -8,6 +8,9 @@ import com.idoz.taskmanager.core.TaskAhead
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.DayPlan
 import com.idoz.taskmanager.core.Encouragements
+import com.idoz.taskmanager.data.InMemoryReturnGreetingStore
+import com.idoz.taskmanager.data.ReturnGreetingStore
+import kotlin.random.Random
 import com.idoz.taskmanager.core.Greetings
 import com.idoz.taskmanager.core.MonthGrid
 import com.idoz.taskmanager.core.PeriodKind
@@ -85,6 +88,10 @@ class HomeViewModel(
     /** Prénom de l'accueil (réglages) ; vide par défaut. */
     private val firstName: StateFlow<String> = MutableStateFlow(""),
     private val greetings: Greetings = Greetings.DEFAULT,
+    /** Retour d'absence déjà salué (réglages) ; en mémoire par défaut (tests). */
+    private val returnGreetings: ReturnGreetingStore = InMemoryReturnGreetingStore(),
+    /** Tirage des messages « tâche faite ». */
+    private val random: Random = Random.Default,
 ) : ViewModel() {
 
     /**
@@ -120,6 +127,10 @@ class HomeViewModel(
             ) { inRange, overdue, (calendar, conflicts), ahead, name ->
                 val occurrences = (inRange + overdue).distinctBy { it.occurrenceId }
                 val todayItems = Planner.todayList(t, occurrences, calendar)
+                // Retour d'absence salué à la 1re ouverture après l'absence (inc.10).
+                val previous = returnGreetings.read()
+                val check = Encouragements.returnCheck(t, calendar, previous)
+                if (check.record != previous) returnGreetings.write(check.record)
                 HomeUiState(
                     today = t,
                     weekStart = p.weekStart,
@@ -132,7 +143,7 @@ class HomeViewModel(
                     absentToday = calendar.absencesOn(t),
                     firstName = name,
                     // Message bienveillant selon la situation du jour (incrément 9).
-                    message = Encouragements.welcome(t, Encouragements.hasLate(todayItems, t), calendar, greetings),
+                    message = Encouragements.welcome(t, Encouragements.hasLate(todayItems, t), check.greet, greetings),
                     ahead = ahead,
                 )
             }
@@ -201,11 +212,18 @@ class HomeViewModel(
         }
     }
 
-    /** Rang du prochain message « tâche faite » ; départ variable d'un jour à l'autre. */
-    private var doneMessages = Math.floorMod(period.value.today.toEpochDay(), Encouragements.DONE.size.toLong()).toInt()
+    /** Dernier message « tâche faite » montré : le suivant est différent. */
+    private var lastDone: String? = null
 
-    /** Texte de confirmation après avoir coché (incrément 9, US-58) : « « Balai » faite. Une de moins ! ». */
-    fun doneMessage(taskName: String): String = "« $taskName » faite. ${Encouragements.done(doneMessages++)}"
+    /**
+     * Texte de confirmation après avoir coché (incrément 9, US-58) : « « Balai » faite. Une de
+     * moins ! ». Message tiré au hasard depuis l'inc.10, et général (sans le nom de la tâche).
+     */
+    fun doneMessage(taskName: String): String {
+        val message = Encouragements.randomDone(random, lastDone)
+        lastDone = message
+        return "« $taskName » faite. $message"
+    }
 
     fun markDone(occurrenceId: Long) {
         viewModelScope.launch { repository.markDone(occurrenceId) }

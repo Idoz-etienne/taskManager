@@ -35,6 +35,7 @@ import androidx.lifecycle.lifecycleScope
 import com.idoz.taskmanager.MainActivity
 import com.idoz.taskmanager.TaskManagerApp
 import com.idoz.taskmanager.core.HistorySample
+import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.SimulatedAlarm
 import com.idoz.taskmanager.core.SimulatedTime
 import androidx.compose.foundation.layout.Row
@@ -210,29 +211,14 @@ class DebugToolsActivity : ComponentActivity() {
                 }
             }
 
-            Section("Statistiques (incrément 9)")
-            val app = application as TaskManagerApp
-            val absencesVisible by app.settings.statsAbsencesVisible.collectAsState()
-            Text(
-                "A/B des absences dans les barres : " +
-                    if (absencesVisible) "A, hachurées" else "B, non montrées",
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.testTag(TAG_STATS_AB),
-            )
-            Text(
-                "Comparez les deux variantes sur les mêmes données, puis dites laquelle garder. " +
-                    "La bascule disparaîtra de la version finale.",
-                color = Muted,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Action("A : hachurées") { app.settings.setStatsAbsencesVisible(true); "Variante A : absences hachurées." }
-                Action("B : non montrées") { app.settings.setStatsAbsencesVisible(false); "Variante B : absences non montrées." }
-            }
+            Section("Statistiques")
             Action("Générer un historique", primary = true) {
-                val n = tools.generateHistory()
-                "$n tâches faites ajoutées sur ${HistorySample.WEEKS} semaines (4 tâches « (test) », " +
-                    "à supprimer depuis Tâches)."
+                val entries = tools.generateHistory()
+                val done = entries.count { it.status == OccurrenceStatus.DONE }
+                val missed = entries.count { it.status == OccurrenceStatus.MISSED }
+                val late = entries.count { it.status == OccurrenceStatus.TODO }
+                "${entries.size} tâches ajoutées sur ${HistorySample.WEEKS} semaines : $done faites, " +
+                    "$missed manquées, $late en retard aujourd'hui (4 tâches « (test) », à supprimer depuis Tâches)."
             }
 
             HorizontalDivider()
@@ -274,7 +260,6 @@ class DebugToolsActivity : ComponentActivity() {
         const val TAG_PLANNED = "debug_planned"
         const val TAG_APP_DAY = "debug_app_day"
         const val TAG_TIME_FIELD = "debug_time_field"
-        const val TAG_STATS_AB = "debug_stats_ab"
 
         /** Heures utiles autour de la frontière de 4 h et du rappel de 9 h 30. */
         val PRESETS: List<LocalTime> = listOf(

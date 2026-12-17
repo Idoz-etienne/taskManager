@@ -33,8 +33,9 @@ import kotlin.math.sin
  * Gommette : forme + couleur de la tâche ; la couleur cède la place au statut (vert, rouge, gris).
  * [outline] : contour noir du jour fixé (US-15), pointillé d'un retard (US-22) ou d'un fantôme (US-20).
  * [stateDescription] : statut lu par l'accessibilité (et les tests système).
- * [monthStyle] : petite gommette de la vue mois (incrément 9) ; ses contours pointillés (retard,
- * fantôme) sont de vrais points ronds, en gris clair, au lieu de tirets.
+ * Les contours pointillés (retard, fantôme) sont de vrais points ronds gris clair : vue mois
+ * depuis l'incrément 9, partout (vue semaine comprise) depuis l'incrément 10. Les points
+ * grossissent un peu avec la gommette (1,3 dp à 10 dp, comme validé en vue mois).
  */
 @Composable
 fun StickerView(
@@ -45,7 +46,6 @@ fun StickerView(
     contentDescription: String? = null,
     outline: StickerOutline = StickerOutline.PLAIN,
     stateDescription: String? = null,
-    monthStyle: Boolean = false,
 ) {
     val fill = when (status) {
         OccurrenceStatus.TODO -> sticker.color.toColor()
@@ -63,12 +63,11 @@ fun StickerView(
     }
     Canvas(modifier.size(size).then(semantics)) {
         val path = shapePath(sticker.shape, this.size)
-        val dotted = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.dp.toPx()))
-        if (monthStyle && (outline == StickerOutline.LATE || outline == StickerOutline.GHOST)) {
-            // Vue mois : points ronds (trait quasi nul + bout rond), gris clair.
+        if (outline == StickerOutline.LATE || outline == StickerOutline.GHOST) {
+            // Points ronds (trait quasi nul + bout rond), gris clair ; fantôme sans remplissage.
             if (outline == StickerOutline.LATE) drawPath(path, fill, style = Fill)
-            val width = 1.3.dp.toPx()
-            val dots = PathEffect.dashPathEffect(floatArrayOf(0.01f, 2.2.dp.toPx()))
+            val width = maxOf(1.3.dp.toPx(), this.size.minDimension * 0.1f)
+            val dots = PathEffect.dashPathEffect(floatArrayOf(0.01f, width * 1.7f))
             drawPath(path, MonthDotGrey, style = Stroke(width = width, cap = StrokeCap.Round, pathEffect = dots))
             return@Canvas
         }
@@ -81,18 +80,12 @@ fun StickerView(
                 drawPath(path, fill, style = Fill)
                 drawPath(path, Color.Black, style = Stroke(width = 2.dp.toPx()))
             }
-            StickerOutline.LATE -> {
-                drawPath(path, fill, style = Fill)
-                drawPath(path, Color.Black, style = Stroke(width = 1.5.dp.toPx(), pathEffect = dotted))
-            }
-            // Fantôme : pas de remplissage, contour pointillé de la couleur de la tâche.
-            StickerOutline.GHOST ->
-                drawPath(path, sticker.color.toColor().darken(), style = Stroke(width = 1.5.dp.toPx(), pathEffect = dotted))
+            StickerOutline.LATE, StickerOutline.GHOST -> Unit // dessinés plus haut
         }
     }
 }
 
-/** Gris clair des pointillés en vue mois (incrément 9). */
+/** Gris clair des pointillés (vue mois depuis l'incrément 9, partout depuis l'incrément 10). */
 internal val MonthDotGrey = Color(0xFF9EA2AB)
 
 private fun Color.darken(): Color =

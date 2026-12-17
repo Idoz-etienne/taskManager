@@ -6,6 +6,9 @@ import com.idoz.taskmanager.TestEnv
 import com.idoz.taskmanager.core.DayMoment
 import com.idoz.taskmanager.core.Encouragements
 import com.idoz.taskmanager.core.Greetings
+import com.idoz.taskmanager.core.HistorySample
+import com.idoz.taskmanager.core.OccurrenceStatus
+import com.idoz.taskmanager.data.InMemoryReturnGreetingStore
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.data.CategoryResult
@@ -16,7 +19,6 @@ import com.idoz.taskmanager.ui.stats.StatsUiState
 import com.idoz.taskmanager.ui.stats.StatsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -117,26 +119,28 @@ class MotivationTest {
     }
 
     @Test
-    fun `absences de la semaine dans les barres et bascule A B`() {
+    fun `absences de la semaine dans les barres (variante A gardee)`() {
         runBlocking { repo.addAbsence("Lyon", DEMO_DAY.minusDays(1), DEMO_DAY) } // lundi et mardi
-        val visible = MutableStateFlow(true)
-        val vm = StatsViewModel(repo, visible)
-        val a = stats(vm) { it.showAbsences }
+        val a = stats(StatsViewModel(repo)) { true }
         assertEquals(2, a.summary!!.weeks.last().absentDays)
-        visible.value = false
-        assertFalse(stats(vm) { !it.showAbsences }.showAbsences)
     }
 
     @Test
-    fun `historique fictif - 60 taches faites et moment prefere`() = runBlocking<Unit> {
-        val entries = com.idoz.taskmanager.core.HistorySample.generate(env.clock.now(), kotlin.random.Random(3))
-        entries.groupBy { it.task }.forEach { (i, list) -> repo.addDoneHistory("T$i (test)", null, list.map { it.at }) }
-        val s = stats(StatsViewModel(repo)) { it.summary!!.total == 60 }.summary!!
+    fun `inc10 - historique fictif a 100 taches - seules les 70 faites comptent, 5 en retard aujourd hui`() = runBlocking<Unit> {
+        val entries = HistorySample.generate(env.clock.now(), kotlin.random.Random(3))
+        entries.groupBy { it.task }.forEach { (i, list) -> repo.addHistory("T$i (test)", null, list) }
+        val s = stats(StatsViewModel(repo)) { it.summary!!.total == 70 }.summary!!
         assertNotNull(s.favoriteMoment)
-        assertEquals(entries.count { it.at.toLocalDate() >= LocalDate.of(2026, 12, 14) }, s.thisWeek)
-        // L'historique est fait : rien n'apparaît en retard ni en manquée.
+        val done = entries.filter { it.status == OccurrenceStatus.DONE }
+        assertEquals(done.count { it.date >= LocalDate.of(2026, 12, 14) }, s.thisWeek)
         repo.refreshDay()
-        assertTrue(repo.todayItems().isEmpty())
+        val today = repo.todayItems()
+        assertEquals(5, today.size)
+        assertTrue(today.all { it.shifts in 1..2 }, "en retard = décalées, avec fantômes")
+        // Les décalées faites gardent leurs fantômes (jours quittés).
+        val shiftedDone = repo.observeBetween(LocalDate.of(2026, 10, 1), DEMO_DAY).first()
+            .filter { it.status == OccurrenceStatus.DONE && it.shifts > 0 }
+        assertEquals(done.count { it.shifts > 0 }, shiftedDone.size)
     }
 
     @Test
@@ -178,6 +182,34 @@ class MotivationTest {
     }
 
     @Test
+    fun `inc10 - retour d absence salue a la 1re ouverture, meme 6 jours apres, puis plus le lendemain`() {
+        val store = InMemoryReturnGreetingStore()
+        env.clock.date = LocalDate.of(2026, 12, 1)
+        runBlocking { repo.addAbsence("Lyon", LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 9)) }
+        assertFalse(home(HomeViewModel(repo, returnGreetings = store)) { true }.message in Encouragements.ABSENCE_RETURN.messages)
+        env.clock.date = DEMO_DAY // mardi 15, 6 jours après la fin
+        val back = home(HomeViewModel(repo, returnGreetings = store)) { it.today == DEMO_DAY }
+        assertTrue(back.message in Encouragements.ABSENCE_RETURN.messages, back.message)
+        // Rouverte le même jour : toujours le message de retour.
+        assertTrue(home(HomeViewModel(repo, returnGreetings = store)) { true }.message in Encouragements.ABSENCE_RETURN.messages)
+        env.clock.date = DEMO_DAY.plusDays(1)
+        val next = home(HomeViewModel(repo, returnGreetings = store)) { it.today == DEMO_DAY.plusDays(1) }
+        assertFalse(next.message in Encouragements.ABSENCE_RETURN.messages, next.message)
+    }
+
+    @Test
+    fun `inc10 - le lundi passe avant le retard`() {
+        runBlocking {
+            env.clock.date = LocalDate.of(2026, 12, 13)
+            repo.createTask("Balai", Schedule.Fixed(LocalDate.of(2026, 12, 13)))
+            env.clock.date = LocalDate.of(2026, 12, 14) // lundi : le balai d'hier est décalé, en retard
+            repo.refreshDay()
+        }
+        val s = home(HomeViewModel(repo)) { it.todayItems.isNotEmpty() }
+        assertTrue(s.message in Encouragements.MONDAY.messages, s.message)
+    }
+
+    @Test
     fun `message apres une tache faite, different a chaque fois`() {
         val vm = HomeViewModel(repo)
         val first = vm.doneMessage("Balai")
@@ -185,5 +217,11 @@ class MotivationTest {
         assertTrue(first.startsWith("« Balai » faite. "))
         assertTrue(first.removePrefix("« Balai » faite. ") in Encouragements.DONE)
         assertTrue(first != second)
+        // Inc.10 : tiré au hasard (graine fixée ici), général, sans le nom de la tâche.
+        val seeded = HomeViewModel(repo, random = kotlin.random.Random(1))
+        val messages = List(30) { seeded.doneMessage("Vitres").removePrefix("« Vitres » faite. ") }
+        assertTrue(messages.none { "Vitres" in it })
+        assertTrue(messages.zipWithNext().none { (x, y) -> x == y })
+        assertTrue(messages.toSet().size > 3)
     }
 }

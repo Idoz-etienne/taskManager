@@ -136,7 +136,7 @@ class Increment5ScenarioTest {
         // Retour aux absences : rappel des hachures.
         waitForText("Mes absences")
         waitForText("lun. 21 déc. – mer. 30 déc. · 10 jours")
-        waitForText("hachures /")
+        compose.waitUntilDoesNotExist(hasText("hachures /"), 5_000) // inc.10 : texte retiré, échantillon gardé
         click("‹ Retour")
 
         // US-27, US-29 : semaine suivante hachurée, balai hebdomadaire annulé (gris).
@@ -163,12 +163,9 @@ class Increment5ScenarioTest {
         compose.onNodeWithText("Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
         compose.onNode(hasSetTextAction()).performTextInput("Plantes")
-        click("Créneau (période libre)")
-        waitForText("Période")
-        click("Du lun. 14 déc. au dim. 20 déc.")
-        waitForText("Période du créneau")
-        pickRange(day(18), day(20))
-        waitForText("Du ven. 18 déc. au dim. 20 déc.")
+        // Inc.10 : calendrier intégré au formulaire, 2 jours touchés = créneau.
+        compose.pickSlot(day(18), day(20))
+        waitForText("Créneau : du vendredi 18 au dimanche 20 déc.")
         click("Faisable hors domicile")
         waitForText("Restera prévue pendant vos absences.")
         click("Enregistrer")

@@ -177,6 +177,7 @@ class Increment6ScenarioTest {
         waitForText("Choisir la gommette")
         compose.onNodeWithContentDescription("Gommette Cœur aqua").performClick()
         waitForText("Cœur aqua")
+        compose.tapDay(today)
         click("Enregistrer")
         // « Plantes » est aussi le texte du champ : on attend la tâche en base, pas seulement à l'écran.
         compose.waitUntil(5_000) { runBlocking { repository.observeTasks().first() }.any { it.name == "Plantes" } }
@@ -191,8 +192,10 @@ class Increment6ScenarioTest {
         compose.onNodeWithContentDescription("Semaine suivante").performClick()
 
         // US-18 : nouvelle tâche au 1er jour de la semaine affichée (elle ne contient pas aujourd'hui).
+        // Inc.10 : formulaire sans date, calendrier sur le mois de la semaine affichée.
         add("Nouvelle tâche")
-        waitForText("Lundi 21 décembre 2026")
+        waitForText("Aucune date choisie")
+        waitForText("Décembre 2026")
         click("‹ Retour")
 
         // Nouvelle absence : du lundi au dimanche de la semaine affichée.

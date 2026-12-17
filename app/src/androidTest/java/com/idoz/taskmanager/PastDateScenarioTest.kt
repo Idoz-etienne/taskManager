@@ -5,11 +5,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -36,7 +34,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * Tests système du correctif « pas de tâche dans le passé » : sélecteurs de date, bouton +
@@ -86,49 +83,49 @@ class PastDateScenarioTest {
 
     private fun state(value: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value)
 
+    /**
+     * Inc.10 : calendrier intégré au formulaire. Les jours passés du mois restent touchables (début
+     * d'un créneau en cours) mais une date seule passée est refusée ; mois précédents fermés.
+     */
     @Test
-    fun date_fixe_les_jours_passes_sont_grises_dans_le_selecteur() {
+    fun date_seule_passee_refusee_creneau_en_cours_permis() {
         launch()
         newTaskForm()
-        click("Mardi 15 décembre 2026")
-        // Sélecteur Android : les jours du 1er au 14 décembre sont inactifs (les libellés des jours
-        // dépendent de la langue de l'émulateur, on compte donc les jours inactifs).
-        compose.waitUntil(5_000) {
-            compose.onAllNodes(hasClickAction() and isNotEnabled()).fetchSemanticsNodes().size >= 14
-        }
-        compose.onNodeWithText("Annuler").performClick()
-        waitForText("Mardi 15 décembre 2026")
+        waitForText("Aucune date choisie")
+        compose.onNode(hasContentDescription(calendarDayLabel(day(14))) and state("passé"), useUnmergedTree = true)
+            .assertIsEnabled()
+        compose.onNodeWithContentDescription("Mois précédent").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("Balai")
+        compose.tapDay(day(14))
+        waitForText("Cette date est passée : choisissez aujourd'hui ou une date à venir, ou touchez un 2e jour pour un créneau en cours.")
+        compose.onNodeWithText("Enregistrer").performScrollTo().assertIsNotEnabled()
+        compose.tapDay(day(18)) // créneau commencé hier
+        waitForText("Créneau : du lundi 14 au vendredi 18 déc.")
+        click("Enregistrer")
+        compose.waitUntil(5_000) { runBlocking { repository.observeTasks().first() }.isNotEmpty() }
+        assertEquals(Schedule.Slot(day(14), day(18)), runBlocking { repository.observeTasks().first() }.single().schedule)
     }
 
     @Test
-    fun creneau_les_jours_passes_sont_indisponibles_sur_le_calendrier() {
+    fun creneau_choisi_sur_le_calendrier_puis_enregistre() {
         launch()
         newTaskForm()
         compose.onNode(hasSetTextAction()).performTextInput("Balai")
-        click("Créneau (période libre)")
-        // Semaine en cours proposée (lundi passé, mais le créneau n'est pas terminé).
-        click("Du lun. 14 déc. au dim. 20 déc.")
-        waitForText("Période du créneau")
-        compose.onNode(hasContentDescription(calendarDayLabel(day(13))) and state("indisponible"), useUnmergedTree = true)
-            .assertIsNotEnabled()
-        compose.onNodeWithContentDescription(calendarDayLabel(day(16))).assertIsEnabled()
-        compose.onNodeWithContentDescription(calendarDayLabel(day(16))).performClick()
-        compose.onNodeWithContentDescription(calendarDayLabel(day(18))).performClick()
-        compose.onNodeWithText("OK").performClick()
-        waitForText("Du mer. 16 déc. au ven. 18 déc.")
+        compose.pickSlot(day(16), day(18))
+        waitForText("Créneau : du mercredi 16 au vendredi 18 déc.")
         click("Enregistrer")
         compose.waitUntil(5_000) { runBlocking { repository.observeTasks().first() }.isNotEmpty() }
         assertEquals(Schedule.Slot(day(16), day(18)), runBlocking { repository.observeTasks().first() }.single().schedule)
     }
 
     @Test
-    fun bouton_plus_depuis_une_semaine_passee_propose_aujourd_hui() {
+    fun bouton_plus_depuis_une_semaine_passee_ouvre_le_mois_du_jour_sans_date() {
         launch()
         waitForText("À faire aujourd'hui")
         compose.onNodeWithContentDescription("Semaine précédente").performClick()
         newTaskForm()
-        waitForText("Mardi 15 décembre 2026")
-        assertTrue(compose.onAllNodes(hasText("Lundi 7 décembre 2026")).fetchSemanticsNodes().isEmpty())
+        waitForText("Aucune date choisie")
+        waitForText("Décembre 2026")
     }
 
     @Test
@@ -140,7 +137,7 @@ class PastDateScenarioTest {
         waitForText("Rechercher")
         compose.onNodeWithText("Poubelles").performClick()
         waitForText("Modifier la tâche")
-        waitForText("Mardi 1 décembre 2026") // date d'origine passée, conservée
+        waitForText("Date fixe : mardi 1 décembre") // date d'origine passée, conservée
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("Sortir les poubelles")
         click("Enregistrer")

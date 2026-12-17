@@ -108,20 +108,22 @@ class Increment2ScenarioTest {
         launch()
         waitForText("Rien de prévu aujourd'hui", substring = true)
 
-        // US-03, US-04 : « Balai, chaque semaine, lun.–dim. ».
+        // US-03, US-04 : « Balai, chaque semaine, mar.–dim. » (inc.10 : 2 jours touchés au calendrier,
+        // le lundi 14 étant passé).
         // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
         compose.onNodeWithContentDescription("Ajouter").performClick()
         compose.onNodeWithText("Nouvelle tâche").performClick()
         waitForText("Nouvelle tâche")
         compose.onNode(hasSetTextAction()).performTextInput("Balai")
-        click("Créneau (période libre)")
-        waitForText("Période")
-        click("Chaque semaine")
+        compose.pickSlot(today, today.plusDays(5))
+        waitForText("Créneau : du mardi 15 au dimanche 20 déc.")
+        click("Semaines")
+        waitForText("Chaque semaine")
         click("Enregistrer")
 
         // US-14 : gommette sur chaque jour du créneau, temps restant dans la liste du jour.
         waitForText("Il vous reste 6 j")
-        waitForStickers("Balai", 7)
+        waitForStickers("Balai", 6)
 
         // US-15 : fixer mercredi → une seule gommette, plus dans la liste d'aujourd'hui.
         compose.onNodeWithContentDescription("Mercredi 16 décembre").performClick()
@@ -131,14 +133,14 @@ class Increment2ScenarioTest {
 
         // Le choix ne vaut que pour la période en cours.
         compose.onNodeWithContentDescription("Semaine suivante").performClick()
-        waitForStickers("Balai", 7)
+        waitForStickers("Balai", 6)
 
         // Retirer le jour fixé.
         compose.onNodeWithText("Aujourd'hui").performClick()
         waitForStickers("Balai", 1)
         compose.onNodeWithContentDescription("Mercredi 16 décembre").performClick()
         compose.onNodeWithText("Retirer le jour fixé").performClick()
-        waitForStickers("Balai", 7)
+        waitForStickers("Balai", 6)
         waitForText("Il vous reste 6 j")
     }
 
@@ -149,7 +151,11 @@ class Increment2ScenarioTest {
         compose.onNodeWithContentDescription("Ajouter").performClick()
         compose.onNodeWithText("Nouvelle tâche").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Payer le loyer")
-        click("Chaque mois, le 3e mardi")
+        compose.tapDay(today)
+        click("Mois")
+        click("Le 3e mardi")
+        click("Afficher les 3 prochaines occurrences")
+        waitForText("mar. 15 déc. · mar. 19 janv. · mar. 16 févr.")
         click("Enregistrer")
         waitForText("Payer le loyer")
         // 3ᵉ mardi de janvier 2027 = le 19 : 5 semaines plus loin.
@@ -171,7 +177,8 @@ class Increment2ScenarioTest {
         waitForText("Modifier la tâche")
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("Balai cuisine")
-        click("Toutes les N semaines")
+        waitForText("Chaque semaine")
+        compose.onNodeWithContentDescription("Plus de semaines").performScrollTo().performClick()
         waitForText("Toutes les 2 semaines")
         click("Enregistrer")
 

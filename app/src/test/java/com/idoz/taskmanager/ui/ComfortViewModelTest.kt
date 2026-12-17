@@ -161,7 +161,8 @@ class ComfortViewModelTest {
     fun `nouvelle tache pre-remplie a la date proposee`() {
         val form = CreateTaskViewModel(repo)
         form.reset(day(21))
-        assertEquals(day(21), form.state.value.date)
+        assertFalse(form.state.value.hasDate) // inc.10 : sans date, le calendrier montre le mois
+        form.onDayTap(day(21))
         form.onNameChange("Vitres")
         form.save()
         runBlocking { withTimeout(5_000) { form.state.first { it.finished } } }
@@ -194,6 +195,7 @@ class ComfortViewModelTest {
 
         val heart = Sticker(StickerShape.HEART, StickerColor.YELLOW)
         form.reset()
+        form.onDayTap(DEMO_DAY)
         form.onNameChange("Plantes")
         form.onStickerChange(heart)
         form.save()

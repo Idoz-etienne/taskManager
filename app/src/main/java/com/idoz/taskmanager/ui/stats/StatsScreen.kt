@@ -87,7 +87,7 @@ fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit) {
             Counter("Ce mois-ci", s.thisMonth, TAG_STATS_MONTH, Modifier.weight(1f))
             Counter("Cette année", s.thisYear, TAG_STATS_YEAR, Modifier.weight(1f))
         }
-        Card("Les ${Stats.WEEKS} dernières semaines") { Bars(s.weeks, state.showAbsences) }
+        Card("Les ${Stats.WEEKS} dernières semaines") { Bars(s.weeks) }
         if (s.categories.any { it.category != null }) {
             Card("Par catégorie") {
                 s.categories.forEach { c ->
@@ -172,8 +172,9 @@ private fun Card(title: String, content: @Composable () -> Unit) {
  * Variante A : la part de la semaine passée en absence est hachurée au pied de la colonne.
  */
 @Composable
-private fun Bars(weeks: List<WeekBar>, showAbsences: Boolean) {
-    val anyAbsence = showAbsences && weeks.any { it.absentDays > 0 }
+private fun Bars(weeks: List<WeekBar>) {
+    // Variante A gardée (17 déc.) : jours d'absence hachurés au pied de la colonne.
+    val anyAbsence = weeks.any { it.absentDays > 0 }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
         weeks.forEachIndexed { i, w ->
             val current = i == weeks.lastIndex
@@ -189,11 +190,11 @@ private fun Bars(weeks: List<WeekBar>, showAbsences: Boolean) {
                         .semantics {
                             contentDescription = "Semaine du ${w.weekStart.format(weekLabel)} : ${w.done} faite" +
                                 (if (w.done > 1) "s" else "") +
-                                (if (showAbsences && w.absentDays > 0) ", ${w.absentDays} j d'absence" else "")
+                                (if (w.absentDays > 0) ", ${w.absentDays} j d'absence" else "")
                         }
                         .testTag(TAG_STATS_BAR),
                 ) {
-                    if (showAbsences && w.absentDays > 0) {
+                    if (w.absentDays > 0) {
                         Box(
                             Modifier.fillMaxWidth()
                                 .height(BarHeight * (w.absentDays / 7f))
