@@ -291,10 +291,10 @@ interface BadgeDao {
     @Query("DELETE FROM badge")
     suspend fun clear()
 
-    @Query("SELECT * FROM badge_draw ORDER BY year, position")
+    @Query("SELECT * FROM badge_draw ORDER BY year, position, active, code")
     suspend fun draws(): List<BadgeDrawEntity>
 
-    @Query("SELECT * FROM badge_draw ORDER BY year, position")
+    @Query("SELECT * FROM badge_draw ORDER BY year, position, active, code")
     fun observeDraws(): Flow<List<BadgeDrawEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
