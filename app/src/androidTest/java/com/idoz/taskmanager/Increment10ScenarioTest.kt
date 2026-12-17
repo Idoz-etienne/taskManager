@@ -152,7 +152,8 @@ class Increment10ScenarioTest {
     /** Choix PR 20 n° 5 : « Bon retour » à la 1re ouverture après l'absence, même 6 jours après. */
     @Test
     fun accueil_bon_retour_a_la_premiere_ouverture_apres_l_absence() {
-        runBlocking { repository.addAbsence("Lyon", day(2), day(9)) }
+        // Absence déclarée le 1er décembre (une absence passée ne peut plus être créée).
+        runBlocking { TaskRepository(db, FixedClock(day(1))).addAbsence("Lyon", day(2), day(9)) }
         // Dernière ouverture notée le 1er décembre, avant l'absence.
         app.settings.write(ReturnGreeting(ReturnGreeting.NONE, day(1), false))
         launch()
