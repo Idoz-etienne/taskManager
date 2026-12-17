@@ -1,6 +1,13 @@
 package com.idoz.taskmanager.ui.create
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,12 +52,22 @@ import java.time.YearMonth
 
 private val Band = Color(0xFFE3E7F0)
 private val PastText = Color(0xFF959BA8)
+private val Divider = Color(0xFFEEF0F4)
+private val NoteGrey = Color(0xFF5B6273)
+private val ErrorRed = Color(0xFFB3261E)
+private val FaultyFill = Color(0xFFF4D5D5)
+private val FaultyText = Color(0xFF8A1F1F)
+
+/** Zone d'aide / d'erreur sous le calendrier (FORM-02). */
+const val TAG_CALENDAR_NOTE = "calendar_note"
+
 private val WeekInitials = listOf("L", "M", "M", "J", "V", "S", "D")
 
 /**
  * Calendrier du formulaire de tâche (incrément 10, maquette validée le 17 déc.) : on touche
  * 1 jour pour une date fixe, 2 jours pour un créneau (bande entre les deux). Jours passés
- * grisés et inactifs, aujourd'hui cerclé, jours d'absence hachurés (avec une légende).
+ * grisés et inactifs, aujourd'hui cerclé, jours d'absence hachurés. Dessous, une zone fixe
+ * (incrément 11, FORM-02) : erreur de date en rouge, sinon une astuce.
  */
 @Composable
 fun TaskDateCalendar(
@@ -62,6 +79,11 @@ fun TaskDateCalendar(
     onMonthChange: (YearMonth) -> Unit,
     onTap: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    /** Erreur de date (en rouge à la place de l'astuce) et jour fautif, cerclé de rouge. */
+    error: String? = null,
+    errorDay: LocalDate? = null,
+    /** Astuce à afficher (rang dans [FormTexts.TIPS]). */
+    tip: Int = 0,
 ) {
     val shape = RoundedCornerShape(16.dp)
     Column(
@@ -117,6 +139,7 @@ fun TaskDateCalendar(
                                 isPast = day.isBefore(today),
                                 enabled = TaskForm.selectable(day, today, allowedPast),
                                 absence = absences.filter { day in it }.maxByOrNull { it.id },
+                                faulty = error != null && day == errorDay,
                                 onTap = onTap,
                             )
                         }
@@ -124,18 +147,46 @@ fun TaskDateCalendar(
                 }
             }
         }
-        absences.filter { it.end >= month.atDay(1) && it.start <= month.atEndOfMonth() }
-            .sortedBy { it.start }
-            .forEach { a ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(start = 6.dp, top = 8.dp),
-                ) {
-                    HatchSwatch(a.hatch)
-                    Text(FormTexts.absenceLegend(a), color = Muted, fontSize = 12.sp)
+        // Zone fixe sous le calendrier (FORM-02) : erreur de date, sinon astuce (absences en priorité).
+        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp).height(1.dp).background(Divider))
+        val inMonth = absences.filter { it.end >= month.atDay(1) && it.start <= month.atEndOfMonth() }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 40.dp)
+                .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+                .testTag(TAG_CALENDAR_NOTE)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            when {
+                error != null -> {
+                    InfoIcon(ErrorRed)
+                    Text(error, color = ErrorRed, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+                }
+                inMonth.isNotEmpty() -> {
+                    HatchSwatch(inMonth.minBy { it.start }.hatch, Modifier.padding(top = 2.dp))
+                    Text(FormTexts.absenceTip(inMonth), color = NoteGrey, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+                else -> {
+                    InfoIcon(NoteGrey)
+                    Text(FormTexts.TIPS[tip.mod(FormTexts.TIPS.size)], color = NoteGrey, fontSize = 13.sp, lineHeight = 18.sp)
                 }
             }
+        }
+    }
+}
+
+/** Icône « i » cerclée (maquette FORM-02). */
+@Composable
+private fun InfoIcon(color: Color) {
+    Canvas(Modifier.padding(top = 1.dp).size(18.dp)) {
+        val u = size.width / 24f
+        val stroke = Stroke(width = 2 * u, cap = StrokeCap.Round)
+        drawCircle(color, radius = 9 * u, center = Offset(12 * u, 12 * u), style = stroke)
+        drawLine(color, Offset(12 * u, 11 * u), Offset(12 * u, 16 * u), strokeWidth = 2 * u, cap = StrokeCap.Round)
+        drawCircle(color, radius = 1.2f * u, center = Offset(12 * u, 8 * u))
     }
 }
 
@@ -147,6 +198,7 @@ private fun DayCell(
     isPast: Boolean,
     enabled: Boolean,
     absence: Absence?,
+    faulty: Boolean,
     onTap: (LocalDate) -> Unit,
 ) {
     val endpoint = role == RangeSelection.DayRole.START || role == RangeSelection.DayRole.END ||
@@ -179,7 +231,7 @@ private fun DayCell(
                         else -> ""
                     }
                 }
-                stateDescription = listOf(roleText, if (absence != null) "absence" else "")
+                stateDescription = listOf(roleText, if (absence != null) "absence" else "", if (faulty) "erreur" else "")
                     .filter { it.isNotEmpty() }
                     .joinToString(", ")
             }
@@ -190,20 +242,28 @@ private fun DayCell(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(if (endpoint) Ink else Color.Transparent)
-                .then(if (!endpoint && absence != null) Modifier.hatched(absence.hatch) else Modifier)
-                .then(if (isToday && !endpoint) Modifier.border(1.5.dp, Ink, CircleShape) else Modifier),
+                .background(
+                    when {
+                        faulty -> FaultyFill
+                        endpoint -> Ink
+                        else -> Color.Transparent
+                    },
+                )
+                .then(if (faulty) Modifier.border(2.dp, ErrorRed, CircleShape) else Modifier)
+                .then(if (!endpoint && !faulty && absence != null) Modifier.hatched(absence.hatch) else Modifier)
+                .then(if (isToday && !endpoint && !faulty) Modifier.border(1.5.dp, Ink, CircleShape) else Modifier),
         ) {
             Text(
                 day.dayOfMonth.toString(),
                 fontSize = 15.sp,
                 color = when {
+                    faulty -> FaultyText
                     endpoint -> Color.White
                     !enabled -> PastText
                     isPast && role == RangeSelection.DayRole.NONE -> PastText // touchable : début d'un créneau en cours
                     else -> Ink
                 },
-                fontWeight = if (endpoint || isToday) FontWeight.ExtraBold else FontWeight.Normal,
+                fontWeight = if (endpoint || isToday || faulty) FontWeight.ExtraBold else FontWeight.Normal,
             )
         }
     }

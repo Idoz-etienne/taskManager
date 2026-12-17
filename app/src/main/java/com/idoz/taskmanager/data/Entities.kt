@@ -85,6 +85,8 @@ data class OccurrenceEntity(
     @ColumnInfo(name = "origin_end") val originEnd: Long? = null,
     @ColumnInfo(name = "origin_pinned") val originPinned: Long? = null,
     @ColumnInfo(name = "origin_shifts") val originShifts: Int? = null,
+    /** Faite par « Déjà faite » depuis la notification de décalage (badge R05, incrément 11). */
+    @ColumnInfo(name = "already_done", defaultValue = "0") val alreadyDone: Boolean = false,
 )
 
 /** Absence (US-26). Dates en jours depuis le 1970-01-01, bornes incluses. */
@@ -113,4 +115,28 @@ data class OccurrenceRow(
     val firm: Boolean,
     val awayOk: Boolean,
     val awayAction: String?,
+)
+
+/**
+ * Badge gagné (incrément 11). [year] : année de la série (0 pour l'Héritage) ; [earnedOn] : jour
+ * du gain (jours depuis le 1970-01-01) ; [seen] : déjà montré dans la popin.
+ */
+@Entity(tableName = "badge", primaryKeys = ["code", "year"])
+data class BadgeEntity(
+    val code: String,
+    val year: Int,
+    @ColumnInfo(name = "earned_on") val earnedOn: Long,
+    val seen: Boolean,
+)
+
+/**
+ * Surprise tirée pour une année (incrément 11). [active] faux : remplacée en silence (gardée
+ * pour ne jamais la retirer la même année).
+ */
+@Entity(tableName = "badge_draw", primaryKeys = ["year", "code"])
+data class BadgeDrawEntity(
+    val year: Int,
+    val code: String,
+    val position: Int,
+    val active: Boolean,
 )

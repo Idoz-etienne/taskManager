@@ -174,10 +174,14 @@ class TaskFormIncrement10Test {
             "jeu. 24 déc. · dim. 24 janv. · mer. 24 févr.",
             FormTexts.nextText(listOf(d(24), LocalDate.of(2027, 1, 24), LocalDate.of(2027, 2, 24)).map { DateSpan(it, it) }),
         )
-        assertEquals("Absence prévue (26–29 déc.)", FormTexts.absenceLegend(Absence(1, "Voyage", d(26), d(29))))
+        // Incrément 11 (FORM-02) : la légende devient l'astuce sur les hachures.
         assertEquals(
-            "Absence prévue (30 déc.–2 janv.)",
-            FormTexts.absenceLegend(Absence(1, "Voyage", d(30), LocalDate.of(2027, 1, 2))),
+            "Les jours hachurés sont vos absences prévues (26–29 déc.).",
+            FormTexts.absenceTip(listOf(Absence(1, "Voyage", d(26), d(29)))),
+        )
+        assertEquals(
+            "Les jours hachurés sont vos absences prévues (3 déc., 30 déc.–2 janv.).",
+            FormTexts.absenceTip(listOf(Absence(1, "Voyage", d(30), LocalDate.of(2027, 1, 2)), Absence(2, "RDV", d(3), d(3)))),
         )
     }
 }

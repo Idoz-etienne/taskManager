@@ -16,10 +16,13 @@ import java.time.Instant
  * Incrément 8 : clés `categories` (racine), `categoryId` et `shapeCustom` (tâche) ; absentes =
  * aucune catégorie. Version 2 depuis la 0.8.1 (décision du 17 déc.) : une app plus ancienne refuse
  * ce fichier au lieu d'ignorer les catégories ; les exports en version 1 restent importables.
+ * Incrément 11 : clé `badges` (racine : date de début d'Hokori, badges gagnés, tirages des
+ * surprises) et `alreadyDone` (occurrence) ; version 3 (même règle : une app plus ancienne
+ * refuse le fichier). Une sauvegarde sans badges s'importe : ils sont recalculés.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 2
+    const val FORMAT_VERSION = 3
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 
@@ -28,6 +31,7 @@ object BackupFormat {
         occurrences: List<OccurrenceEntity>,
         absences: List<AbsenceEntity> = emptyList(),
         categories: List<CategoryEntity> = emptyList(),
+        badges: BadgeBackup? = null,
         exportedAt: Long,
         appVersion: String,
     ): String {
@@ -40,6 +44,7 @@ object BackupFormat {
         root.put("occurrences", JSONArray(occurrences.map { it.toJson() }))
         root.put("absences", JSONArray(absences.map { it.toJson() }))
         root.put("categories", JSONArray(categories.map { it.toJson() }))
+        if (badges != null) root.put("badges", badges.toJson())
         return root.toString(2)
     }
 
@@ -60,6 +65,22 @@ object BackupFormat {
         put("createdAt", Instant.ofEpochMilli(createdAt).toString())
         put("categoryId", categoryId ?: JSONObject.NULL)
         put("shapeCustom", shapeCustom)
+    }
+
+    private fun BadgeBackup.toJson() = JSONObject().apply {
+        put("startDate", startDate?.toString() ?: JSONObject.NULL)
+        put(
+            "earned",
+            JSONArray(
+                earned.map { JSONObject().put("code", it.code).put("year", it.year).put("earnedOn", date(it.earnedOn)) },
+            ),
+        )
+        put(
+            "draws",
+            JSONArray(
+                draws.map { JSONObject().put("year", it.year).put("code", it.code).put("position", it.position).put("active", it.active) },
+            ),
+        )
     }
 
     private fun CategoryEntity.toJson() = JSONObject().apply {
@@ -99,6 +120,7 @@ object BackupFormat {
             )
         }
         put("doneAt", doneAt?.let { Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL)
+        put("alreadyDone", alreadyDone)
     }
 
     // ------------------------------------------------------------------ Import (US-35)
@@ -149,7 +171,9 @@ object BackupFormat {
         occurrences.firstOrNull { it.taskId !in taskIds }?.let { invalid("occurrence ${it.id} sans tâche") }
         val absences = array(root, "absences", required = false).map { readAbsence(it) }
         if (absences.map { it.id }.toSet().size != absences.size) invalid("absences en double")
+        val badges = root.optJSONObject("badges")?.let { readBadges(it) }
         return BackupData(
+            badges = badges,
             tasks = tasks,
             occurrences = occurrences,
             absences = absences,
@@ -257,7 +281,30 @@ object BackupFormat {
             originEnd = if (slot) origin?.day("end", required = false) else null,
             originPinned = origin?.day("pinned", required = false),
             originShifts = origin?.optInt("shifts", 0),
+            alreadyDone = o.optBoolean("alreadyDone", false) && status == "DONE",
         )
+    }
+
+    /** Badges (incrément 11) : codes du catalogue seulement, sans doublon. */
+    private fun readBadges(o: JSONObject): BadgeBackup {
+        val earned = array(o, "earned", required = false).map {
+            val code = it.optString("code")
+            if (com.idoz.taskmanager.core.BadgeCatalog.find(code) == null) invalid("badge « $code » inconnu")
+            val year = it.optInt("year", -1)
+            if (year < 0) invalid("année de badge invalide")
+            BadgeEntity(code, year, it.day("earnedOn")!!, seen = true)
+        }
+        if (earned.map { it.code to it.year }.toSet().size != earned.size) invalid("badges en double")
+        val draws = array(o, "draws", required = false).map {
+            val code = it.optString("code")
+            if (com.idoz.taskmanager.core.BadgeCatalog.find(code)?.family != com.idoz.taskmanager.core.BadgeFamily.SURPRISE) {
+                invalid("surprise « $code » inconnue")
+            }
+            BadgeDrawEntity(it.optInt("year", 0), code, it.optInt("position", 0), it.optBoolean("active", true))
+        }
+        if (draws.map { it.year to it.code }.toSet().size != draws.size) invalid("tirages en double")
+        val start = o.day("startDate", required = false)?.toDate()
+        return BadgeBackup(earned, draws, start)
     }
 
     private fun readAbsence(o: JSONObject): AbsenceEntity {
@@ -275,6 +322,8 @@ data class BackupData(
     val occurrences: List<OccurrenceEntity>,
     val absences: List<AbsenceEntity>,
     val categories: List<CategoryEntity> = emptyList(),
+    /** Badges (incrément 11) ; null pour une sauvegarde plus ancienne (recalculés à l'import). */
+    val badges: BadgeBackup? = null,
     val exportedAt: String? = null,
     val appVersion: String? = null,
 ) {
@@ -286,3 +335,13 @@ sealed interface ImportParse {
     data class Valid(val data: BackupData) : ImportParse
     data class Invalid(val reason: String) : ImportParse
 }
+
+/**
+ * Badges d'une sauvegarde (incrément 11). [startDate] : date de début d'Hokori (création de la
+ * plus ancienne tâche), exportée pour information ; elle se recalcule depuis les tâches.
+ */
+data class BadgeBackup(
+    val earned: List<BadgeEntity>,
+    val draws: List<BadgeDrawEntity>,
+    val startDate: java.time.LocalDate? = null,
+)

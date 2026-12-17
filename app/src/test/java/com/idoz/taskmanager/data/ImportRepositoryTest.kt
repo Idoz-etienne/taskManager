@@ -62,6 +62,9 @@ class ImportRepositoryTest {
     @Test
     fun `export puis import sur un autre telephone - tout est restaure a l'identique`() = runBlocking {
         sample()
+        // Inc.11 : comme à l'ouverture de l'app, badges et tirage à jour avant l'export (l'absence
+        // ajoutée en dernier peut rendre une surprise impossible : remplacement dès septembre).
+        repo.refreshDay()
         val json = repo.exportJson("0.6.0")
         other.repository.importBackup(valid(json))
         assertEquals(repo.observeTasks().first(), other.repository.observeTasks().first())
@@ -126,7 +129,7 @@ class ImportRepositoryTest {
         fun mutate(f: JSONObject.() -> Unit) = JSONObject(good.toString()).apply(f).toString()
         assertTrue(invalid("pas du json").contains("JSON"))
         assertTrue(invalid("""{"format":"autre","formatVersion":1}""").contains("Hokori"))
-        assertTrue(invalid(mutate { put("formatVersion", 3) }).contains("plus récente"))
+        assertTrue(invalid(mutate { put("formatVersion", 4) }).contains("plus récente"))
         assertTrue(invalid(mutate { remove("tasks") }).contains("tasks"))
         invalid(mutate { getJSONArray("occurrences").getJSONObject(0).put("taskId", 999) })
         invalid(mutate { getJSONArray("occurrences").getJSONObject(0).put("status", "PEUT-ÊTRE") })

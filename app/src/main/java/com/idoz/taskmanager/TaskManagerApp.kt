@@ -36,6 +36,13 @@ class TaskManagerApp : Application() {
             current = value
         }
 
+    /**
+     * Popin des nouveaux badges (incrément 11). Les scénarios des incréments précédents la
+     * coupent pour ne pas être gênés par les badges gagnés en cours de test.
+     */
+    @VisibleForTesting
+    var badgePopins: Boolean = true
+
     private var currentReminder: DailyReminder? = null
 
     /** Rappel quotidien (US-23, US-24). Remplaçable par les tests (horloge, alarme du réveil simulées). */

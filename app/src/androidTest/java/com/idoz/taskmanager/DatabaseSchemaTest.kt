@@ -12,6 +12,7 @@ import com.idoz.taskmanager.data.MIGRATION_1_2
 import com.idoz.taskmanager.data.MIGRATION_2_3
 import com.idoz.taskmanager.data.MIGRATION_3_4
 import com.idoz.taskmanager.data.MIGRATION_4_5
+import com.idoz.taskmanager.data.MIGRATION_5_6
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -146,6 +147,34 @@ class DatabaseSchemaTest {
             db.query("SELECT COUNT(*) FROM category").use { c ->
                 c.moveToFirst()
                 assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
+    /** Incrément 11 : tables des badges vides, aucune occurrence marquée « Déjà faite ». */
+    @Test
+    fun migration_5_6_badges_vides_et_occurrences_intactes() {
+        context.deleteDatabase(dbName)
+        helper.createDatabase(dbName, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO task (id, name, shape, color, schedule_type, fixed_date, end_date, recurrence, " +
+                    "interval_weeks, firm, away_ok, active, created_at, category_id, shape_custom) VALUES (1, 'Balai', " +
+                    "'STAR', 'PEACH', 'FIXED', 20802, NULL, 'NONE', 1, 0, 0, 1, 0, NULL, 0)",
+            )
+            db.execSQL("INSERT INTO occurrence (id, task_id, date, status, done_at, shifts) VALUES (1, 1, 20802, 'DONE', 5, 0)")
+        }
+        helper.runMigrationsAndValidate(dbName, 6, true, MIGRATION_5_6).use { db ->
+            db.query("SELECT status, done_at, already_done FROM occurrence").use { c ->
+                c.moveToFirst()
+                assertEquals("DONE", c.getString(0))
+                assertEquals(5L, c.getLong(1))
+                assertEquals(0, c.getInt(2))
+            }
+            listOf("badge", "badge_draw").forEach { table ->
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    c.moveToFirst()
+                    assertEquals(0, c.getInt(0))
+                }
             }
         }
     }

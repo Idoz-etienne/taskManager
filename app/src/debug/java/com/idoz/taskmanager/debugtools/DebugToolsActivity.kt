@@ -221,6 +221,20 @@ class DebugToolsActivity : ComponentActivity() {
                     "$missed manquées, $late en retard aujourd'hui (4 tâches « (test) », à supprimer depuis Tâches)."
             }
 
+            Section("Badges")
+            Action("Débloquer tous les badges") {
+                tools.unlockAllBadges()
+                "Badges de l'année et Héritage débloqués : popin à l'ouverture d'Hokori."
+            }
+            Action("Effacer tous les badges") {
+                tools.clearBadges()
+                "Badges et tirage effacés. Ils seront recalculés depuis l'historique à la prochaine ouverture."
+            }
+            Action("Refaire le tirage des surprises") {
+                val codes = tools.redrawBadges()
+                "Nouveau tirage : ${codes.size} surprises (${codes.joinToString(", ")})."
+            }
+
             HorizontalDivider()
             Action("Tout remettre au réel") { tools.resetAll(); "Date et alarme réelles." }
             Action("Ouvrir Hokori") {

@@ -63,6 +63,7 @@ class Increment2ScenarioTest {
         db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         repository = TaskRepository(db, clock)
         app.repository = repository
+        app.badgePopins = false // incrément 11 : pas de popin de badges dans ces scénarios
     }
 
     @After fun tearDown() {
@@ -264,7 +265,7 @@ class Increment2ScenarioTest {
         }
         val json = JSONObject(file.readText())
         assertEquals("hokori-export", json.getString("format"))
-        assertEquals(2, json.getInt("formatVersion")) // version 2 depuis la 0.8.1 (catégories)
+        assertEquals(3, json.getInt("formatVersion")) // version 3 depuis la 0.11.0 (badges)
         assertEquals("Payer le loyer", json.getJSONArray("tasks").getJSONObject(0).getString("name"))
         assertEquals(13, json.getJSONArray("occurrences").length())
     }
