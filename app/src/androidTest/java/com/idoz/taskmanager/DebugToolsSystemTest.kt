@@ -144,7 +144,8 @@ class DebugToolsSystemTest {
 
         click("+1 jour")
         waitForMessage("Date de l'app avancée d'un jour.")
-        compose.onNodeWithTag(DebugToolsActivity.TAG_DATE).assertTextContains(start.plusDays(1).longLabel(), substring = true)
+        // Journée de l'app (et non date du calendrier) : entre 0 h et 4 h réels, elles diffèrent.
+        compose.onNodeWithTag(DebugToolsActivity.TAG_APP_DAY).assertTextContains(start.plusDays(1).longLabel(), substring = true)
         compose.onNodeWithTag(DebugToolsActivity.TAG_DATE).assertTextContains("J+1", substring = true)
         assertEquals(start.plusDays(1), clock.today())
 
@@ -196,6 +197,9 @@ class DebugToolsSystemTest {
     @Test
     fun reveil_dans_2_min_programme_une_vraie_alarme() {
         launch()
+        // Un réveil avant 4 h est ignoré (0.7.0) : lancé la nuit en heure réelle, le test échouait.
+        // On place d'abord l'app à 9 h 29.
+        click("9 h 29")
         click("Réveil dans 2 min")
         waitForMessage(
             "Réveil simulé dans 2 min environ, rappel du jour réarmé : il part à cette heure " +

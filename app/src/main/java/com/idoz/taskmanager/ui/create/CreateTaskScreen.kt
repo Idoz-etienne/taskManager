@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.CategoryRules
+import com.idoz.taskmanager.core.ChipRows
+import androidx.compose.foundation.layout.PaddingValues
 import com.idoz.taskmanager.core.Recurrence
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.FilterChip
@@ -327,8 +329,9 @@ fun CreateTaskScreen(
 }
 
 /**
- * Catégorie facultative (US-48) : « Aucune », une catégorie existante, ou « + Nouvelle » pour en
- * créer une sans quitter le formulaire.
+ * Catégorie facultative (US-48) : bouton « + » au début pour en créer une sans quitter le
+ * formulaire, puis « Aucune » et les catégories, sur 2 lignes au plus qui défilent vers la
+ * droite (0.8.1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -338,6 +341,8 @@ private fun CategoryField(
     onSelect: (Long?) -> Unit,
     onNew: () -> Unit,
 ) {
+    // null = « Aucune ».
+    val rows = ChipRows.split(listOf<Category?>(null) + categories)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text("Catégorie (facultative)", style = MaterialTheme.typography.labelLarge, color = Muted)
         Row(
@@ -345,16 +350,25 @@ private fun CategoryField(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.horizontalScroll(rememberScrollState()),
         ) {
-            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text("Aucune") })
-            categories.forEach { c ->
-                FilterChip(
-                    selected = selected == c.id,
-                    onClick = { onSelect(c.id) },
-                    label = { Text(c.name) },
-                    leadingIcon = { CategoryShapeView(c.shape, size = 16.dp) },
-                )
+            OutlinedButton(
+                onClick = onNew,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.size(40.dp).semantics { contentDescription = "Nouvelle catégorie" },
+            ) { Text("+", color = Ink, style = MaterialTheme.typography.titleLarge) }
+            Column {
+                rows.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { c ->
+                            FilterChip(
+                                selected = selected == c?.id,
+                                onClick = { onSelect(c?.id) },
+                                label = { Text(c?.name ?: "Aucune") },
+                                leadingIcon = c?.let { { CategoryShapeView(it.shape, size = 16.dp) } },
+                            )
+                        }
+                    }
+                }
             }
-            TextButton(onClick = onNew) { Text("+ Nouvelle catégorie", color = Ink) }
         }
     }
 }

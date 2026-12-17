@@ -257,7 +257,7 @@ class Increment2ScenarioTest {
         }
         val json = JSONObject(file.readText())
         assertEquals("hokori-export", json.getString("format"))
-        assertEquals(1, json.getInt("formatVersion"))
+        assertEquals(2, json.getInt("formatVersion")) // version 2 depuis la 0.8.1 (catégories)
         assertEquals("Payer le loyer", json.getJSONArray("tasks").getJSONObject(0).getString("name"))
         assertEquals(13, json.getJSONArray("occurrences").length())
     }

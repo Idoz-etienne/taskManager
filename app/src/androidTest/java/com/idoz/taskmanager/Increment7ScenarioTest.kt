@@ -10,6 +10,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -208,12 +209,51 @@ class Increment7ScenarioTest {
         compose.onNodeWithText("Absences").performClick()
         waitForText("Mes absences")
         waitForText("Lyon")
+        click("Nouvelle absence") // 0.8.1 : par le menu, le formulaire s'ouvre avec ce bouton
         compose.onNode(hasSetTextAction()).performTextInput("Nantes")
         waitForTag(TAG_FOLDED)
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Lyon")).fetchSemanticsNodes().isEmpty() }
         click("Annuler la saisie")
         waitForText("Lyon")
         assertTrue(compose.onAllNodes(hasTestTag(TAG_FOLDED), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun absences_par_le_menu_un_bouton_ouvre_le_formulaire_annuler_ferme_le_clavier() {
+        // 0.8.1 : par le menu, pas de formulaire mais un bouton ; Annuler remet le bouton et lâche le clavier.
+        launch()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Absences").performClick()
+        waitForText("Mes absences")
+        waitForText("Nouvelle absence")
+        assertTrue(compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty())
+        click("Nouvelle absence")
+        compose.onNode(hasSetTextAction()).performTextInput("Nantes") // le champ a le focus, clavier ouvert
+        click("Annuler la saisie")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        assertTrue(compose.onAllNodes(isFocused()).fetchSemanticsNodes().isEmpty(), "plus rien n'a le focus")
+        waitForText("Nouvelle absence")
+    }
+
+    @Test
+    fun absences_depuis_le_bouton_plus_le_curseur_est_dans_le_nom() {
+        launch()
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle absence").performClick()
+        waitForText("Mes absences")
+        try {
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasSetTextAction() and isFocused(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            // Diagnostic : arbre sémantique dans le message d'échec.
+            throw AssertionError(
+                "Champ du nom sans le focus. Arbre : " +
+                    compose.onAllNodes(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNodes()
+                        .joinToString { it.config.toString() },
+                e,
+            )
+        }
     }
 
     @Test

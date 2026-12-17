@@ -2,6 +2,14 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.8.1] – correctif catégorie et absences
+
+**Modifié**
+- Formulaire d'une tâche : le bouton **+** (nouvelle catégorie) est au début, à la place de « + Nouvelle catégorie » ; les catégories s'affichent sur **2 lignes au plus**, qui défilent vers la droite.
+- Création d'une catégorie (bouton + du formulaire ou écran Catégories) : le curseur est directement dans le **nom**.
+- Écran Absences ouvert par le menu : un bouton **Nouvelle absence** à la place du formulaire ; il ouvre le formulaire et revient après Ajouter ou Annuler. Ouvert par le bouton + de l'accueil : formulaire ouvert, curseur dans le **nom**. « Annuler la saisie » ferme le clavier.
+- Sauvegarde : format en **version 2** (catégories). Les sauvegardes des versions précédentes restent importables ; une app plus ancienne refuse une sauvegarde 0.8.1.
+
 ## [0.8.0] – incrément 8 « catégories »
 
 **Nouveau**

@@ -97,7 +97,7 @@ Version actuelle : **0.7.1** (MVP complet, prise d'avance, puis incrément 7 « 
 - **US-39 Heure de réalisation** : l'heure à laquelle une tâche est cochée (`done_at`, déjà présent en base et dans l'export) est maintenant l'heure **de l'app** (simulable). Rien n'est affiché pour l'instant ; elle servira à adapter les rappels.
 - **US-40 Plus de notification de conflit** : un conflit naît toujours dans l'app (bandeau et écran « Conflits à arbitrer » inchangés) ; le canal « Absences » est supprimé.
 - **US-41 Hachures d'absence** : la lettre du jour n'est plus hachurée ; les hachures descendent jusqu'en bas du bloc semaine, quel que soit le nombre de gommettes des autres jours.
-- **US-42 Absences repliées pendant la saisie** : dès que le formulaire est utilisé (nom, dates, modification, bouton +), la liste des absences se replie en une ligne ; elle revient à l'enregistrement ou à l'annulation (nouveau bouton « Annuler la saisie »).
+- **US-42 Absences repliées pendant la saisie** : dès que le formulaire est utilisé (nom, dates, modification, bouton +), la liste des absences se replie en une ligne ; elle revient à l'enregistrement ou à l'annulation (nouveau bouton « Annuler la saisie »). Depuis la 0.8.1 : par le menu, l'écran montre un bouton **Nouvelle absence** qui ouvre le formulaire (et revient après Ajouter ou Annuler) ; depuis le bouton + de l'accueil, le formulaire est ouvert, curseur dans le nom ; Annuler ferme le clavier.
 - **US-43 Glisser sur le calendrier** : vers la gauche, semaine (ou mois) suivante ; vers la droite, précédente. Seulement sur la zone calendrier ; un toucher reste un toucher de jour.
 - **US-44 Notifications par tâche** : le rappel du jour devient un résumé (« 3 tâches aujourd'hui ») plus une notification par tâche, groupées. Boutons **Fait**, **Décaler** (date flexible du jour seulement, si un décalage est encore permis : 2 au plus, jamais sur l'occurrence suivante ni dans une absence ; il compte dans la limite) et **Déjà faite** (tâche décalée). La notification de décalage est celle de la tâche.
 - **US-45 Légende des absences** : sous le calendrier, les absences de la période affichée avec leurs hachures ; bouton **Masquer**, et l'app s'en souvient.
@@ -110,11 +110,11 @@ Besoin : vérifier d'un coup d'œil qu'aucune tâche n'est oubliée (ex. ménage
 
 - **US-46 Gérer les catégories** : menu › **Catégories** : créer, renommer, changer la forme, supprimer. Chaque catégorie affiche son nombre de tâches.
 - **US-47 Nom et forme** : une catégorie a un nom (30 caractères au plus, **pas de doublon**, sans tenir compte de la casse, des accents ni des espaces en trop) et une forme de gommette. Forme proposée : la première qu'aucune autre catégorie n'utilise ; au-delà de 8 catégories, la moins utilisée.
-- **US-48 Catégorie facultative dans le formulaire** : « Aucune », une catégorie existante, ou **+ Nouvelle catégorie** créée sans quitter le formulaire (aussitôt choisie).
+- **US-48 Catégorie facultative dans le formulaire** : « Aucune », une catégorie existante, ou une nouvelle catégorie créée sans quitter le formulaire avec le bouton **+** placé au début (aussitôt choisie). Depuis la 0.8.1, les puces tiennent sur 2 lignes au plus et défilent vers la droite.
 - **US-49 Forme de la catégorie** : une tâche prend la forme de sa catégorie (couleur gardée si le couple est libre, sinon une couleur libre de cette forme). Choisir une autre gommette reste possible : la forme est alors « changée à la main ». Changer la forme d'une catégorie met à jour ses tâches, **sauf** celles changées à la main.
 - **US-50 Mes tâches par catégorie** : sections par catégorie (ordre alphabétique, avec le nombre de tâches) puis « Sans catégorie », et filtre par catégorie (Toutes catégories, chaque catégorie, Sans catégorie). Sans aucune catégorie, l'écran est inchangé.
 - **US-51 Supprimer une catégorie** : ses tâches passent « Sans catégorie » et gardent leur gommette.
-- **US-52 Export / import** : clés `categories` (racine), `categoryId` et `shapeCustom` (tâche). Un ancien export (sans catégories) reste importable ; version de format inchangée (1).
+- **US-52 Export / import** : clés `categories` (racine), `categoryId` et `shapeCustom` (tâche). Un ancien export (sans catégories, version 1) reste importable. Format en **version 2** depuis la 0.8.1 : une app plus ancienne refuse le fichier au lieu de perdre les catégories sans prévenir.
 - Menu ☰ uniformisé sans « Mes » (décision du 16 déc.) : Tâches, Catégories, Absences, Sauvegarde, Réglages (Conflits à arbitrer en tête s'il y en a). Le titre de l'écran reste « Mes tâches ».
 - Base **v5** (migration v4 → v5 : table `category`, colonnes `task.category_id` et `task.shape_custom` ; les tâches existantes sont « Sans catégorie »).
 
@@ -252,6 +252,8 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment7ScenarioTest.legende_des_absences_masquee_et_memorisee` | US-45 |
 | `Increment7ScenarioTest.absences_repliees_pendant_la_saisie_puis_redepliees` | US-42, US-26 |
 | `Increment7ScenarioTest.absences_formulaire_en_haut_de_l_ecran` | US-42 (0.7.1), US-26 |
+| `Increment7ScenarioTest.absences_par_le_menu_un_bouton_ouvre_le_formulaire_annuler_ferme_le_clavier` | US-42, US-26 (0.8.1) |
+| `Increment7ScenarioTest.absences_depuis_le_bouton_plus_le_curseur_est_dans_le_nom` | US-18, US-26 (0.8.1) |
 | `Increment7ScenarioTest.demo_a_1_h_du_matin_on_coche_encore_la_veille_puis_4_h_change_de_jour` | US-38, US-12, US-20 |
 | `Increment7ScenarioTest.notification_par_tache_bouton_fait_et_bouton_decaler` | US-44, US-23 |
 | `DebugToolsSystemTest.demo_plus_un_jour_decalage_notifie_puis_deja_faite` (mis à jour : boutons de la notification) | US-25, US-44 |
@@ -259,6 +261,7 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment8ScenarioTest.changer_la_forme_d_une_categorie_sauf_taches_changees_a_la_main` | US-46, US-49 |
 | `Increment8ScenarioTest.nom_en_double_refuse` | US-47 |
 | `Increment8ScenarioTest.supprimer_une_categorie_ses_taches_passent_sans_categorie` | US-51 |
+| `Increment8ScenarioTest.formulaire_bouton_plus_au_debut_et_puces_sur_deux_lignes` | US-48 (correctif 0.8.1) |
 | `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3, v3 → v4 et v4 → v5 avec données) | T-01, US-06, incrément 8 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
 | `PastDateScenarioTest.date_fixe_les_jours_passes_sont_grises_dans_le_selecteur` | US-01 (correctif 0.6.1) |
@@ -366,6 +369,7 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 
 | Classe | User stories |
 |---|---|
+| `core` `ChipRowsTest` | US-48 (0.8.1 : une ligne jusqu'à 3 puces, sinon 2 lignes) |
 | `core` `CategoryRulesTest` | US-47 (nom vide, trop long, doublon insensible à la casse et aux accents, forme proposée, au-delà de 8), US-49 (couleur gardée, couleur libre de la forme, doublon), US-50 (sections, ordre, « Sans catégorie ») |
 | `app` `CategoryRepositoryTest` | US-46, US-47 (créer, renommer, doublons), US-48, US-49 (forme de la catégorie, forme changée à la main, propagation, changement de catégorie), US-51 (suppression), US-52 (export, import, ancien export, refus) |
 | `app` `CategoryViewModelTest` | US-48 (choix et création depuis le formulaire, modification), US-49, US-50 (groupes et filtres, catégorie filtrée supprimée), US-46, US-47 (écran de gestion) |
