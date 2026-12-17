@@ -159,6 +159,7 @@ class CategoryRepositoryTest {
         repo.createTask("Loyer", once)
         val json = repo.exportJson("0.8.0")
         val root = JSONObject(json)
+        assertEquals(2, root.getInt("formatVersion"))
         assertEquals("Cuisine", root.getJSONArray("categories").getJSONObject(0).getString("name"))
 
         val other = TestEnv()
@@ -179,6 +180,7 @@ class CategoryRepositoryTest {
         repo.createTask("Loyer", once)
         val root = JSONObject(repo.exportJson("0.7.0"))
         root.remove("categories")
+        root.put("formatVersion", 1) // export d'une 0.7.x
         val tasks = root.getJSONArray("tasks")
         for (i in 0 until tasks.length()) {
             tasks.getJSONObject(i).remove("categoryId")
@@ -186,6 +188,14 @@ class CategoryRepositoryTest {
         }
         val data = assertIs<ImportParse.Valid>(BackupFormat.parse(root.toString())).data
         assertEquals(emptyList(), data.categories)
+        // Et l'import va jusqu'au bout.
+        val other = TestEnv()
+        try {
+            other.repository.importBackup(data)
+            assertEquals(listOf("Loyer"), other.repository.observeTasks().first().map { it.name })
+        } finally {
+            other.close()
+        }
         assertNull(data.tasks.single().categoryId)
     }
 

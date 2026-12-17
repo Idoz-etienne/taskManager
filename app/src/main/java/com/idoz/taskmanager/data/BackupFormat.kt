@@ -14,11 +14,12 @@ import java.time.Instant
  * (occurrence : décision de conflit d'absence et état d'origine) ; absentes = aucune absence.
  * Incrément 6 : lecture ([parse]) pour l'import (US-35). Format inchangé (version 1).
  * Incrément 8 : clés `categories` (racine), `categoryId` et `shapeCustom` (tâche) ; absentes =
- * aucune catégorie. Format inchangé (version 1) : les anciens exports restent lisibles.
+ * aucune catégorie. Version 2 depuis la 0.8.1 (décision du 17 déc.) : une app plus ancienne refuse
+ * ce fichier au lieu d'ignorer les catégories ; les exports en version 1 restent importables.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 

@@ -114,7 +114,7 @@ Besoin : vérifier d'un coup d'œil qu'aucune tâche n'est oubliée (ex. ménage
 - **US-49 Forme de la catégorie** : une tâche prend la forme de sa catégorie (couleur gardée si le couple est libre, sinon une couleur libre de cette forme). Choisir une autre gommette reste possible : la forme est alors « changée à la main ». Changer la forme d'une catégorie met à jour ses tâches, **sauf** celles changées à la main.
 - **US-50 Mes tâches par catégorie** : sections par catégorie (ordre alphabétique, avec le nombre de tâches) puis « Sans catégorie », et filtre par catégorie (Toutes catégories, chaque catégorie, Sans catégorie). Sans aucune catégorie, l'écran est inchangé.
 - **US-51 Supprimer une catégorie** : ses tâches passent « Sans catégorie » et gardent leur gommette.
-- **US-52 Export / import** : clés `categories` (racine), `categoryId` et `shapeCustom` (tâche). Un ancien export (sans catégories) reste importable ; version de format inchangée (1).
+- **US-52 Export / import** : clés `categories` (racine), `categoryId` et `shapeCustom` (tâche). Un ancien export (sans catégories, version 1) reste importable. Format en **version 2** depuis la 0.8.1 : une app plus ancienne refuse le fichier au lieu de perdre les catégories sans prévenir.
 - Menu ☰ uniformisé sans « Mes » (décision du 16 déc.) : Tâches, Catégories, Absences, Sauvegarde, Réglages (Conflits à arbitrer en tête s'il y en a). Le titre de l'écran reste « Mes tâches ».
 - Base **v5** (migration v4 → v5 : table `category`, colonnes `task.category_id` et `task.shape_custom` ; les tâches existantes sont « Sans catégorie »).
 
