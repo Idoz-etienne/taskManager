@@ -156,7 +156,7 @@ class Increment6ScenarioTest {
         openMenu("Réglages")
         waitForText("Votre prénom")
         compose.onNode(hasSetTextAction()).performTextInput("Camille")
-        tap("Enregistrer")
+        compose.onNodeWithContentDescription("Enregistrer le prénom").performClick() // bouton disquette (inc.13)
         waitForText("Prénom enregistré.")
         tap("‹ Retour")
         waitForText("Bonjour Camille,")

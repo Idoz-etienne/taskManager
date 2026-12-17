@@ -1,6 +1,19 @@
 package com.idoz.taskmanager.ui.home
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.stateDescription
+import com.idoz.taskmanager.core.EclatBackground
+import com.idoz.taskmanager.core.StickerColor
+import com.idoz.taskmanager.core.StickerShape
+import com.idoz.taskmanager.ui.components.shapePath
+import com.idoz.taskmanager.ui.theme.toColor
+import kotlin.math.PI
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -57,6 +70,7 @@ import kotlinx.coroutines.launch
 
 const val TAG_ECLAT_BANNER = "eclat_banner"
 const val TAG_ECLAT_HILLS = "eclat_hills"
+const val TAG_ECLAT_CONFETTI = "eclat_confetti"
 const val TAG_ECLAT_HEADER = "eclat_header"
 const val TAG_GREETING_STICKER = "greeting_sticker"
 
@@ -152,14 +166,15 @@ fun rememberEclatArrival(arrivals: Set<EclatElement>, blocked: Boolean, onPlayed
 /**
  * Bande d'en-tête teintée (éclat 2) : pleine largeur et jusqu'en haut de l'écran (variante B
  * validée). Dessinée derrière le premier élément de l'accueil, au-delà de ses marges ([sides],
- * [top]) ; le reflet la traverse à l'arrivée de l'éclat.
+ * [top]) ; vers le bas, elle descend de [bottom] px (incrément 13, FIN-01 : jusqu'au milieu du
+ * sélecteur Semaine / Mois). Le reflet la traverse à l'arrivée de l'éclat.
  */
-fun Modifier.headerBand(color: Color, alpha: () -> Float, sheen: () -> Float, sides: Dp, top: Dp, bottom: Dp): Modifier =
+fun Modifier.headerBand(color: Color, alpha: () -> Float, sheen: () -> Float, sides: Dp, top: Dp, bottom: () -> Float): Modifier =
     drawBehind {
         val left = -sides.toPx()
         val t = -top.toPx()
         val w = size.width + 2 * sides.toPx()
-        val h = size.height + top.toPx() + bottom.toPx()
+        val h = size.height + top.toPx() + bottom()
         drawRect(color.copy(alpha = alpha()), topLeft = Offset(left, t), size = Size(w, h))
         val p = sheen()
         if (p > -1f && p < 2f) {
@@ -177,31 +192,142 @@ fun Modifier.headerBand(color: Color, alpha: () -> Float, sheen: () -> Float, si
         }
     }
 
-/** Collines pastel du bas de l'accueil (palier 3, maquette validée), fixes derrière le contenu. */
+/** Hauteur du fond du bas de l'accueil (FIN-02, incrément 13 : 180 dp au lieu de 120). */
+val BACKDROP_HEIGHT = 180.dp
+
+/**
+ * Fond du bas de l'accueil, fixe derrière le contenu : collines pastel (palier 3) ou gommettes
+ * semées (choix du palier 5, ECL-11). À partir du palier 5, il bouge très lentement en continu
+ * (ECL-12) : houle des collines (un tour en 40 et 55 s), gommettes qui flottent (5 dp, 6°, 7 à 13 s).
+ * L'animation suit l'horloge d'images de Compose : elle s'arrête d'elle-même quand l'accueil n'est
+ * plus à l'écran, et reste figée si « supprimer les animations » est activé.
+ */
 @Composable
-fun EclatHills(saturated: Boolean, arrival: EclatArrival, modifier: Modifier = Modifier) {
-    val (back, front) = hillColors(saturated)
-    Canvas(modifier.fillMaxWidth().height(120.dp).testTag(TAG_ECLAT_HILLS)) {
-        val w = size.width
-        val h = size.height
-        val sx = w / 390f
-        val sy = h / 120f
-        fun hill(points: List<Float>): Path = Path().apply {
-            // points : y de départ puis triplets de Bézier (x1,y1,x2,y2,x,y) dans un repère 390 × 120.
-            moveTo(0f, points[0] * sy)
-            var i = 1
-            while (i + 5 < points.size + 1) {
-                cubicTo(points[i] * sx, points[i + 1] * sy, points[i + 2] * sx, points[i + 3] * sy, points[i + 4] * sx, points[i + 5] * sy)
+fun EclatBackdrop(
+    background: EclatBackground,
+    saturated: Boolean,
+    animated: Boolean,
+    arrival: EclatArrival,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val moving = animated && !BadgeAssets.animationsOff(context)
+    val seconds = if (moving) {
+        val transition = rememberInfiniteTransition(label = "fond")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = BACKDROP_LOOP_SECONDS,
+            animationSpec = infiniteRepeatable(tween((BACKDROP_LOOP_SECONDS * 1000).toInt(), easing = LinearEasing)),
+            label = "temps",
+        )
+    } else {
+        null
+    }
+    val tag = if (background == EclatBackground.STICKERS) TAG_ECLAT_CONFETTI else TAG_ECLAT_HILLS
+    Canvas(
+        modifier.fillMaxWidth().height(BACKDROP_HEIGHT).testTag(tag).semantics {
+            if (moving) stateDescription = "animé"
+        },
+    ) {
+        val t = seconds?.value ?: 0f
+        when (background) {
+            EclatBackground.HILLS -> drawHills(saturated, t, arrival.hillBack.value, arrival.hillFront.value)
+            EclatBackground.STICKERS -> drawConfetti(t)
+        }
+    }
+}
+
+/** Aperçu fixe d'un fond, pour le choix dans Réglages (ECL-11). */
+@Composable
+fun BackdropPreview(background: EclatBackground, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        when (background) {
+            EclatBackground.HILLS -> drawHills(saturated = true, seconds = 0f, back = 0f, front = 0f)
+            EclatBackground.STICKERS -> drawConfetti(0f)
+        }
+    }
+}
+
+/** Un tour complet de l'animation : multiple de 40 et de 55 s, pour que la houle boucle sans saut. */
+private const val BACKDROP_LOOP_SECONDS = 2200f
+
+/**
+ * Collines dans un repère 390 × 120 étiré sur la zone. Chaque colline est une période qui se
+ * répète : décalée de [seconds] / période, elle glisse sans fin (arrière vers la gauche, avant vers
+ * la droite). [back] et [front] : décalage vers le bas de l'arrivée (1 = cachée).
+ */
+private fun DrawScope.drawHills(saturated: Boolean, seconds: Float, back: Float, front: Float) {
+    val (backColor, frontColor) = hillColors(saturated)
+    val w = size.width
+    val h = size.height
+    val sx = w / 390f
+    val sy = h / 120f
+    fun hill(y0: Float, c: List<Float>, shift: Float): Path = Path().apply {
+        // Deux périodes côte à côte, décalées de [shift] (0..1 de la largeur).
+        val x0 = -shift * w
+        moveTo(x0, y0 * sy)
+        for (k in 0..1) {
+            val ox = x0 + k * w
+            var i = 0
+            while (i + 5 < c.size) {
+                cubicTo(ox + c[i] * sx, c[i + 1] * sy, ox + c[i + 2] * sx, c[i + 3] * sy, ox + c[i + 4] * sx, c[i + 5] * sy)
                 i += 6
             }
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
         }
-        val backPath = hill(listOf(70f, 70f, 40f, 130f, 45f, 200f, 70f, 270f, 95f, 330f, 80f, 390f, 55f))
-        val frontPath = hill(listOf(95f, 80f, 70f, 150f, 78f, 220f, 96f, 290f, 112f, 340f, 100f, 390f, 88f))
-        translate(top = arrival.hillBack.value * h) { drawPath(backPath, back) }
-        translate(top = arrival.hillFront.value * h) { drawPath(frontPath, front) }
+        lineTo(x0 + 2 * w, h)
+        lineTo(x0, h)
+        close()
+    }
+    val backShift = (seconds / 40f) % 1f
+    val frontShift = 1f - (seconds / 55f) % 1f
+    val backPath = hill(70f, listOf(70f, 40f, 130f, 45f, 200f, 70f, 270f, 95f, 330f, 80f, 390f, 70f), backShift)
+    val frontPath = hill(95f, listOf(80f, 70f, 150f, 78f, 220f, 96f, 290f, 112f, 340f, 100f, 390f, 95f), frontShift % 1f)
+    translate(top = back * h) { drawPath(backPath, backColor) }
+    translate(top = front * h) { drawPath(frontPath, frontColor) }
+}
+
+/** Gommettes semées (maquette inc.12, variante A) : x, y depuis le bas, taille, forme, couleur, angle. */
+private val CONFETTI: List<Confetto> = listOf(
+    Confetto(14f, 18f, 12f, StickerShape.STAR, StickerColor.YELLOW, -12f),
+    Confetto(48f, 62f, 9f, StickerShape.CIRCLE, StickerColor.BLUE, 0f),
+    Confetto(80f, 24f, 11f, StickerShape.HEART, StickerColor.PINK, 10f),
+    Confetto(118f, 84f, 8f, StickerShape.DIAMOND, StickerColor.MAUVE, 0f),
+    Confetto(150f, 40f, 12f, StickerShape.DROP, StickerColor.AQUA, -8f),
+    Confetto(190f, 14f, 9f, StickerShape.TRIANGLE, StickerColor.PEACH, 14f),
+    Confetto(222f, 70f, 10f, StickerShape.HEXAGON, StickerColor.LAVENDER, 0f),
+    Confetto(256f, 30f, 12f, StickerShape.SQUARE, StickerColor.SAND, 12f),
+    Confetto(292f, 96f, 8f, StickerShape.CIRCLE, StickerColor.PINK, 0f),
+    Confetto(24f, 110f, 8f, StickerShape.TRIANGLE, StickerColor.AQUA, -6f),
+    Confetto(176f, 120f, 7f, StickerShape.STAR, StickerColor.LAVENDER, 0f),
+    Confetto(100f, 140f, 7f, StickerShape.CIRCLE, StickerColor.YELLOW, 0f),
+    Confetto(240f, 130f, 7f, StickerShape.HEART, StickerColor.PEACH, -10f),
+    Confetto(330f, 150f, 6f, StickerShape.DIAMOND, StickerColor.BLUE, 0f),
+    Confetto(350f, 40f, 11f, StickerShape.STAR, StickerColor.PINK, 8f),
+    Confetto(300f, 60f, 9f, StickerShape.DROP, StickerColor.LAVENDER, 0f),
+)
+
+private data class Confetto(val x: Float, val y: Float, val size: Float, val shape: StickerShape, val color: StickerColor, val angle: Float)
+
+/**
+ * Gommettes semées dans un repère 390 × 180 ; tailles en dp ×1,5 (lisibles sur téléphone). Chacune
+ * flotte : monte de 5 dp et tourne de 6° puis revient, en 7 à 13 s, décalée des autres.
+ */
+private fun DrawScope.drawConfetti(seconds: Float) {
+    val sx = size.width / 390f
+    val sy = size.height / 180f
+    CONFETTI.forEachIndexed { i, c ->
+        val period = 7f + (i * 5) % 7
+        val phase = (i * 3.7f) % 9f
+        val wave = ((1 - kotlin.math.cos(2 * PI * ((seconds + phase) / period))) / 2).toFloat()
+        val side = (c.size * 1.5f).dp.toPx()
+        val left = c.x * sx
+        val top = size.height - c.y * sy - side - wave * 5.dp.toPx()
+        val path = shapePath(c.shape, Size(side, side))
+        translate(left = left, top = top) {
+            rotate(c.angle + wave * 6f, pivot = Offset(side / 2, side / 2)) {
+                drawPath(path, c.color.toColor(saturated = true).copy(alpha = 0.6f))
+            }
+        }
     }
 }
 

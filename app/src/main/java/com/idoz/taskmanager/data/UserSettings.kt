@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.idoz.taskmanager.core.Eclat
+import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.ReturnGreeting
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
@@ -58,6 +59,18 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
 
     /** Teinte de la bande d'en-tête (ECL-03, ECL-07) ; par défaut lavande. */
     val headerTint: StateFlow<StickerColor> = _headerTint.asStateFlow()
+
+    private val _background = MutableStateFlow(
+        prefs.getString(KEY_BACKGROUND, null)?.let { n -> EclatBackground.entries.firstOrNull { it.name == n } } ?: EclatBackground.HILLS,
+    )
+
+    /** Fond du bas de l'accueil (ECL-11, incrément 13) ; par défaut les collines. */
+    val background: StateFlow<EclatBackground> = _background.asStateFlow()
+
+    fun setBackground(value: EclatBackground) {
+        prefs.edit().putString(KEY_BACKGROUND, value.name).apply()
+        _background.value = value
+    }
 
     private val _eclatHighest = MutableStateFlow(prefs.getInt(KEY_ECLAT_HIGHEST, 0))
 
@@ -143,6 +156,7 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         greetingSticker = _greetingSticker.value,
         headerTint = _headerTint.value,
         eclatHighest = _eclatHighest.value,
+        background = _background.value,
     )
 
     /**
@@ -153,6 +167,7 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         setFirstName(p.firstName)
         setGreetingSticker(p.greetingSticker)
         setHeaderTint(p.headerTint)
+        setBackground(p.background)
         raiseEclatHighest(p.eclatHighest)
         setEclatEnabled(p.eclatEnabled, _eclatHighest.value)
         setEclatAnnounced(maxOf(_eclatAnnounced.value, _eclatHighest.value))
@@ -199,7 +214,10 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         private const val KEY_ECLAT_ANNOUNCED = "eclat_announced"
         private const val KEY_ECLAT_ANIMATED = "eclat_animated"
         private const val KEY_ECLAT_FORCED = "eclat_forced"
-        const val MAX_FIRST_NAME = 30
+        private const val KEY_BACKGROUND = "eclat_background"
+
+        /** Prénom : 20 caractères au plus (FIN-03, incrément 13 ; 30 avant). */
+        const val MAX_FIRST_NAME = 20
 
         /** Gommette par défaut devant « Bonjour » : rond rose coché, comme le logo. */
         val DEFAULT_STICKER = Sticker(StickerShape.CIRCLE, StickerColor.PINK)
@@ -207,17 +225,19 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         /** Teinte par défaut de la bande d'en-tête. */
         val DEFAULT_TINT = StickerColor.LAVENDER
 
-        /** Espaces superflus retirés, 30 caractères au plus. */
+        /** Espaces superflus retirés, [MAX_FIRST_NAME] caractères au plus (un prénom importé plus long est coupé). */
         fun normalizeFirstName(value: String): String =
             value.trim().replace(Regex("\\s+"), " ").take(MAX_FIRST_NAME).trim()
     }
 }
 
-/** Réglages repris dans la sauvegarde (incrément 12, format 4). */
+/** Réglages repris dans la sauvegarde (incrément 12, format 4 ; fond : format 5). */
 data class PreferencesBackup(
     val firstName: String = "",
     val eclatEnabled: Boolean = true,
     val greetingSticker: Sticker = UserSettings.DEFAULT_STICKER,
     val headerTint: StickerColor = UserSettings.DEFAULT_TINT,
     val eclatHighest: Int = 0,
+    /** Fond du bas de l'accueil (format 5, incrément 13) ; collines pour les sauvegardes plus anciennes. */
+    val background: EclatBackground = EclatBackground.HILLS,
 )

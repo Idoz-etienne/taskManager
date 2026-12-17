@@ -77,7 +77,13 @@ data class EclatTheme(
     val chosenSticker: Sticker = DefaultGreetingSticker,
     /** Teinte choisie dans Réglages (prise en compte à partir du palier 6). */
     val chosenTint: StickerColor = StickerColor.LAVENDER,
+    /** Fond du bas de l'accueil choisi dans Réglages (pris en compte à partir du palier 5). */
+    val chosenBackground: com.idoz.taskmanager.core.EclatBackground = com.idoz.taskmanager.core.EclatBackground.HILLS,
 ) {
+    /** Fond affiché en bas de l'accueil : le choisi si la personnalisation est débloquée (ECL-11). */
+    val background: com.idoz.taskmanager.core.EclatBackground
+        get() = if (look.backgroundChoice) chosenBackground else com.idoz.taskmanager.core.EclatBackground.HILLS
+
     /** Gommette affichée devant « Bonjour » : la choisie si la personnalisation est débloquée. */
     val greetingSticker: Sticker get() = if (look.stickerChoice) chosenSticker else DefaultGreetingSticker
 

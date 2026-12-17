@@ -2,6 +2,22 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.13.0] – incrément 13, PR 1 « finitions et fond »
+
+**Nouveau**
+- **Palier 5 de l'éclat** : choix du **fond du bas de l'accueil** (Collines ou Gommettes) dans Réglages › Éclat, avec un aperçu de chaque fond. Le fond bouge **très légèrement, en continu** (houle lente des collines, gommettes qui flottent) ; il reste immobile si « supprimer les animations » est activé. Pas d'annonce pour ce palier si vous l'avez déjà atteint.
+
+**Modifié**
+- La bande teintée de l'en-tête descend jusqu'au **milieu du sélecteur Semaine / Mois**, même avec un bandeau au-dessus.
+- Collines **plus hautes** (180 dp).
+- **Prénom** : 20 caractères au plus, compteur « N/20 », bouton **disquette** sur la même ligne que le champ ; « Prénom enregistré. » s'affiche à la place du texte d'aide jusqu'à la frappe suivante. Un prénom importé plus long est coupé.
+- Le niveau d'éclat reste « Éclat 4 » au palier 5 (une personnalisation ne compte pas comme un niveau).
+- Sauvegarde **format 5** (ajoute le fond choisi). Les sauvegardes plus anciennes s'importent toujours (fond = collines).
+
+**Base** : inchangée (v6).
+
+**À tester avec soin** : la bande et le sélecteur avec et sans bandeau (M72), le prénom (M73), le fond et son animation (M74).
+
 ## [0.12.0] – incrément 12 « éclat et personnalisations »
 
 **Nouveau**

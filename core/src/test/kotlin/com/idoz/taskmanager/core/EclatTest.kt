@@ -46,6 +46,15 @@ class EclatTest {
     }
 
     @Test
+    fun `ECL-11 ECL-12 choix et animation du fond au palier 5, niveau inchange`() {
+        val p = (0..6).map { EclatLook(it) }
+        assertEquals(listOf(false, false, false, false, false, true, true), p.map { it.backgroundChoice })
+        assertEquals(listOf(false, false, false, false, false, true, true), p.map { it.animatedBackground })
+        assertEquals(4, EclatLook(5).level, "le palier 5 reste « Éclat 4 » malgré sa personnalisation")
+        assertEquals(EclatPerso.BACKGROUND, EclatPerso.entries.single { it.palier == 5 })
+    }
+
+    @Test
     fun `ECL-08 annonce une seule fois, avec les personnalisations debloquees`() {
         assertNull(Eclat.announcement(enabled = true, reached = 2, announced = 2))
         assertNull(Eclat.announcement(enabled = false, reached = 3, announced = 0), "pas d'annonce éclat éteint")
@@ -61,9 +70,11 @@ class EclatTest {
         val all = Eclat.announcement(enabled = true, reached = 6, announced = 0)!!
         assertEquals(6, all.palier)
         assertEquals(
-            "Nouveau : vous pouvez choisir la gommette de l'accueil et la teinte de l'en-tête dans Réglages.",
+            "Nouveau : vous pouvez choisir la gommette de l'accueil, le fond du bas de l'accueil et la teinte de l'en-tête dans Réglages.",
             all.detail,
         )
+        val p5 = Eclat.announcement(enabled = true, reached = 5, announced = 4)!!
+        assertEquals("Nouveau : vous pouvez choisir le fond du bas de l'accueil dans Réglages.", p5.detail)
         assertEquals(6, Eclat.announcedAfter(reached = 6, announced = 0))
         assertEquals(4, Eclat.announcedAfter(reached = 2, announced = 4))
     }

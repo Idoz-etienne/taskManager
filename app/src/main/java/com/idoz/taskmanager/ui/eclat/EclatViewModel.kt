@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.idoz.taskmanager.core.Eclat
 import com.idoz.taskmanager.core.EclatAnnouncement
+import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatElement
 import com.idoz.taskmanager.core.EclatLook
 import com.idoz.taskmanager.core.Sticker
@@ -51,13 +52,16 @@ class EclatViewModel(
         settings.eclatForced,
     ) { count, enabled, highest, forced -> Base(count, Eclat.reached(count, highest), enabled, forced) }
 
+    private val choices = combine(settings.greetingSticker, settings.headerTint, settings.background) { sticker, tint, bg ->
+        Choices(sticker, tint, bg)
+    }
+
     val state: StateFlow<EclatUiState> = combine(
         base,
-        settings.greetingSticker,
-        settings.headerTint,
+        choices,
         settings.eclatAnnounced,
         settings.eclatAnimated,
-    ) { b, sticker, tint, announced, animated -> b.toState(sticker, tint, announced, animated) }
+    ) { b, c, announced, animated -> b.toState(c, announced, animated) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, initial())
 
     init {
@@ -70,7 +74,11 @@ class EclatViewModel(
         reached = Eclat.reached(0, settings.eclatHighest.value),
         enabled = settings.eclatEnabled.value,
         forced = settings.eclatForced.value,
-    ).toState(settings.greetingSticker.value, settings.headerTint.value, settings.eclatAnnounced.value, settings.eclatAnimated.value)
+    ).toState(
+        Choices(settings.greetingSticker.value, settings.headerTint.value, settings.background.value),
+        settings.eclatAnnounced.value,
+        settings.eclatAnimated.value,
+    )
 
     /** L'annonce a été montrée (popin fermée ou bandeau fermé). */
     fun announcementShown() {
@@ -89,8 +97,12 @@ class EclatViewModel(
 
     fun setHeaderTint(color: StickerColor) = settings.setHeaderTint(color)
 
+    fun setBackground(background: EclatBackground) = settings.setBackground(background)
+
+    private data class Choices(val sticker: Sticker, val tint: StickerColor, val background: EclatBackground)
+
     private data class Base(val count: Int, val reached: Int, val enabled: Boolean, val forced: Int?) {
-        fun toState(sticker: Sticker, tint: StickerColor, announced: Int, animated: Int): EclatUiState {
+        fun toState(c: Choices, announced: Int, animated: Int): EclatUiState {
             val shown = Eclat.shown(enabled, reached, forced)
             val look = EclatLook(shown)
             return EclatUiState(
@@ -98,7 +110,7 @@ class EclatViewModel(
                 reached = reached,
                 enabled = enabled,
                 forced = forced,
-                theme = EclatTheme(look, sticker, tint),
+                theme = EclatTheme(look, c.sticker, c.tint, c.background),
                 announcement = Eclat.announcement(enabled, forced ?: reached, announced),
                 arrivals = if (enabled && shown > animated) look.arrivalsSince(animated) else emptySet(),
             )

@@ -1,6 +1,8 @@
 package com.idoz.taskmanager.ui.home
 
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.graphicsLayer
 import com.idoz.taskmanager.core.EclatAnnouncement
 import com.idoz.taskmanager.core.EclatElement
@@ -165,8 +167,22 @@ fun HomeScreen(
         val arrival = rememberEclatArrival(eclatArrivals, eclatBlocked, onEclatArrivalsPlayed)
         val top = padding.calculateTopPadding() + 16.dp
         Box(Modifier.fillMaxSize()) {
-        // Collines pastel du bas (palier 3), fixes derrière le contenu.
-        if (look.hills) EclatHills(look.saturatedStickers, arrival, Modifier.align(Alignment.BottomCenter))
+        // Fond du bas (palier 3 : collines ; palier 5 : collines ou gommettes, animé), fixe derrière le contenu.
+        if (look.hills) {
+            EclatBackdrop(
+                background = eclat.background,
+                saturated = look.saturatedStickers,
+                animated = look.animatedBackground,
+                arrival = arrival,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+        // Bas de l'en-tête et milieu du sélecteur Semaine / Mois, dans la fenêtre : la bande teintée
+        // descend de l'un à l'autre, bandeaux compris (FIN-01).
+        var headerBottom by remember { mutableStateOf(Float.NaN) }
+        var toggleMiddle by remember { mutableStateOf(Float.NaN) }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val fallback = with(density) { 12.dp.toPx() }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             // Marges intérieures (et non `padding`) : la bande d'en-tête peut monter jusqu'en haut de l'écran.
@@ -177,18 +193,23 @@ fun HomeScreen(
                 val tint = eclat.headerTint.tint()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = if (look.tintedHeader) {
-                        Modifier.testTag(TAG_ECLAT_HEADER).headerBand(
-                            tint,
-                            alpha = { arrival.headerAlpha.value },
-                            sheen = { arrival.sheen.value },
-                            sides = 20.dp,
-                            top = top,
-                            bottom = 12.dp,
-                        )
-                    } else {
-                        Modifier
-                    },
+                    modifier = Modifier.onGloballyPositioned { headerBottom = it.boundsInWindow().bottom }.then(
+                        if (look.tintedHeader) {
+                            Modifier.testTag(TAG_ECLAT_HEADER).headerBand(
+                                tint,
+                                alpha = { arrival.headerAlpha.value },
+                                sheen = { arrival.sheen.value },
+                                sides = 20.dp,
+                                top = top,
+                                bottom = {
+                                    val gap = toggleMiddle - headerBottom
+                                    if (gap.isNaN() || gap <= 0f) fallback else gap
+                                },
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
                 ) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -237,7 +258,13 @@ fun HomeScreen(
             if (state.pendingConflicts > 0) {
                 item { ConflictsBanner(state.pendingConflicts, onOpenConflicts) }
             }
-            item { ViewToggle(state.view, onSelect = viewModel::showView) }
+            item {
+                ViewToggle(
+                    state.view,
+                    onSelect = viewModel::showView,
+                    modifier = Modifier.onGloballyPositioned { toggleMiddle = it.boundsInWindow().center.y },
+                )
+            }
             item {
                 val month = state.view == PeriodKind.MONTH
                 WeekHeader(
@@ -793,9 +820,9 @@ private fun AddButton(onNewTask: () -> Unit, onNewAbsence: () -> Unit) {
 
 /** Bascule Semaine / Mois (US-16). */
 @Composable
-private fun ViewToggle(view: PeriodKind, onSelect: (PeriodKind) -> Unit) {
+private fun ViewToggle(view: PeriodKind, onSelect: (PeriodKind) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF0F0EA)).padding(3.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF0F0EA)).padding(3.dp),
     ) {
         listOf(PeriodKind.WEEK to "Semaine", PeriodKind.MONTH to "Mois").forEach { (kind, label) ->
             val selected = kind == view
