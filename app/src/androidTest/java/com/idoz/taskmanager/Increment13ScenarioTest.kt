@@ -25,6 +25,7 @@ import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.ui.home.TAG_ECLAT_CONFETTI
 import com.idoz.taskmanager.ui.home.TAG_ECLAT_HILLS
 import com.idoz.taskmanager.ui.home.TAG_SLOT_BADGE
+import com.idoz.taskmanager.ui.home.CATCH_UP_MESSAGE
 import com.idoz.taskmanager.ui.settings.TAG_NAME_COUNTER
 import com.idoz.taskmanager.ui.settings.TAG_NAME_SAVED
 import com.idoz.taskmanager.ui.settings.backgroundTag
@@ -39,7 +40,8 @@ import kotlin.test.assertEquals
 
 /**
  * Tests système de l'incrément 13 (PR 1) : prénom 20 caractères + bouton disquette (FIN-03),
- * fond du bas de l'accueil au palier 5 (ECL-11) ; PR 2 (0.13.1) : créneaux en une gommette (CRE). L'animation n'est pas vérifiée ici : la CI coupe
+ * fond du bas de l'accueil au palier 5 (ECL-11) ; PR 2 (0.13.1) : créneaux en une gommette (CRE) ;
+ * PR 3 (0.13.2) : rattraper une manquée (RAT). L'animation n'est pas vérifiée ici : la CI coupe
  * les animations de l'émulateur.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -153,5 +155,54 @@ class Increment13ScenarioTest {
         compose.onNodeWithText("Mois").performClick()
         compose.waitUntil(5_000) { count(hasTestTag(TAG_SLOT_BADGE)) == 0 }
         compose.waitUntil(5_000) { count(hasContentDescription("Balai")) == 3 } // 3 semaines dans la grille
+    }
+
+    private fun stateIs(value: String) =
+        androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, value)
+
+    /** Date ferme du lundi 14, manquée le 15 (jour où elle est devenue manquée). */
+    private fun missedOnMonday() = runBlocking {
+        clock.date = today.minusDays(1)
+        repository.createTask("Vitres", Schedule.Fixed(today.minusDays(1)), firm = true)
+        clock.date = today
+        repository.refreshStatuses()
+    }
+
+    /** RAT-01 : rattraper depuis le dialogue du jour, puis « Annuler ». */
+    @Test
+    fun rattraper_une_manquee_puis_annuler() {
+        missedOnMonday()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("manquée")) == 1 }
+        compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Rattrapable jusqu'au 22 déc."), 5_000)
+        compose.onNodeWithText("Je l'ai faite").performClick()
+        compose.waitUntilAtLeastOneExists(hasText(CATCH_UP_MESSAGE), 5_000)
+        compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("faite")) == 1 }
+        compose.onNodeWithText("Annuler").performClick()
+        compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("manquée")) == 1 }
+
+        // Rattrapée pour de bon : le dialogue dit quand.
+        compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
+        compose.onNodeWithText("Je l'ai faite").performClick()
+        compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("faite")) == 1 }
+        compose.waitUntilDoesNotExist(hasText(CATCH_UP_MESSAGE), 10_000)
+        compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Rattrapée le 15 déc. à 12 h 00"), 5_000)
+        compose.onNodeWithText("Je l'ai faite").assertDoesNotExist()
+    }
+
+    /** RAT-02 : au-delà du 7e jour, plus de bouton, sans message. */
+    @Test
+    fun plus_de_rattrapage_apres_7_jours() {
+        missedOnMonday()
+        clock.date = today.plusDays(8) // mercredi 23 : le délai finissait le 22
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithContentDescription("Semaine précédente").performClick()
+        compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("manquée")) == 1 }
+        compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Date ferme"), 5_000)
+        compose.onNodeWithText("Je l'ai faite").assertDoesNotExist()
+        compose.onNodeWithText("Rattrapable", substring = true).assertDoesNotExist()
     }
 }

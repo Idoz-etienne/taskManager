@@ -120,7 +120,7 @@ class Increment13Test {
         settings.setBackground(EclatBackground.STICKERS)
         val json = runBlocking { repo.exportJson("0.13.0", settings.preferences()) }
         val root = JSONObject(json)
-        assertEquals(5, root.getInt("formatVersion"))
+        assertEquals(BackupFormat.FORMAT_VERSION, root.getInt("formatVersion"))
         val eclat = root.getJSONObject("preferences").getJSONObject("eclat")
         assertEquals("STICKERS", eclat.getString("background"))
         val parsed = assertIs<ImportParse.Valid>(BackupFormat.parse(json)).data.preferences

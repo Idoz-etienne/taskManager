@@ -2,6 +2,19 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.13.2] – incrément 13, PR 3 « rattraper une tâche manquée »
+
+**Nouveau**
+- **Rattraper une tâche manquée** : dans le dialogue du jour, une tâche manquée montre « Rattrapable jusqu'au 22 déc. » et le bouton **« Je l'ai faite »**, du jour où elle est devenue manquée jusqu'au 7e jour suivant inclus (journée à 4 h). Elle passe au vert ; snackbar « Rattrapée : ça compte aussi. » avec **Annuler**. Le dialogue dit ensuite « Rattrapée le … à … ». Au-delà de 7 jours, le bouton disparaît.
+- Aussi pour une tâche manquée à cause d'une absence (choix « Manquée »), rattrapable 7 jours à partir du choix.
+- Une rattrapée compte au jour du rattrapage (statistiques, badges, popin comme une coche) ; elle ne « boucle » pas après coup une journée, une semaine ou un mois passés.
+
+**Base** : **v7** (jour où une tâche est devenue manquée, marque « rattrapée »). Les tâches manquées avant la mise à jour sont rattrapables jusqu'à 7 jours après le lendemain de leur fin.
+
+**Sauvegarde** : **format 6** (`missedOn`, `caughtUp`). Les sauvegardes plus anciennes s'importent (rien de rattrapé). Une sauvegarde 0.13.2 ne s'importe pas dans une version plus ancienne.
+
+**À tester avec soin** : rattraper autour de 4 h du matin et le 7e jour (M76), rattraper puis Annuler, badges et statistiques le jour du rattrapage (M77), mise à jour depuis la 0.13.1 avec des manquées existantes (M78).
+
 ## [0.13.1] – incrément 13, PR 2 « créneaux »
 
 **Modifié**

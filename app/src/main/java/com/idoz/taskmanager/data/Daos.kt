@@ -66,6 +66,7 @@ data class DoneRow(
     val doneAt: Long?,
     val endDate: Long? = null,
     val pinnedDate: Long? = null,
+    val caughtUp: Boolean = false,
 )
 
 @Dao
@@ -100,7 +101,7 @@ interface CategoryDao {
 private const val ROW_COLUMNS = """o.id AS occurrenceId, o.task_id AS taskId, t.name AS name, t.shape AS shape,
                t.color AS color, o.date AS date, o.end_date AS endDate, o.pinned_date AS pinnedDate,
                t.schedule_type AS scheduleType, o.status AS status, o.shifts AS shifts, t.firm AS firm,
-               t.away_ok AS awayOk, o.away_action AS awayAction, o.done_at AS doneAt"""
+               t.away_ok AS awayOk, o.away_action AS awayAction, o.done_at AS doneAt, o.missed_on AS missedOn, o.caught_up AS caughtUp"""
 
 @Dao
 interface OccurrenceDao {
@@ -200,7 +201,7 @@ interface OccurrenceDao {
         """
         SELECT o.task_id AS taskId, t.name AS name, t.shape AS shape, t.color AS color,
                t.category_id AS categoryId, t.active AS active, o.date AS date, o.done_at AS doneAt,
-               o.end_date AS endDate, o.pinned_date AS pinnedDate
+               o.end_date AS endDate, o.pinned_date AS pinnedDate, o.caught_up AS caughtUp
         FROM occurrence o INNER JOIN task t ON t.id = o.task_id
         WHERE o.status = 'DONE'
         ORDER BY o.id
@@ -222,7 +223,8 @@ interface OccurrenceDao {
 
     @Query(
         "UPDATE occurrence SET status = :status, done_at = :doneAt, " +
-            "already_done = CASE WHEN :status = 'DONE' THEN already_done ELSE 0 END WHERE id = :id",
+            "already_done = CASE WHEN :status = 'DONE' THEN already_done ELSE 0 END, " +
+            "caught_up = CASE WHEN :status = 'DONE' THEN caught_up ELSE 0 END WHERE id = :id",
     )
     suspend fun updateStatus(id: Long, status: String, doneAt: Long?)
 

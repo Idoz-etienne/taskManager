@@ -39,6 +39,8 @@ data class BadgeOccurrence(
     val shifts: Int = 0,
     val alreadyDone: Boolean = false,
     val ideal: Boolean = false,
+    /** Rattrapée (incrément 13, RAT-03) : compte au jour du rattrapage, ne boucle aucune journée passée. */
+    val caughtUp: Boolean = false,
 )
 
 /**
@@ -117,7 +119,7 @@ object BadgeEngine {
             val task = tasks[o.taskId]
             val doneDay = o.doneAt?.let(AppDay::of) ?: (o.pinnedDate ?: o.date)
             val slot = task?.slot ?: (o.endDate != o.date)
-            val planned = if (slot) doneDay else o.date
+            val planned = if (slot || o.caughtUp) doneDay else o.date
             if (!o.ideal && doneDay.isAfter(asOf)) null else Rec(o, task, planned, doneDay)
         }.sortedWith(compareBy({ it.doneDay }, { it.occ.doneAt }))
 
@@ -192,7 +194,7 @@ object BadgeEngine {
 
     /** Faite au jour [Ctx.asOf] (une idéale l'est toujours). */
     private fun isDone(o: BadgeOccurrence, c: Ctx): Boolean =
-        o.status == OccurrenceStatus.DONE && (o.ideal || (o.doneAt?.let(AppDay::of) ?: o.date) <= c.asOf)
+        o.status == OccurrenceStatus.DONE && !o.caughtUp && (o.ideal || (o.doneAt?.let(AppDay::of) ?: o.date) <= c.asOf)
 
     /**
      * Journées « tout est fait » (S08, S09, lot 2) : au moins une tâche prévue ce jour-là (date

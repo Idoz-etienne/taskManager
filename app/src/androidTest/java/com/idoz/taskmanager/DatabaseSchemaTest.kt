@@ -13,6 +13,7 @@ import com.idoz.taskmanager.data.MIGRATION_2_3
 import com.idoz.taskmanager.data.MIGRATION_3_4
 import com.idoz.taskmanager.data.MIGRATION_4_5
 import com.idoz.taskmanager.data.MIGRATION_5_6
+import com.idoz.taskmanager.data.MIGRATION_6_7
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -21,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
@@ -175,6 +177,28 @@ class DatabaseSchemaTest {
                     c.moveToFirst()
                     assertEquals(0, c.getInt(0))
                 }
+            }
+        }
+    }
+
+    /** Incrément 13 (RAT-04) : manquées sans jour de manque, rien de rattrapé. */
+    @Test
+    fun migration_6_7_rattrapage_vide_et_occurrences_intactes() {
+        context.deleteDatabase(dbName)
+        helper.createDatabase(dbName, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO task (id, name, shape, color, schedule_type, fixed_date, end_date, recurrence, " +
+                    "interval_weeks, firm, away_ok, active, created_at, category_id, shape_custom) VALUES (1, 'Balai', " +
+                    "'STAR', 'PEACH', 'FIXED', 20802, NULL, 'NONE', 1, 0, 0, 1, 0, NULL, 0)",
+            )
+            db.execSQL("INSERT INTO occurrence (id, task_id, date, status, done_at, shifts, already_done) VALUES (1, 1, 20802, 'MISSED', NULL, 0, 0)")
+        }
+        helper.runMigrationsAndValidate(dbName, 7, true, MIGRATION_6_7).use { db ->
+            db.query("SELECT status, missed_on, caught_up FROM occurrence").use { c ->
+                c.moveToFirst()
+                assertEquals("MISSED", c.getString(0))
+                assertTrue(c.isNull(1))
+                assertEquals(0, c.getInt(2))
             }
         }
     }

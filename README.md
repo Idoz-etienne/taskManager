@@ -187,6 +187,15 @@ Variante « badge Xj » choisie le 17 déc. (C1 à C4).
 - **CRE-05** : créneau « domicile uniquement » pendant une absence : gommette sur le 1er jour libre à partir d'aujourd'hui ; le badge compte les jours restants, absence comprise.
 - Inchangés : jour fixé, créneau en retard, créneau manqué ou annulé, « À faire aujourd'hui », dialogue du jour (le créneau y figure sur chacun de ses jours, pour fixer un jour).
 
+### Incrément 13, PR 3 : rattraper une tâche manquée (0.13.2)
+
+Choix M1 à M6 du 17 déc. (proposition retenue).
+
+- **RAT-01 Rattraper depuis le dialogue du jour** : sur une manquée encore rattrapable, détail « Rattrapable jusqu'au JJ mois » et bouton « Je l'ai faite » (aucune autre occurrence ne l'a) ; toucher : faite maintenant, gommette verte, détail « Rattrapée le JJ mois à HH h MM » ; snackbar « Rattrapée : ça compte aussi. » avec « Annuler » (redevient manquée, même délai) ; les occurrences suivantes ne bougent pas.
+- **RAT-02 Délai** : du jour où l'occurrence devient manquée (date fixe : le lendemain de sa date ; créneau : début de l'occurrence suivante ; choix « Manquée » d'une absence : le jour du choix) jusqu'au 7e jour suivant inclus, en journée Hokori ; au-delà, plus de bouton, sans message. Jour enregistré même si l'app n'a pas été ouverte ce jour-là.
+- **RAT-03 Stats et badges** : compte au jour et à l'heure du rattrapage ; évalue les badges (popin) ; ne boucle pas une journée, une semaine ou un mois passés.
+- **RAT-04 Sauvegarde** : base v7 (`missed_on`, `caught_up`), export format 6 ; import des formats 1 à 6 (sans marqueur : rien de rattrapé).
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -366,6 +375,9 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment13ScenarioTest.palier_4_pas_de_choix_du_fond` | ECL-11 |
 | `Increment13ScenarioTest.palier_5_fond_gommettes` | ECL-11 |
 | `Increment13ScenarioTest.creneau_une_gommette_badge_et_absence` | CRE-05, CRE-01, CRE-02 |
+| `Increment13ScenarioTest.rattraper_une_manquee_puis_annuler` | RAT-01 |
+| `Increment13ScenarioTest.plus_de_rattrapage_apres_7_jours` | RAT-02 |
+| `DatabaseSchemaTest.migration_6_7_rattrapage_vide_et_occurrences_intactes` | RAT-04 |
 | `Increment2ScenarioTest.demo_creneau_hebdomadaire_puis_jour_fixe` (mis à jour) | CRE-01, CRE-04, US-15 |
 | `Increment3ScenarioTest.creneau_en_retard_sur_aujourd_hui_puis_fait_d_un_swipe` (mis à jour) | CRE-03, US-22 |
 
@@ -512,5 +524,7 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `EclatTest` | ECL-01 (seuils, ne redescend jamais), ECL-02 à ECL-07 (rendu par palier, niveau), ECL-08 (annonce, personnalisations, arrivées à animer), ECL-09/10 (éteint, palier forcé) |
 | `app` `increment12.EclatTest` | ECL-01 (palier retenu, remise à zéro), ECL-06/07 (choix pris en compte une fois débloqués), ECL-08 (annonce et animation une seule fois), ECL-09, ECL-10, ECL-05 (écarts de couleur des pastels saturés), sauvegarde format 4 (aller-retour, ancienne sauvegarde, valeurs refusées) |
 | `core` `EclatTest` (inc.13) | ECL-11, ECL-12 (choix et animation du fond au palier 5, niveau inchangé, annonce) |
+| `core` `CatchUpTest` | RAT-02 (jour de manque, bornes du délai), RAT-01 (seule une manquée), RAT-03 (stats au jour du rattrapage, badges : cumuls oui, journée passée non) |
+| `app` `increment13.CatchUpRepositoryTest` | RAT-01 (rattraper, annuler, refus), RAT-02 (jour de manque enregistré, app ouverte plus tard, délai dépassé), RAT-04 (format 6, ancienne sauvegarde) |
 | `core` `SlotBadgeTest` | CRE-01 à CRE-05, cas inchangés (jour fixé, retard, manqué, date fixe) |
 | `app` `increment13.Increment13Test` | FIN-03 (prénom coupé à 20), ECL-11 (fond par défaut, gardé, appliqué au palier 5), ECL-12 (niveau), sauvegarde format 5 (fond, format 4 sans fond, fond inconnu refusé), CRE-03 (jour de réalisation lu avec l'occurrence) |

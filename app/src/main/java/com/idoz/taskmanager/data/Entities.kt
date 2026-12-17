@@ -87,6 +87,10 @@ data class OccurrenceEntity(
     @ColumnInfo(name = "origin_shifts") val originShifts: Int? = null,
     /** Faite par « Déjà faite » depuis la notification de décalage (badge R05, incrément 11). */
     @ColumnInfo(name = "already_done", defaultValue = "0") val alreadyDone: Boolean = false,
+    /** Jour où elle est devenue manquée (incrément 13, RAT-02) ; null avant la 0.13.2. */
+    @ColumnInfo(name = "missed_on") val missedOn: Long? = null,
+    /** Manquée puis rattrapée (incrément 13, RAT-01) ; [doneAt] = heure du rattrapage. */
+    @ColumnInfo(name = "caught_up", defaultValue = "0") val caughtUp: Boolean = false,
 )
 
 /** Absence (US-26). Dates en jours depuis le 1970-01-01, bornes incluses. */
@@ -117,6 +121,9 @@ data class OccurrenceRow(
     val awayAction: String?,
     /** Heure de réalisation (incrément 13 : jour de la gommette d'un créneau fait). */
     val doneAt: Long? = null,
+    /** Rattrapage (incrément 13, RAT-01, RAT-02). */
+    val missedOn: Long? = null,
+    val caughtUp: Boolean = false,
 )
 
 /**
