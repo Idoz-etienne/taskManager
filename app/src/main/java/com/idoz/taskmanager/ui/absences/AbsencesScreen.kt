@@ -103,9 +103,10 @@ fun AbsencesScreen(
     LaunchedEffect(focusForm) {
         if (focusForm) {
             scroll.animateScrollTo(0)
-            repeat(20) {
-                if (nameFocused) return@repeat
-                runCatching { nameFocus.requestFocus() }
+            // Pendant 2 s, on (re)demande le focus s'il n'est pas là : le menu « Ajouter » qui se
+            // ferme peut le prendre ou le reprendre juste après l'arrivée sur l'écran.
+            repeat(40) {
+                if (!nameFocused) runCatching { nameFocus.requestFocus() }
                 delay(50)
             }
             viewModel.formFocused()
