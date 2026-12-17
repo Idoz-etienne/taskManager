@@ -139,10 +139,20 @@ D'après les maquettes validées le 17 déc. (variante A).
 - **US-61 Date ou créneau au calendrier** : le calendrier est dans le formulaire. Touchez **1 jour** pour une date fixe, **2 jours** pour un créneau (premier et dernier, dans n'importe quel ordre) ; un 3ᵉ toucher recommence, retoucher la date seule la désélectionne, lien **Effacer**. La 1ʳᵉ date reste choisie quand on change de mois. Jours passés en gris clair : ceux du mois en cours restent touchables pour commencer un **créneau en cours** (règle gardée le 17 déc.), mais une **date seule passée est refusée** (message, Enregistrer gris) ; mois précédents fermés, sauf la date d'origine d'une tâche modifiée. Aujourd'hui cerclé. Mensuel à partir du 29 : « Le 31 du mois (ou le dernier jour) ». Une nouvelle tâche s'ouvre **sans date** (décision du 17 déc.) : Répétition et Faisable hors domicile grisés, Date ferme masquée (affichée seulement pour une date fixe), Enregistrer gris. Le bouton + ouvre le calendrier sur le mois de la période affichée. Résumé : « Date fixe : jeudi 24 décembre », « Créneau : du lundi 21 au mercredi 30 déc. · 10 jours ».
 - **US-62 Répétition en onglets** : Aucune / Semaines / Mois. Semaines : compteur « Chaque semaine » à « Toutes les 52 semaines ». Mois : « Le 24 du mois » ou « Le 4e jeudi ». Un rythme impossible pour la longueur du créneau est expliqué et bloque l'enregistrement (« − » bloqué au minimum de semaines).
 - **US-63 3 prochaines occurrences** : lien « Afficher les 3 prochaines occurrences » sous le résumé, avec une répétition (sans tenir compte des absences).
-- **US-64 Absences dans le calendrier** : jours hachurés et légende « Absence prévue (26–29 déc.) ». Une date fixe dans une absence, ou un créneau entièrement dans des absences, coche **Faisable hors domicile** d'office ; l'interrupteur est verrouillé et un toucher affiche « Impossible de décocher… ».
+- **US-64 Absences dans le calendrier** : jours hachurés et légende « Absence prévue (26–29 déc.) » (devenue une astuce en 0.11.0). Une date fixe dans une absence, ou un créneau entièrement dans des absences, coche **Faisable hors domicile** d'office ; l'interrupteur est verrouillé et un toucher affiche « Impossible de décocher… ».
 - **Choix de la PR 20 tranchés** : une tâche compte pour son **jour prévu** dans les statistiques (date fixe : cochée en avance, elle compte pour le jour à venir ; **créneau : jour où il a été fait**) ; accueil par priorité **retour d'absence › 1er du mois › lundi › retard**, « Bon retour » à la **1re ouverture après l'absence** (toute cette journée) ; petit mot après une tâche **tiré au hasard**, sans le nom de la tâche ; « Moins de poussière, plus de fierté ? » et « Vous en faites déjà beaucoup, ça compte. » et « Pas besoin de perfection, juste de régularité. » remplacent trois anciens messages (genrés ou avec « bravo ») ; **points ronds gris clair aussi en vue semaine** (et dans la liste du jour).
 - Statistiques : variante A gardée (absences hachurées), bascule A/B retirée. Absences : le texte « hachures / » à côté de la croix est retiré, l'échantillon reste.
 - Outils de test : **Générer un historique** crée 100 tâches (≈ 70 faites dont certaines après 1 ou 2 décalages, ≈ 25 manquées, 5 en retard aujourd'hui). Base inchangée (v5), export inchangé.
+
+### Incrément 11 : badges (0.11.0)
+
+D'après les maquettes, décisions et textes validés le 17 déc.
+
+- **BAD-01 Moteur** (`core` `BadgeEngine`, `BadgeCatalog`) : 50 badges (12 « Chaque année » S01–S12, 30 surprises R01–R30, 8 Héritage H01–H08). Jour **prévu** pour les périodes, heure réelle pour R09/R13/R14, jour réel pour R02 ; journée « tout est fait » = au moins 1 tâche prévue ce jour, toutes faites ; semaine pleine lundi–dimanche ; « avant 9 h » = 4 h–9 h, « après 20 h » = 20 h–4 h. Un badge gagné ne se perd jamais.
+- **BAD-02 Tirage** : 12 surprises tirées à la 1re ouverture de l'année parmi celles **atteignables** avec les tâches actives (moins s'il n'y en a pas assez) ; à partir de septembre, une surprise devenue impossible est remplacée sans bruit.
+- **BAD-03 Stockage et sauvegarde** : base v6 (tables `badge`, `badge_draw`), export **format 3** (badges, tirages, date de début = création de la plus ancienne tâche). Une sauvegarde plus ancienne s'importe : badges recalculés.
+- **BAD-04 Galerie** (menu › Badges, après Statistiques), **BAD-05 Fiche**, **BAD-06 Popin** juste après la coche ou à l'ouverture suivante, **BAD-07 Animations** (visuels WebP rendus des SVG validés par `tools/badges/`, coupées si « supprimer les animations »), **BAD-08 Outils de test** : débloquer, effacer, refaire le tirage.
+- **FORM-01** : toucher hors du champ « Nom » ferme le clavier. **FORM-02** : zone sous le calendrier : astuce (une autre à chaque ouverture), hachures expliquées si le mois a une absence, erreur de date en rouge avec la date fautive cerclée.
 
 ### Code visuel des gommettes
 
@@ -157,7 +167,7 @@ D'après les maquettes validées le 17 déc. (variante A).
 
 ### Ensuite
 
-Motivation B : badges et éclat (visuels validés).
+Incrément 12 : éclat et personnalisations.
 
 
 
@@ -304,6 +314,14 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment10ScenarioTest.retoucher_effacer_et_creneau_sur_deux_mois` | US-61 |
 | `Increment10ScenarioTest.jour_d_absence_hors_domicile_coche_d_office_et_verrouille` | US-64, US-06 |
 | `Increment10ScenarioTest.accueil_bon_retour_a_la_premiere_ouverture_apres_l_absence` | US-57 (choix PR 20 n° 5) |
+| `Increment11ScenarioTest.galerie_vide_sans_heritage` | BAD-04 |
+| `Increment11ScenarioTest.popin_a_l_ouverture_puis_galerie_et_fiche` | BAD-06, BAD-04, BAD-05 |
+| `Increment11ScenarioTest.popin_fermee_ne_revient_pas` | BAD-06 |
+| `Increment11ScenarioTest.popin_plus_n_puis_heritage_dans_la_galerie` | BAD-06, BAD-04, BAD-08 |
+| `Increment11ScenarioTest.formulaire_astuce_puis_erreur_de_date` | FORM-02 |
+| `Increment11ScenarioTest.formulaire_astuce_sur_les_absences` | FORM-02 |
+| `Increment11ScenarioTest.formulaire_toucher_le_calendrier_ferme_le_clavier` | FORM-01 |
+| `DatabaseSchemaTest.migration_5_6_badges_vides_et_occurrences_intactes` | BAD-03 |
 
 ### Tests unitaires (incrément 1)
 
@@ -431,3 +449,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `EncouragementsTest` (inc.10) | US-57 : priorité retour › 1er du mois › lundi › retard, retour à la 1re ouverture et toute la journée, mise en place ; US-58 : tirage au hasard sans répétition ; 2 messages reformulés |
 | `app` `MotivationTest` (inc.10) | Variante A, historique à 100 tâches en base, retour d'absence 6 jours après, lundi avant retard, petit mot au hasard |
 | `app` `DebugToolsTest` (inc.10) | « Générer un historique » : 100 tâches, 4 tâches « (test) », retards du jour |
+
+### Tests unitaires (incrément 11, badges)
+
+| Classe | User stories |
+|---|---|
+| `core` `BadgeEngineTest` | BAD-01 (catalogue, chaque critère gagné / pas encore, règle des 75 %, jour prévu, frontière 4 h, 31 déc. / 1er janv., absences neutres, date de gain), BAD-02 (tirage, atteignabilité, moins de 12, remplacement à partir de septembre) |
+| `core` `BadgeAnimationTest` | BAD-07 (courbes, clés, paliers, remplissage avant / après, durée) |
+| `app` `BadgeRepositoryTest` | BAD-01/03 (gagné, vu, jamais retiré), BAD-04 (galerie), BAD-08 (outils), BAD-03 (export format 3, import avec et sans badges, code inconnu refusé) |
+| `app` `TaskFormIncrement10Test` (inc.11) | FORM-02 : texte de l'astuce sur les absences |

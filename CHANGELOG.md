@@ -2,6 +2,27 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.11.0] – incrément 11 « badges »
+
+**Nouveau**
+- **Badges** : chaque année, 24 badges à gagner (12 « Chaque année » + jusqu'à 12 **surprises** tirées au sort à la 1re ouverture de l'année parmi celles atteignables), et 8 badges **Héritage** cumulés depuis vos débuts. Un badge gagné ne se perd jamais.
+- Entrée **Badges** dans le menu, après Statistiques : série de l'année (« N badges sur 24 »), Héritage (dès le 1er gagné), années passées. Badge non gagné : silhouette grise sans nom.
+- **Fiche** d'un badge gagné : grand badge animé, texte, « Comment : … », date de gain, « Rejouer l'animation ».
+- **Popin** juste après avoir coché la tâche qui fait gagner un badge (plusieurs badges dans la même popin) ; badges gagnés hors de l'app (coche depuis une notification, anniversaire) : popin à l'ouverture suivante. Les badges déjà mérités par votre historique arrivent dans la popin à la 1re ouverture.
+- Animations de déblocage (gris → fond révélé → élément qui apparaît ; étoiles une à une pour l'Héritage), coupées si le téléphone est réglé sur « supprimer les animations ».
+- À partir de septembre, une surprise devenue impossible est remplacée sans bruit par une surprise encore atteignable.
+
+**Modifié**
+- Formulaire de tâche : toucher le calendrier, une catégorie ou tout autre élément que le nom **ferme le clavier**.
+- Sous le calendrier, la légende des absences est remplacée par une **zone d'aide** : une astuce (différente à chaque ouverture), l'explication des hachures si le mois contient une absence, ou l'**erreur de date en rouge** (date fautive cerclée de rouge).
+
+**Outils de test (APK debug)**
+- Badges : **Débloquer tous les badges**, **Effacer tous les badges**, **Refaire le tirage des surprises**.
+
+**Base** : v6 (tables `badge` et `badge_draw`, colonne `already_done`), migration v5 → v6. **Format d'export 3** (badges gagnés, tirages, date de début) ; les sauvegardes 1 et 2 s'importent (badges recalculés depuis l'historique). Une sauvegarde 0.11.0 ne s'importe pas dans une version plus ancienne.
+
+**À tester avec soin** : la popin à la 1re ouverture après la mise à jour (M59), cocher puis annuler (M60), les animations au doigt et avec « supprimer les animations » (M63), la sauvegarde avec badges (M64), le clavier du formulaire (M65).
+
 ## [0.10.0] – incrément 10 « formulaire date / créneau »
 
 **Nouveau**
