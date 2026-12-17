@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,8 +66,10 @@ fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     var replay by remember(cell) { mutableIntStateOf(0) }
     Box(
+        // Toucher le voile ferme la fiche. Pas de `clickable` ici : il fusionnerait la sémantique
+        // de toute la fiche (boutons, textes) dans le voile.
         Modifier.fillMaxSize().background(Ink.copy(alpha = 0.45f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+            .pointerInput(onClose) { detectTapGestures { onClose() } },
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
