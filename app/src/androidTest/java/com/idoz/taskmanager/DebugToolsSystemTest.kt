@@ -196,6 +196,9 @@ class DebugToolsSystemTest {
     @Test
     fun reveil_dans_2_min_programme_une_vraie_alarme() {
         launch()
+        // Un réveil avant 4 h est ignoré (0.7.0) : lancé la nuit en heure réelle, le test échouait.
+        // On place d'abord l'app à 9 h 29.
+        click("9 h 29")
         click("Réveil dans 2 min")
         waitForMessage(
             "Réveil simulé dans 2 min environ, rappel du jour réarmé : il part à cette heure " +
