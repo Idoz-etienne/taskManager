@@ -1,5 +1,6 @@
 package com.idoz.taskmanager.ui.absences
 
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -99,14 +100,19 @@ fun AbsencesScreen(
     val focusForm by viewModel.focusForm.collectAsStateWithLifecycle()
     // 0.8.1 : depuis le bouton +, le curseur va dans le nom (réessayé tant que le champ n'est pas prêt).
     val nameFocus = remember { FocusRequester() }
+    val view = LocalView.current
     var nameFocused by remember { mutableStateOf(false) }
     LaunchedEffect(focusForm) {
         if (focusForm) {
             scroll.animateScrollTo(0)
             // Pendant 2 s, on (re)demande le focus s'il n'est pas là : le menu « Ajouter » qui se
             // ferme peut le prendre ou le reprendre juste après l'arrivée sur l'écran.
-            repeat(40) {
-                if (!nameFocused) runCatching { nameFocus.requestFocus() }
+            delay(300) // fin de la fermeture du menu « Ajouter »
+            repeat(60) {
+                if (!nameFocused) {
+                    view.requestFocus() // la vue Compose doit avoir le focus Android pour le donner au champ
+                    runCatching { nameFocus.requestFocus() }
+                }
                 delay(50)
             }
             viewModel.formFocused()
