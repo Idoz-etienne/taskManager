@@ -102,7 +102,7 @@ class DemoScenarioTest {
 
         // Cocher d'un swipe : la ligne quitte la liste, « Annuler » est proposé.
         compose.onNodeWithText("Payer le loyer").performTouchInput { swipeRight() }
-        waitForText("« Payer le loyer » faite")
+        waitForText("« Payer le loyer » faite", substring = true)
         waitForText("Rien de prévu aujourd'hui", substring = true)
         // La gommette reste dans la semaine (en vert).
         compose.onNodeWithContentDescription("Payer le loyer", useUnmergedTree = true).assertIsDisplayed()

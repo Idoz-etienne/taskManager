@@ -172,3 +172,14 @@ internal fun OccurrenceEntity.adapted(o: Occurrence, action: String) = copy(
     originPinned = pinnedDate,
     originShifts = shifts,
 )
+
+/** Occurrence faite pour les statistiques ; l'heure de réalisation est relue en heure locale. */
+internal fun DoneRow.toDoneRecord(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()) = com.idoz.taskmanager.core.DoneRecord(
+    taskId = taskId,
+    taskName = name,
+    sticker = Sticker(StickerShape.valueOf(shape), StickerColor.valueOf(color)),
+    categoryId = categoryId,
+    taskActive = active,
+    date = date.toDate(),
+    doneAt = doneAt?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime() },
+)

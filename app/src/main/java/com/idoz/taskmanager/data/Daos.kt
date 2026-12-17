@@ -53,6 +53,18 @@ interface TaskDao {
 
 data class StickerRow(val shape: String, val color: String)
 
+/** Ligne des statistiques (incrément 9) : une occurrence faite et sa tâche. */
+data class DoneRow(
+    val taskId: Long,
+    val name: String,
+    val shape: String,
+    val color: String,
+    val categoryId: Long?,
+    val active: Boolean,
+    val date: Long,
+    val doneAt: Long?,
+)
+
 @Dao
 interface CategoryDao {
     @Insert
@@ -179,6 +191,18 @@ interface OccurrenceDao {
 
     @Query("SELECT * FROM occurrence WHERE id = :id")
     suspend fun byId(id: Long): OccurrenceEntity?
+
+    /** Statistiques (incrément 9) : toutes les occurrences faites, avec leur tâche (active ou non). */
+    @Query(
+        """
+        SELECT o.task_id AS taskId, t.name AS name, t.shape AS shape, t.color AS color,
+               t.category_id AS categoryId, t.active AS active, o.date AS date, o.done_at AS doneAt
+        FROM occurrence o INNER JOIN task t ON t.id = o.task_id
+        WHERE o.status = 'DONE'
+        ORDER BY o.id
+        """
+    )
+    fun observeDone(): Flow<List<DoneRow>>
 
     @Query("SELECT * FROM occurrence WHERE task_id = :taskId ORDER BY date, id")
     suspend fun forTask(taskId: Long): List<OccurrenceEntity>

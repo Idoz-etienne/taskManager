@@ -2,6 +2,7 @@ package com.idoz.taskmanager.debugtools
 
 import com.idoz.taskmanager.TaskManagerApp
 import com.idoz.taskmanager.core.AppDay
+import com.idoz.taskmanager.core.HistorySample
 import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.SimulatedTime
 import com.idoz.taskmanager.core.SimulatedAlarm
@@ -13,6 +14,7 @@ import com.idoz.taskmanager.data.TaskRepository
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import kotlin.random.Random
 
 /**
  * Actions du menu « Outils de test » (variante debug). Chaque réglage du temps est suivi de
@@ -27,6 +29,7 @@ class DebugTools(
     private val notifier: Notifier,
     private val realNow: () -> LocalDateTime = LocalDateTime::now,
     private val realNextAlarm: () -> LocalDateTime? = { null },
+    private val random: () -> Random = { Random(System.nanoTime()) },
 ) {
     data class State(
         val realDate: LocalDate,
@@ -128,6 +131,23 @@ class DebugTools(
         return notices.size
     }
 
+    /**
+     * Statistiques (incrément 9) : ajoute un historique fictif de [HistorySample.COUNT] tâches
+     * faites sur [HistorySample.WEEKS] semaines, réparties sur 4 tâches « (test) ». Les tâches
+     * sont rangées dans les catégories existantes, à tour de rôle (la dernière sans catégorie).
+     * Renvoie le nombre de tâches faites ajoutées.
+     */
+    suspend fun generateHistory(): Int {
+        val repo = repository()
+        val entries = HistorySample.generate(repo.appNow(), random())
+        val categories = repo.categories()
+        entries.groupBy { it.task }.toSortedMap().forEach { (i, list) ->
+            val category = if (i < HistorySample.TASKS - 1) categories.getOrNull(i % maxOf(categories.size, 1)) else null
+            repo.addDoneHistory("${HISTORY_NAMES[i]} (test)", category?.id, list.map { it.at })
+        }
+        return entries.size
+    }
+
     /** Remet le temps réel et l'alarme réelle. */
     suspend fun resetAll() {
         settings.clear()
@@ -141,6 +161,9 @@ class DebugTools(
     }
 
     companion object {
+        /** Noms des tâches de l'historique fictif, de la plus faite à la moins faite. */
+        val HISTORY_NAMES = listOf("Vaisselle", "Balai", "Lessive", "Courses")
+
         fun from(app: TaskManagerApp, realNextAlarm: () -> LocalDateTime?) = DebugTools(
             settings = DebugSettings(app),
             repository = { app.repository },

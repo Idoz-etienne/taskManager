@@ -20,25 +20,34 @@ private val HatchColor = Color(0x333C4048)
 
 fun Modifier.hatched(hatch: Hatch?): Modifier = if (hatch == null) this else drawBehind { drawHatch(hatch) }
 
+/**
+ * Écart des hachures diagonales, mesuré à l'horizontale. Leur écart réel (perpendiculaire aux
+ * traits) est step / √2 ≈ 5 dp : les hachures droites utilisent ce même écart réel, pour que
+ * les 4 directions paraissent aussi denses (incrément 9, retour sur l'incrément 7).
+ */
+private val DiagonalStep = 7.dp
+internal val StraightStep = 5.dp
+
 private fun DrawScope.drawHatch(hatch: Hatch) {
-    val step = 7.dp.toPx()
+    val step = DiagonalStep.toPx()
+    val straight = StraightStep.toPx()
     val stroke = 1.2.dp.toPx()
     val w = size.width
     val h = size.height
     clipRect {
         when (hatch) {
             Hatch.HORIZONTAL -> {
-                var y = step / 2
+                var y = straight / 2
                 while (y < h) {
                     drawLine(HatchColor, Offset(0f, y), Offset(w, y), stroke)
-                    y += step
+                    y += straight
                 }
             }
             Hatch.VERTICAL -> {
-                var x = step / 2
+                var x = straight / 2
                 while (x < w) {
                     drawLine(HatchColor, Offset(x, 0f), Offset(x, h), stroke)
-                    x += step
+                    x += straight
                 }
             }
             // « / » : monte vers la droite.

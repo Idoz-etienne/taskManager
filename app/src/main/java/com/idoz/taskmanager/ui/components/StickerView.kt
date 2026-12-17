@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +33,8 @@ import kotlin.math.sin
  * Gommette : forme + couleur de la tâche ; la couleur cède la place au statut (vert, rouge, gris).
  * [outline] : contour noir du jour fixé (US-15), pointillé d'un retard (US-22) ou d'un fantôme (US-20).
  * [stateDescription] : statut lu par l'accessibilité (et les tests système).
+ * [monthStyle] : petite gommette de la vue mois (incrément 9) ; ses contours pointillés (retard,
+ * fantôme) sont de vrais points ronds, en gris clair, au lieu de tirets.
  */
 @Composable
 fun StickerView(
@@ -42,6 +45,7 @@ fun StickerView(
     contentDescription: String? = null,
     outline: StickerOutline = StickerOutline.PLAIN,
     stateDescription: String? = null,
+    monthStyle: Boolean = false,
 ) {
     val fill = when (status) {
         OccurrenceStatus.TODO -> sticker.color.toColor()
@@ -60,6 +64,14 @@ fun StickerView(
     Canvas(modifier.size(size).then(semantics)) {
         val path = shapePath(sticker.shape, this.size)
         val dotted = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.dp.toPx()))
+        if (monthStyle && (outline == StickerOutline.LATE || outline == StickerOutline.GHOST)) {
+            // Vue mois : points ronds (trait quasi nul + bout rond), gris clair.
+            if (outline == StickerOutline.LATE) drawPath(path, fill, style = Fill)
+            val width = 1.3.dp.toPx()
+            val dots = PathEffect.dashPathEffect(floatArrayOf(0.01f, 2.2.dp.toPx()))
+            drawPath(path, MonthDotGrey, style = Stroke(width = width, cap = StrokeCap.Round, pathEffect = dots))
+            return@Canvas
+        }
         when (outline) {
             StickerOutline.PLAIN -> {
                 drawPath(path, fill, style = Fill)
@@ -79,6 +91,9 @@ fun StickerView(
         }
     }
 }
+
+/** Gris clair des pointillés en vue mois (incrément 9). */
+internal val MonthDotGrey = Color(0xFF9EA2AB)
 
 private fun Color.darken(): Color =
     copy(red = red * 0.8f, green = green * 0.8f, blue = blue * 0.8f)

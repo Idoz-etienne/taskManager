@@ -43,6 +43,8 @@ import com.idoz.taskmanager.ui.tasks.TaskListScreen
 import com.idoz.taskmanager.ui.tasks.TaskListViewModel
 import com.idoz.taskmanager.ui.theme.TaskManagerTheme
 import com.idoz.taskmanager.ui.settings.SettingsScreen
+import com.idoz.taskmanager.ui.stats.StatsScreen
+import com.idoz.taskmanager.ui.stats.StatsViewModel
 import com.idoz.taskmanager.core.PeriodKind
 
 /**
@@ -58,6 +60,7 @@ private object Nav {
     const val CONFLICTS = "CONFLICTS"
     const val SETTINGS = "SETTINGS"
     const val CATEGORIES = "CATEGORIES"
+    const val STATS = "STATS"
     fun edit(id: Long) = "EDIT:$id"
 }
 
@@ -130,6 +133,7 @@ class MainActivity : ComponentActivity() {
             initializer { AbsencesViewModel(repository) }
             initializer { ConflictsViewModel(repository) }
             initializer { CategoriesViewModel(repository) }
+            initializer { StatsViewModel(repository, app.settings.statsAbsencesVisible) }
         }
         setContent {
             TaskManagerTheme {
@@ -143,6 +147,7 @@ class MainActivity : ComponentActivity() {
                     val absences: AbsencesViewModel = viewModel(factory = factory)
                     val conflicts: ConflictsViewModel = viewModel(factory = factory)
                     val categories: CategoriesViewModel = viewModel(factory = factory)
+                    val stats: StatsViewModel = viewModel(factory = factory)
 
                     fun push(s: String) {
                         stack = "$stack/$s"
@@ -195,6 +200,7 @@ class MainActivity : ComponentActivity() {
                                 push(Nav.TASKS)
                             },
                             onOpenCategories = { push(Nav.CATEGORIES) },
+                            onOpenStats = { push(Nav.STATS) },
                             onOpenBackup = {
                                 backup.reset()
                                 push(Nav.BACKUP)
@@ -227,6 +233,7 @@ class MainActivity : ComponentActivity() {
                         screen == Nav.CONFLICTS -> ConflictsScreen(conflicts, onBack = ::pop)
                         screen == Nav.SETTINGS -> SettingsScreen(app.settings, onBack = ::pop)
                         screen == Nav.CATEGORIES -> CategoriesScreen(categories, onBack = ::pop)
+                        screen == Nav.STATS -> StatsScreen(stats, onBack = ::pop)
                     }
                 }
             }

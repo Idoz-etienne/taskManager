@@ -30,6 +30,8 @@ import com.idoz.taskmanager.core.ConflictOption
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.Occurrence
 import com.idoz.taskmanager.core.isRecurring
+import com.idoz.taskmanager.core.Stats
+import com.idoz.taskmanager.core.StatsSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -87,6 +89,9 @@ class TaskRepository(
     private val categoryDao = db.categoryDao()
 
     fun today(): LocalDate = clock.today()
+
+    /** Heure de l'app (simulée dans les Outils de test). */
+    fun appNow(): java.time.LocalDateTime = clock.now()
 
     /** Gommettes des tâches actives (choix de gommette, US-07). */
     fun observeUsedStickers(): Flow<List<com.idoz.taskmanager.core.Sticker>> =
@@ -547,6 +552,49 @@ class TaskRepository(
     fun observeCalendar(): Flow<AbsenceCalendar> = observeAbsences().map(::AbsenceCalendar)
 
     fun observePendingCount(): Flow<Int> = occurrenceDao.observePendingCount()
+
+    /**
+     * Outils de test (incrément 9, APK debug) : crée la tâche ponctuelle [rawName] et lui
+     * ajoute une occurrence faite à chaque instant de [doneAt] (heure de l'app). Sert à
+     * remplir l'écran Statistiques sans cocher à la main pendant des semaines.
+     */
+    suspend fun addDoneHistory(rawName: String, categoryId: Long?, doneAt: List<java.time.LocalDateTime>) {
+        if (doneAt.isEmpty()) return
+        val zone = ZoneId.systemDefault()
+        db.withTransaction {
+            val used = taskDao.activeStickers().map { it.toSticker() }
+            val category = categoryId?.let { categoryDao.byId(it) }?.toCategory()
+            val sticker = category?.let { CategoryRules.stickerFor(it.shape, null, used) } ?: StickerAllocator.allocate(used)
+            val first = doneAt.minOf { com.idoz.taskmanager.core.AppDay.of(it) }
+            val taskId = taskDao.insert(
+                TaskEntity(
+                    name = TaskRules.normalizeName(rawName),
+                    shape = sticker.sticker.shape.name,
+                    color = sticker.sticker.color.name,
+                    scheduleType = TYPE_FIXED,
+                    startDate = first.toEpochDay(),
+                    createdAt = now(),
+                    categoryId = category?.id,
+                ),
+            )
+            occurrenceDao.insertAll(
+                doneAt.map {
+                    OccurrenceEntity(
+                        taskId = taskId,
+                        date = com.idoz.taskmanager.core.AppDay.of(it).toEpochDay(),
+                        status = OccurrenceStatus.DONE.name,
+                        doneAt = it.atZone(zone).toInstant().toEpochMilli(),
+                    )
+                },
+            )
+        }
+    }
+
+    /** Statistiques (incrément 9) : occurrences faites, catégories et absences, tenues à jour. */
+    fun observeStats(today: LocalDate): Flow<StatsSummary> =
+        combine(occurrenceDao.observeDone(), observeCategories(), observeCalendar()) { done, categories, calendar ->
+            Stats.summarize(done.map { it.toDoneRecord() }, today, categories, calendar)
+        }
 
     /** Absence dont le bloc commence aujourd'hui (notification du premier jour, US-33), et la fin du bloc. */
     suspend fun absenceStartingToday(): Pair<Absence, LocalDate>? {
