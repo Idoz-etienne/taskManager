@@ -241,8 +241,18 @@ class Increment7ScenarioTest {
         compose.onNodeWithContentDescription("Ajouter").performClick()
         compose.onNodeWithText("Nouvelle absence").performClick()
         waitForText("Mes absences")
-        compose.waitUntil(5_000) {
-            compose.onAllNodes(hasSetTextAction() and isFocused(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasSetTextAction() and isFocused(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            // Diagnostic : arbre sémantique dans le message d'échec.
+            throw AssertionError(
+                "Champ du nom sans le focus. Arbre : " +
+                    compose.onAllNodes(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNodes()
+                        .joinToString { it.config.toString() },
+                e,
+            )
         }
     }
 
