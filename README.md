@@ -97,7 +97,7 @@ Version actuelle : **0.7.1** (MVP complet, prise d'avance, puis incrément 7 « 
 - **US-39 Heure de réalisation** : l'heure à laquelle une tâche est cochée (`done_at`, déjà présent en base et dans l'export) est maintenant l'heure **de l'app** (simulable). Rien n'est affiché pour l'instant ; elle servira à adapter les rappels.
 - **US-40 Plus de notification de conflit** : un conflit naît toujours dans l'app (bandeau et écran « Conflits à arbitrer » inchangés) ; le canal « Absences » est supprimé.
 - **US-41 Hachures d'absence** : la lettre du jour n'est plus hachurée ; les hachures descendent jusqu'en bas du bloc semaine, quel que soit le nombre de gommettes des autres jours.
-- **US-42 Absences repliées pendant la saisie** : dès que le formulaire est utilisé (nom, dates, modification, bouton +), la liste des absences se replie en une ligne ; elle revient à l'enregistrement ou à l'annulation (nouveau bouton « Annuler la saisie »).
+- **US-42 Absences repliées pendant la saisie** : dès que le formulaire est utilisé (nom, dates, modification, bouton +), la liste des absences se replie en une ligne ; elle revient à l'enregistrement ou à l'annulation (nouveau bouton « Annuler la saisie »). Depuis la 0.8.1 : par le menu, l'écran montre un bouton **Nouvelle absence** qui ouvre le formulaire (et revient après Ajouter ou Annuler) ; depuis le bouton + de l'accueil, le formulaire est ouvert, curseur dans le nom ; Annuler ferme le clavier.
 - **US-43 Glisser sur le calendrier** : vers la gauche, semaine (ou mois) suivante ; vers la droite, précédente. Seulement sur la zone calendrier ; un toucher reste un toucher de jour.
 - **US-44 Notifications par tâche** : le rappel du jour devient un résumé (« 3 tâches aujourd'hui ») plus une notification par tâche, groupées. Boutons **Fait**, **Décaler** (date flexible du jour seulement, si un décalage est encore permis : 2 au plus, jamais sur l'occurrence suivante ni dans une absence ; il compte dans la limite) et **Déjà faite** (tâche décalée). La notification de décalage est celle de la tâche.
 - **US-45 Légende des absences** : sous le calendrier, les absences de la période affichée avec leurs hachures ; bouton **Masquer**, et l'app s'en souvient.
@@ -252,6 +252,8 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment7ScenarioTest.legende_des_absences_masquee_et_memorisee` | US-45 |
 | `Increment7ScenarioTest.absences_repliees_pendant_la_saisie_puis_redepliees` | US-42, US-26 |
 | `Increment7ScenarioTest.absences_formulaire_en_haut_de_l_ecran` | US-42 (0.7.1), US-26 |
+| `Increment7ScenarioTest.absences_par_le_menu_un_bouton_ouvre_le_formulaire_annuler_ferme_le_clavier` | US-42, US-26 (0.8.1) |
+| `Increment7ScenarioTest.absences_depuis_le_bouton_plus_le_curseur_est_dans_le_nom` | US-18, US-26 (0.8.1) |
 | `Increment7ScenarioTest.demo_a_1_h_du_matin_on_coche_encore_la_veille_puis_4_h_change_de_jour` | US-38, US-12, US-20 |
 | `Increment7ScenarioTest.notification_par_tache_bouton_fait_et_bouton_decaler` | US-44, US-23 |
 | `DebugToolsSystemTest.demo_plus_un_jour_decalage_notifie_puis_deja_faite` (mis à jour : boutons de la notification) | US-25, US-44 |

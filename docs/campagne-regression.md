@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.8.1 (correctif du choix de catégorie).
+Mise à jour : 0.8.1 (correctif du choix de catégorie et de l'écran Absences).
 
 ## 1. Partie automatique
 
@@ -68,6 +68,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M45 | Changer la forme d'une catégorie : ses gommettes changent partout (semaine, mois, liste du jour, notifications), sauf la tâche dont on avait changé la gommette à la main ; supprimer la catégorie : tâches « Sans catégorie », gommettes inchangées | US-49, US-51 | Rendu sur tous les écrans |
 | M46 | Exporter puis importer : catégories et rangement retrouvés | US-52 | Vrai sélecteur de fichiers |
 | M47 | Menu ☰ : Tâches, Catégories, Absences, Sauvegarde, Réglages (Conflits à arbitrer en tête s'il y en a) ; chaque entrée ouvre le bon écran | incrément 8 (libellés) | Lecture du menu |
+| M48 | Absences par le menu : un bouton « Nouvelle absence », pas de formulaire ; le toucher ouvre le formulaire ; « Annuler la saisie » le referme et **ferme le clavier**. Par le + de l'accueil › Nouvelle absence : formulaire ouvert, **clavier ouvert sur le nom** | US-26, US-42, US-18 (0.8.1) | Vrai clavier |
 
 ## 3. Historique
 
@@ -84,7 +85,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.7.0 | 7 (ergonomie) | Journée à 4 h, ordre d'affichage, heure de réalisation, plus de notification de conflit, hachures, absences repliées, glisser sur le calendrier, notifications par tâche (Fait / Décaler), légende masquable ; heure réglable dans les Outils de test : `AppDayTest`, `ErgonomieTest`, `DayBoundaryRepositoryTest`, `TaskNotificationsTest`, `ErgonomieViewModelTest`, `Increment7ScenarioTest` ; test système de la notification de conflit retiré ; M37–M42, D6 ; pas de migration |
 | 0.7.1 | correctif | Formulaire « Nouvelle absence » en haut de l'écran Absences : `Increment7ScenarioTest.absences_formulaire_en_haut_de_l_ecran` ; M41 mis à jour ; pas de migration |
 | 0.8.0 | 8 (catégories) | Catégories (gestion, formulaire, forme, Mes tâches groupé et filtré, export/import) : `CategoryRulesTest`, `CategoryRepositoryTest`, `CategoryViewModelTest`, `Increment8ScenarioTest` ; migration v4 → v5 ; menu sans « Mes » ; M43–M47 |
-| 0.8.1 | correctif | Formulaire : bouton + au début, catégories sur 2 lignes au plus défilant vers la droite : `ChipRowsTest`, `Increment8ScenarioTest.formulaire_bouton_plus_au_debut_et_puces_sur_deux_lignes` ; M44 mis à jour |
+| 0.8.1 | correctif | Formulaire : bouton + au début, catégories sur 2 lignes au plus défilant vers la droite : `ChipRowsTest`, `Increment8ScenarioTest.formulaire_bouton_plus_au_debut_et_puces_sur_deux_lignes` ; écran Absences (bouton par le menu, focus depuis le +, clavier fermé à l'annulation) : 2 scénarios dans `Increment7ScenarioTest` ; focus du nom de catégorie ; M44 mis à jour, M48 |
 
 ## 4. Outils de test (APK debug)
 

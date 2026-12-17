@@ -119,6 +119,7 @@ class Increment5ScenarioTest {
         openMenu("Absences")
         waitForText("Mes absences")
         waitForText("Aucune absence prévue.")
+        click("Nouvelle absence") // 0.8.1 : par le menu, le formulaire s'ouvre avec ce bouton
         compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("Vacances")
         click("Le mar. 15 déc.")
         waitForText("Dates de l'absence")

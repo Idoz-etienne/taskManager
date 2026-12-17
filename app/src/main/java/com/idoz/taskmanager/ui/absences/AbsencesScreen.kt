@@ -1,5 +1,11 @@
 package com.idoz.taskmanager.ui.absences
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -91,11 +97,27 @@ fun AbsencesScreen(
     // Bouton + › Nouvelle absence (US-18) : on arrive directement sur le formulaire pré-rempli.
     val scroll = rememberScrollState()
     val focusForm by viewModel.focusForm.collectAsStateWithLifecycle()
+    // 0.8.1 : depuis le bouton +, le curseur va dans le nom (réessayé tant que le champ n'est pas prêt).
+    val nameFocus = remember { FocusRequester() }
+    var nameFocused by remember { mutableStateOf(false) }
     LaunchedEffect(focusForm) {
         if (focusForm) {
             scroll.animateScrollTo(0)
+            repeat(20) {
+                if (nameFocused) return@repeat
+                runCatching { nameFocus.requestFocus() }
+                delay(50)
+            }
             viewModel.formFocused()
         }
+    }
+    // « Annuler » ferme aussi le clavier (0.8.1).
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val cancel = {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        viewModel.cancelEdit()
     }
     // 0.7.1 : le formulaire est en haut ; une modification lancée depuis la liste y remonte.
     LaunchedEffect(entering) {
@@ -114,19 +136,29 @@ fun AbsencesScreen(
         TextButton(onClick = onBack) { Text("‹ Retour") }
         Text("Mes absences", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         // 0.7.1 : formulaire tout en haut, visible au-dessus du clavier.
-        AbsenceFormCard(
-            form = form,
-            saving = saving,
-            onNameChange = viewModel::onNameChange,
-            onPickRange = {
-                viewModel.startEntry()
-                datePicker = "range"
-            },
-            onSave = viewModel::save,
-            onCancel = viewModel::cancelEdit,
-            entering = entering,
-            onFocus = viewModel::startEntry,
-        )
+        // 0.8.1 : hors saisie (arrivée par le menu, après Ajouter ou Annuler), un bouton à sa place.
+        if (entering || form.editingId != null) {
+            AbsenceFormCard(
+                form = form,
+                saving = saving,
+                onNameChange = viewModel::onNameChange,
+                onPickRange = {
+                    viewModel.startEntry()
+                    datePicker = "range"
+                },
+                onSave = viewModel::save,
+                onCancel = cancel,
+                entering = entering,
+                onFocus = viewModel::startEntry,
+                nameModifier = Modifier.focusRequester(nameFocus).onFocusChanged { nameFocused = it.isFocused },
+            )
+        } else {
+            Button(
+                onClick = viewModel::startEntry,
+                colors = ButtonDefaults.buttonColors(containerColor = Ink),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) { Text("Nouvelle absence") }
+        }
         Spacer(Modifier.height(4.dp))
         Text(
             "Pendant une absence, seules les tâches « faisables hors domicile » restent prévues. " +
@@ -241,6 +273,7 @@ private fun AbsenceFormCard(
     onCancel: () -> Unit,
     entering: Boolean = false,
     onFocus: () -> Unit = {},
+    nameModifier: Modifier = Modifier,
 ) {
     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -257,7 +290,7 @@ private fun AbsenceFormCard(
                 singleLine = true,
                 isError = form.error == AbsenceRules.Error.NAME_TOO_LONG,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocus() },
+                modifier = Modifier.fillMaxWidth().then(nameModifier).onFocusChanged { if (it.isFocused) onFocus() },
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Dates", style = MaterialTheme.typography.labelLarge, color = Muted)
