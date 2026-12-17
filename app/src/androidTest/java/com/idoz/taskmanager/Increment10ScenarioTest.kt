@@ -55,6 +55,7 @@ class Increment10ScenarioTest {
         db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         repository = TaskRepository(db, clock, events = app.notifier)
         app.repository = repository
+        app.badgePopins = false // incrément 11 : pas de popin de badges dans ces scénarios
     }
 
     @After fun tearDown() {
@@ -138,7 +139,7 @@ class Increment10ScenarioTest {
         runBlocking { repository.addAbsence("Voyage", day(26), day(29)) }
         launch()
         newTaskForm()
-        waitForText("Absence prévue (26–29 déc.)")
+        waitForText("Les jours hachurés sont vos absences prévues (26–29 déc.).")
         compose.onNode(hasSetTextAction()).performTextInput("Arroser")
         compose.tapDay(day(27))
         waitForText("Cochée d'office : cette date tombe pendant une absence.")

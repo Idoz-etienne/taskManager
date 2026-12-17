@@ -82,13 +82,42 @@ object FormTexts {
         if (span.start == span.end) span.start.shortLabel() else "du ${span.start.shortLabel()} au ${span.end.shortLabel()}"
     }
 
-    /** Légende du calendrier : « Absence prévue (26–29 déc.) ». */
-    fun absenceLegend(absence: Absence): String {
-        val range = when {
-            absence.start == absence.end -> absence.start.format(dayMonth)
-            absence.start.month == absence.end.month -> "${absence.start.dayOfMonth}–${absence.end.format(dayMonth)}"
-            else -> "${absence.start.format(dayMonth)}–${absence.end.format(dayMonth)}"
-        }
-        return "Absence prévue ($range)"
+    /** Période d'une absence : « 26–29 déc. », « 30 déc.–2 janv. ». */
+    fun absenceRange(absence: Absence): String = when {
+        absence.start == absence.end -> absence.start.format(dayMonth)
+        absence.start.month == absence.end.month -> "${absence.start.dayOfMonth}–${absence.end.format(dayMonth)}"
+        else -> "${absence.start.format(dayMonth)}–${absence.end.format(dayMonth)}"
+    }
+
+    /**
+     * Zone sous le calendrier (FORM-02) : astuce sur les hachures quand le mois affiché contient
+     * une absence, « Les jours hachurés sont vos absences prévues (26–29 déc.). »
+     */
+    fun absenceTip(absences: List<Absence>): String =
+        "Les jours hachurés sont vos absences prévues (${absences.sortedBy { it.start }.joinToString(", ") { absenceRange(it) }})."
+
+    /** Astuces de saisie (FORM-02), une par ouverture du formulaire, à tour de rôle. */
+    val TIPS = listOf(
+        "Astuce : re-touchez la date choisie pour la désélectionner.",
+        "Astuce : un nouveau toucher recommence la sélection.",
+        "Astuce : en changeant de mois, la 1re date touchée reste choisie.",
+        "Astuce : un créneau peut commencer avant aujourd'hui s'il n'est pas encore fini.",
+    )
+
+    private var tipCounter = kotlin.random.Random.nextInt(TIPS.size)
+
+    /** Astuce de la prochaine ouverture du formulaire (la suivante dans la liste). */
+    fun nextTip(): Int = (tipCounter++).mod(TIPS.size)
+
+    /** Erreur de date affichée en rouge dans la zone sous le calendrier (FORM-02). */
+    fun dateError(error: TaskRules.ScheduleError, slot: Boolean): String? = when (error) {
+        TaskRules.ScheduleError.IN_THE_PAST ->
+            if (slot) {
+                "Ce créneau est déjà terminé : choisissez une période qui n'est pas passée."
+            } else {
+                "Cette date est passée : choisissez aujourd'hui ou une date à venir, ou touchez un 2e jour pour un créneau en cours."
+            }
+        TaskRules.ScheduleError.END_BEFORE_START -> "La fin du créneau doit être après son début."
+        else -> null
     }
 }

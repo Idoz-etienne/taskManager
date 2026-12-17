@@ -65,6 +65,7 @@ class Increment6ScenarioTest {
         db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         repository = TaskRepository(db, clock, events = app.notifier)
         app.repository = repository
+        app.badgePopins = false // incrément 11 : pas de popin de badges dans ces scénarios
         app.settings.setFirstName("") // réglage conservé entre deux tests : on repart de zéro
     }
 

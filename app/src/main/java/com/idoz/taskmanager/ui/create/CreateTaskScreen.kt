@@ -25,6 +25,17 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,6 +92,31 @@ import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 
+/**
+ * FORM-01 : un toucher (sans glisser) en dehors de [keep] ferme le clavier et retire le focus.
+ * Observé avant les enfants, sans consommer le toucher : le calendrier, les puces, etc. le reçoivent.
+ */
+private fun Modifier.clearFocusOnTapOutside(focusManager: FocusManager, keep: () -> Rect?): Modifier {
+    val origin = TapOrigin()
+    return onGloballyPositioned { origin.coordinates = it }.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var moved = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true
+                if (!change.pressed) break
+            }
+            val inWindow = origin.coordinates?.takeIf { it.isAttached }?.localToWindow(down.position)
+            val bounds = keep()
+            if (!moved && inWindow != null && (bounds == null || !bounds.contains(inWindow))) focusManager.clearFocus()
+        }
+    }
+}
+
+private class TapOrigin(var coordinates: LayoutCoordinates? = null)
+
 private val Tint = Color(0xFFEEF1F6)
 private val Border = Color(0xFFC9CDD6)
 private val WarnText = Color(0xFF9A3B2E)
@@ -105,12 +142,18 @@ fun CreateTaskScreen(
     var newCategory by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.finished) { if (state.finished) onSaved() }
+    // Astuce sous le calendrier : une autre à chaque ouverture du formulaire (FORM-02).
+    val tip = rememberSaveable { FormTexts.nextTip() }
+    // FORM-01 : un toucher hors du champ « Nom » ferme le clavier et retire le focus.
+    val focusManager = LocalFocusManager.current
+    var nameBounds by remember { mutableStateOf<Rect?>(null) }
 
     Column(
         Modifier
             .fillMaxSize()
             .systemBarsPadding()
             .imePadding()
+            .clearFocusOnTapOutside(focusManager) { nameBounds }
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -142,7 +185,8 @@ fun CreateTaskScreen(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,
             ),
-            modifier = Modifier.fillMaxWidth(),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            modifier = Modifier.fillMaxWidth().onGloballyPositioned { nameBounds = it.boundsInWindow() },
         )
 
         CategoryField(
@@ -170,6 +214,7 @@ fun CreateTaskScreen(
                     .background(Tint)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             )
+            val dateError = state.scheduleError?.let { FormTexts.dateError(it, state.isSlot) }
             TaskDateCalendar(
                 month = state.month,
                 pick = state.pick,
@@ -178,6 +223,9 @@ fun CreateTaskScreen(
                 absences = state.absences,
                 onMonthChange = viewModel::onMonthChange,
                 onTap = viewModel::onDayTap,
+                error = dateError,
+                errorDay = if (state.isSlot) state.pick.end else state.pick.start,
+                tip = tip,
             )
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
@@ -237,19 +285,10 @@ fun CreateTaskScreen(
             }
         }
 
-        state.scheduleError?.takeIf { it != TaskRules.ScheduleError.SLOT_TOO_LONG }?.let { error ->
+        // Les erreurs de date sont dans la zone sous le calendrier (FORM-02) ; ici, le nombre de semaines.
+        if (state.scheduleError == TaskRules.ScheduleError.INVALID_INTERVAL) {
             Text(
-                when (error) {
-                    TaskRules.ScheduleError.IN_THE_PAST ->
-                        if (state.isSlot) {
-                            "Ce créneau est déjà terminé : choisissez une période qui n'est pas passée."
-                        } else {
-                            "Cette date est passée : choisissez aujourd'hui ou une date à venir, ou touchez un 2e jour pour un créneau en cours."
-                        }
-                    TaskRules.ScheduleError.END_BEFORE_START -> "La fin du créneau doit être après son début."
-                    TaskRules.ScheduleError.INVALID_INTERVAL -> "Choisissez entre 1 et ${TaskRules.MAX_WEEKS} semaines."
-                    TaskRules.ScheduleError.SLOT_TOO_LONG -> ""
-                },
+                "Choisissez entre 1 et ${TaskRules.MAX_WEEKS} semaines.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )
