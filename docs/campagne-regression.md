@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.8.1 (correctif du choix de catégorie et de l'écran Absences).
+Mise à jour : 0.9.0 (incrément 9 « Motivation A » : statistiques, messages bienveillants, hachures et pointillés).
 
 ## 1. Partie automatique
 
@@ -8,7 +8,7 @@ Workflow GitHub **Régression** (Actions › Régression › Run workflow ; auto
 
 | Lot | Contenu | Où |
 |---|---|---|
-| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage, grille du mois, message du jour, choix de gommette, bouton +, pas de date passée, prise d'avance, journée qui commence à 4 h, ordre d'affichage, Décaler, catégories | `core/src/test` |
+| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage, grille du mois, message du jour, choix de gommette, bouton +, pas de date passée, prise d'avance, journée qui commence à 4 h, ordre d'affichage, Décaler, catégories, statistiques, messages bienveillants | `core/src/test` |
 | Tests unitaires app | Dépôt Room, ViewModels, export et import JSON, notifications et alarmes, réglages (Robolectric) | `app/src/test` |
 | Tests système | Scénarios bout en bout sur émulateur API 26, 30 et 34, dont notifications réelles et une vraie alarme Android | `app/src/androidTest` |
 | Migration de base | Base v1 avec données → v2, v2 → v3, v3 → v4, v4 → v5, puis utilisation normale | `DatabaseSchemaTest` |
@@ -69,6 +69,11 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M46 | Exporter puis importer : catégories et rangement retrouvés | US-52 | Vrai sélecteur de fichiers |
 | M47 | Menu ☰ : Tâches, Catégories, Absences, Sauvegarde, Réglages (Conflits à arbitrer en tête s'il y en a) ; chaque entrée ouvre le bon écran | incrément 8 (libellés) | Lecture du menu |
 | M48 | Absences par le menu : un bouton « Nouvelle absence », pas de formulaire ; le toucher ouvre le formulaire ; « Annuler la saisie » le referme et **ferme le clavier**. Par le + de l'accueil › Nouvelle absence : formulaire ouvert, **clavier ouvert sur le nom** | US-26, US-42, US-18 (0.8.1) | Vrai clavier |
+| M49 | Outils de test › **Générer un historique**, puis menu › **Statistiques** : total, semaine, mois, année cohérents avec le calendrier ; barres sur 8 semaines ; catégories ; top 3 ; moment préféré. Cocher une tâche puis **Annuler** : les compteurs suivent. Cocher vers 1 h du matin : compte pour la veille | US-53 à US-56 | Lecture humaine, vraie heure |
+| M50 | Avec une absence dans les 8 dernières semaines : Outils › **A : hachurées** puis **B : non montrées**, comparer l'écran Statistiques ; dire quelle variante garder | US-54 | Choix utilisateur (A/B) |
+| M51 | Messages d'accueil : un lundi, un 1er du mois, avec une tâche en retard, et le lendemain de la fin d'une absence (Outils › ±1 jour) : le message correspond ; jamais de reproche. Cocher plusieurs tâches : le petit mot change à chaque fois | US-57, US-58 | Lecture du ton |
+| M52 | Deux absences hachurées horizontalement et verticalement à côté d'une diagonale : même densité apparente, en semaine et en mois | US-59 | Rendu visuel |
+| M53 | Vue mois : créneau en retard (plein + points) et fantôme (points seuls) bien distincts, points ronds gris clair ; vue semaine inchangée | US-60 | Rendu visuel à petite taille |
 
 ## 3. Historique
 
@@ -86,6 +91,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.7.1 | correctif | Formulaire « Nouvelle absence » en haut de l'écran Absences : `Increment7ScenarioTest.absences_formulaire_en_haut_de_l_ecran` ; M41 mis à jour ; pas de migration |
 | 0.8.0 | 8 (catégories) | Catégories (gestion, formulaire, forme, Mes tâches groupé et filtré, export/import) : `CategoryRulesTest`, `CategoryRepositoryTest`, `CategoryViewModelTest`, `Increment8ScenarioTest` ; migration v4 → v5 ; menu sans « Mes » ; M43–M47 |
 | 0.8.1 | correctif | Formulaire : bouton + au début, catégories sur 2 lignes au plus défilant vers la droite : `ChipRowsTest`, `Increment8ScenarioTest.formulaire_bouton_plus_au_debut_et_puces_sur_deux_lignes` ; écran Absences (bouton par le menu, focus depuis le +, clavier fermé à l'annulation) : 2 scénarios dans `Increment7ScenarioTest` ; focus du nom de catégorie ; M44 mis à jour, M48 |
+| 0.9.0 | 9 (Motivation A) | Écran Statistiques, A/B des absences, messages bienveillants, hachures droites resserrées, pointillés de la vue mois ; Outils : A/B et historique fictif : `StatsTest`, `HistorySampleTest`, `EncouragementsTest`, `MotivationTest`, `Increment9ScenarioTest` ; confirmations de `DemoScenarioTest` et `AheadScenarioTest` lues en partie ; M49–M53, D7–D8 ; pas de migration |
 
 ## 4. Outils de test (APK debug)
 
@@ -99,3 +105,5 @@ Le menu « Outils de test » (appui long sur l'icône Hokori, APK debug seulemen
 | D4 | **Envoyer le rappel maintenant** sans tâche : message « Aucune tâche », pas de notification ; avec une tâche : notification « 1 tâche aujourd'hui » |
 | D5 | **Tout remettre au réel** : la date de l'app redevient la vraie date ; l'APK release (`assembleRelease`) n'a pas le raccourci |
 | D6 | **Aller à 1 h 00** : « Journée de l'app » = la veille de la date affichée, avec « (avant 4 h : encore la veille) » ; **Aller à** avec une heure tapée (ex. 02:30) ; heure illisible : message d'erreur ; **+1 h** / **−1 h** ; après **3 h 59**, attendre 1 à 2 min : la journée passe seule au lendemain |
+| D7 | **Générer un historique** : message « 60 tâches faites ajoutées » ; 4 tâches « (test) » dans Tâches, gommettes vertes sur les 10 dernières semaines ; Statistiques remplies ; supprimer les 4 tâches : elles quittent le top 3 mais restent dans le total |
+| D8 | **A : hachurées** / **B : non montrées** : le libellé du bloc change, et l'écran Statistiques suit sans relancer l'app |

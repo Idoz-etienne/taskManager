@@ -91,7 +91,7 @@ class AheadScenarioTest {
         // Vendredi 18 (dans 3 jours) : « Marquer faite ».
         openDay("Vendredi 18 décembre")
         compose.onNodeWithText("Marquer faite").performClick()
-        waitForText("« Balai » faite")
+        waitForText("« Balai » faite", substring = true)
         waitForSticker("Balai", "faite")
         assertEquals(OccurrenceStatus.DONE, statusOn("Balai", day(18)))
         waitForText("Rien de prévu aujourd'hui", substring = true)
@@ -137,7 +137,7 @@ class AheadScenarioTest {
         waitForSticker("Dentiste", "à faire")
         openDay("Jeudi 17 décembre")
         compose.onNodeWithText("Marquer faite").performClick()
-        waitForText("« Dentiste » faite")
+        waitForText("« Dentiste » faite", substring = true)
         compose.onNodeWithText("Annuler").performClick()
         waitForSticker("Dentiste", "à faire")
         assertEquals(OccurrenceStatus.TODO, statusOn("Dentiste", day(17)))

@@ -6,7 +6,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 
 ## Fonctionnalités livrées
 
-Version actuelle : **0.7.1** (MVP complet, prise d'avance, puis incrément 7 « ergonomie » et son correctif ; découpage en user stories US-xx). Historique des versions : [CHANGELOG.md](CHANGELOG.md).
+Version actuelle : **0.9.0** (MVP complet, prise d'avance, incréments 7 « ergonomie », 8 « catégories » et 9 « Motivation A » ; découpage en user stories US-xx). Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
 ### Incrément 1 : squelette (0.1.0)
 
@@ -118,6 +118,20 @@ Besoin : vérifier d'un coup d'œil qu'aucune tâche n'est oubliée (ex. ménage
 - Menu ☰ uniformisé sans « Mes » (décision du 16 déc.) : Tâches, Catégories, Absences, Sauvegarde, Réglages (Conflits à arbitrer en tête s'il y en a). Le titre de l'écran reste « Mes tâches ».
 - Base **v5** (migration v4 → v5 : table `category`, colonnes `task.category_id` et `task.shape_custom` ; les tâches existantes sont « Sans catégorie »).
 
+### Incrément 9 : Motivation A (0.9.0)
+
+Issu de la recherche sur la motivation : du retour positif, centré sur les tâches, jamais de reproche.
+
+- **US-53 Écran Statistiques** : menu › **Statistiques**. Chiffre héros (tâches faites depuis le début), compteurs **cette semaine / ce mois-ci / cette année**. Une tâche compte le jour où elle a été faite (journée de l'app, qui commence à 4 h), y compris cochée en avance ; sans heure connue (ancienne sauvegarde), la date de l'occurrence. Les tâches supprimées restent comptées.
+- **US-54 Barres des 8 dernières semaines** : tâches faites seulement, hauteur relative à la meilleure semaine, semaine vide neutre. **A/B** : variante A, la part de la semaine passée en absence est hachurée au pied de la colonne (légende « Jours d'absence ») ; variante B, les absences ne sont pas montrées. Bascule dans les Outils de test, A par défaut.
+- **US-55 Par catégorie et top 3** : tâches faites par catégorie actuelle de la tâche (avec sa forme ; « Sans catégorie » en dernier à égalité ; section masquée sans catégorie) ; les 3 tâches actives les plus faites, avec leur gommette.
+- **US-56 Moment préféré** : matin (4 h–12 h), midi (12 h–14 h), après-midi (14 h–18 h) ou soir (18 h–4 h), d'après l'heure de réalisation enregistrée depuis la 0.7.0. Affiché à partir de 20 tâches faites avec heure ; avant, « Encore N tâches faites… ». À égalité, le plus tôt.
+- **US-57 Message d'accueil selon le jour** : par priorité, retour d'absence (les 3 jours qui suivent la fin d'une absence), retard (créneau dépassé ou date flexible décalée à faire aujourd'hui), 1er du mois, lundi ; sinon la liste habituelle. 20 messages validés le 16 déc., tirés comme avant : stables dans la journée, jamais le même deux jours de suite dans une famille.
+- **US-58 Message après une tâche faite** : la confirmation (swipe ou fenêtre du jour) devient « « Balai » faite. » suivi d'un des 6 messages « tâche faite », à la suite.
+- **US-59 Hachures droites resserrées** : horizontales et verticales espacées de 5 dp, l'écart réel des diagonales (7 dp / √2), pour une densité égale dans les 4 directions.
+- **US-60 Pointillés de la vue mois** : points ronds gris clair au lieu de tirets noirs ou de la couleur de la tâche (créneau en retard : gommette pleine + points ; fantôme : points seuls). La vue semaine est inchangée.
+- Outils de test : bascule A/B, **Générer un historique** (60 tâches faites sur 10 semaines). Pas de changement de base (v5) ni d'export.
+
 ### Code visuel des gommettes
 
 | Gommette | Signification |
@@ -125,13 +139,13 @@ Besoin : vérifier d'un coup d'œil qu'aucune tâche n'est oubliée (ex. ménage
 | Pleine, couleur pastel de la tâche | À faire |
 | Verte / rouge / grise | Faite / manquée / annulée |
 | Contour noir plein | Jour fixé dans un créneau |
-| Pleine + contour pointillé (sur aujourd'hui) | Créneau en retard |
-| Contour pointillé, sans remplissage | Fantôme : jour quitté par une date flexible décalée |
+| Pleine + contour pointillé (sur aujourd'hui) | Créneau en retard (vue mois : points gris clair) |
+| Contour pointillé, sans remplissage | Fantôme : jour quitté par une date flexible décalée (vue mois : points gris clair) |
 | Jour hachuré | Absence (direction des hachures propre à chaque absence) |
 
-### Après le MVP
+### Ensuite
 
-Statistiques et moteurs de motivation (hors périmètre du MVP).
+Incrément 10 : formulaire date / créneau et récurrence compacte (maquettes validées). Puis Motivation B : badges et éclat.
 
 
 
@@ -194,6 +208,7 @@ Menu temporaire pour tester à la main ce qui dépend du temps, sans attendre. I
 | Alarme du réveil | Réveil réel, Aucune alarme, Réveil à 7 h 00, Réveil dans 2 min | Remplace la prochaine alarme lue par l'app (US-24). « Dans 2 min » réarme le rappel du jour : la vraie alarme Android le déclenche environ 2 min plus tard, s'il y a une tâche à faire. |
 | Rappel quotidien | Envoyer le rappel maintenant, Réarmer le rappel du jour | Affiche le dernier jour traité et le prochain passage. « Envoyer » montre tout de suite la notification du jour sans toucher à la programmation. |
 | Notification de décalage | Renvoyer les notifications de décalage | Renvoie la notification (Fait, Décaler si permis, Déjà faite) de chaque date flexible décalée encore à faire aujourd'hui. |
+| Statistiques (0.9.0) | A : hachurées, B : non montrées ; Générer un historique | A/B des absences dans les barres des statistiques (choix conservé). « Générer » ajoute 60 tâches faites sur les 10 dernières semaines (heures variées, plus souvent le soir), réparties sur 4 tâches ponctuelles « (test) » rangées dans vos catégories existantes, à supprimer ensuite depuis Tâches. |
 | — | Tout remettre au réel, Ouvrir Hokori | Date et alarme réelles. |
 
 Précautions :
@@ -201,7 +216,7 @@ Précautions :
 - Les réglages sont conservés jusqu'à « Tout remettre au réel », même après fermeture de l'app.
 - Ne pas forcer l'arrêt de l'app (Paramètres › Forcer l'arrêt) avant une alarme : Android annule alors ses alarmes.
 
-Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugToolsTest` (Robolectric, `app/src/testDebug`), `DebugToolsSystemTest` (émulateur). Ils entrent dans la campagne de régression comme les autres. Vérifications manuelles : D1 à D6 de la [campagne](docs/campagne-regression.md#4-outils-de-test-apk-debug).
+Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugToolsTest` (Robolectric, `app/src/testDebug`), `DebugToolsSystemTest` (émulateur). Ils entrent dans la campagne de régression comme les autres. Vérifications manuelles : D1 à D8 de la [campagne](docs/campagne-regression.md#4-outils-de-test-apk-debug).
 
 ## Traçabilité tests ↔ user stories
 
@@ -262,6 +277,11 @@ Tests : `core` `SimulatedTimeTest` (calculs du temps simulé), `app` `DebugTools
 | `Increment8ScenarioTest.nom_en_double_refuse` | US-47 |
 | `Increment8ScenarioTest.supprimer_une_categorie_ses_taches_passent_sans_categorie` | US-51 |
 | `Increment8ScenarioTest.formulaire_bouton_plus_au_debut_et_puces_sur_deux_lignes` | US-48 (correctif 0.8.1) |
+| `Increment9ScenarioTest.statistiques_compteurs_top_et_moment_a_venir` | US-53, US-55, US-56 |
+| `Increment9ScenarioTest.statistiques_vides_sans_reproche` | US-53 |
+| `Increment9ScenarioTest.ab_absences_hachurees_puis_masquees` | US-54 |
+| `Increment9ScenarioTest.accueil_en_retard_puis_message_apres_une_tache_faite` | US-57, US-58 |
+| `DemoScenarioTest`, `AheadScenarioTest` (mis à jour : la confirmation se termine par un message) | US-58 |
 | `DatabaseSchemaTest` (migrations v1 → v2, v2 → v3, v3 → v4 et v4 → v5 avec données) | T-01, US-06, incrément 8 |
 | `AppIdentitySystemTest` (nom « Hokori » et icône dans le lanceur) | — (identité de l'app) |
 | `PastDateScenarioTest.date_fixe_les_jours_passes_sont_grises_dans_le_selecteur` | US-01 (correctif 0.6.1) |
@@ -373,3 +393,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `CategoryRulesTest` | US-47 (nom vide, trop long, doublon insensible à la casse et aux accents, forme proposée, au-delà de 8), US-49 (couleur gardée, couleur libre de la forme, doublon), US-50 (sections, ordre, « Sans catégorie ») |
 | `app` `CategoryRepositoryTest` | US-46, US-47 (créer, renommer, doublons), US-48, US-49 (forme de la catégorie, forme changée à la main, propagation, changement de catégorie), US-51 (suppression), US-52 (export, import, ancien export, refus) |
 | `app` `CategoryViewModelTest` | US-48 (choix et création depuis le formulaire, modification), US-49, US-50 (groupes et filtres, catégorie filtrée supprimée), US-46, US-47 (écran de gestion) |
+
+### Tests unitaires (incrément 9, Motivation A)
+
+| Classe | User stories |
+|---|---|
+| `core` `StatsTest` | US-53 (compteurs, frontière de 4 h, sans heure, cochée en avance, vide), US-54 (8 semaines, jours d'absence jusqu'à aujourd'hui), US-55 (catégories, catégorie supprimée, top 3 actif, égalités, nom actuel), US-56 (tranches horaires, seuil de 20, égalité) |
+| `core` `HistorySampleTest` | Outils de test : 60 tâches, 10 semaines, jamais dans le futur, moment préféré atteint |
+| `core` `EncouragementsTest` | US-57 (26 messages sans doublon ni « manqué » ni « bravo », priorités retour d'absence › retard › 1er du mois › lundi, 3 jours après l'absence, retard détecté), US-58 (messages à la suite) |
+| `app` `MotivationTest` | US-53 à US-56 en base (cocher, annuler, tâche supprimée, catégories, heure de l'app, absences A/B, historique fictif), US-57 (accueil ordinaire, retard, lundi, retour d'absence), US-58 |

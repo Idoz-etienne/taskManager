@@ -2,6 +2,26 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.9.0] – incrément 9 « Motivation A »
+
+**Nouveau**
+- **Statistiques** (menu › Statistiques) : uniquement du positif et du cumulé. Le nombre de tâches faites depuis le début en gros, puis cette semaine, ce mois-ci et cette année ; des barres pour les 8 dernières semaines (tâches faites seulement, une semaine vide reste neutre) ; les tâches faites par catégorie ; vos 3 tâches les plus faites ; votre moment préféré (matin, midi, après-midi ou soir), affiché à partir de 20 tâches faites. Ni pourcentage, ni tâche manquée, ni série.
+- **Messages bienveillants** à l'accueil, selon le jour : retour d'absence (pendant 3 jours), tâche en retard, 1er du mois, lundi ; les autres jours, les messages habituels. 26 nouveaux messages au total.
+- **Après une tâche cochée**, le message de confirmation ajoute un petit mot (« « Balai » faite. Une de moins ! »).
+
+**Modifié**
+- Hachures d'absence **horizontales et verticales resserrées** : elles paraissent maintenant aussi denses que les diagonales.
+- Vue mois : les contours **pointillés** (créneau en retard, jour quitté par un décalage) sont de vrais points ronds, en **gris clair**, au lieu de tirets.
+
+**Outils de test (APK debug)**
+- Bascule **A/B des absences** dans les barres des statistiques : A hachurées (par défaut), B non montrées. À toi de choisir celle qu'on garde.
+- **Générer un historique** : 60 tâches faites sur 10 semaines, réparties sur 4 tâches « (test) », pour remplir l'écran Statistiques.
+- Corrigé : avec une heure simulée, « Réveil dans 2 min » se compte depuis l'heure de l'app (il tombait au lendemain).
+
+**Base** : inchangée (v5), pas de migration. Format d'export inchangé.
+
+**À tester avec soin** : les compteurs autour de la frontière de 4 h et après une tâche cochée en avance (M49), la lisibilité des points gris en vue mois (M53).
+
 ## [0.8.1] – correctif catégorie et absences
 
 **Modifié**

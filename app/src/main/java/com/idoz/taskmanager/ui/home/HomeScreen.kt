@@ -102,6 +102,7 @@ fun HomeScreen(
     onCreateTask: (LocalDate) -> Unit,
     onOpenTasks: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
+    onOpenStats: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onEditTask: (Long) -> Unit = {},
     notificationsOff: Boolean = false,
@@ -162,6 +163,7 @@ fun HomeScreen(
                         conflicts = state.pendingConflicts,
                         onOpenTasks = onOpenTasks,
                         onOpenCategories = onOpenCategories,
+                        onOpenStats = onOpenStats,
                         onOpenBackup = onOpenBackup,
                         onOpenAbsences = onOpenAbsences,
                         onOpenConflicts = onOpenConflicts,
@@ -246,7 +248,7 @@ fun HomeScreen(
                         scope.launch {
                             snackbar.currentSnackbarData?.dismiss()
                             val result = snackbar.showSnackbar(
-                                message = "« ${item.taskName} » faite",
+                                message = viewModel.doneMessage(item.taskName),
                                 actionLabel = "Annuler",
                                 duration = SnackbarDuration.Short,
                             )
@@ -271,7 +273,7 @@ fun HomeScreen(
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
                     val result = snackbar.showSnackbar(
-                        message = "« ${occ.taskName} » faite",
+                        message = viewModel.doneMessage(occ.taskName),
                         actionLabel = "Annuler",
                         duration = SnackbarDuration.Short,
                     )
@@ -336,6 +338,7 @@ private fun MainMenu(
     conflicts: Int,
     onOpenTasks: () -> Unit,
     onOpenCategories: () -> Unit,
+    onOpenStats: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenAbsences: () -> Unit,
     onOpenConflicts: () -> Unit,
@@ -372,6 +375,10 @@ private fun MainMenu(
             DropdownMenuItem(text = { Text("Absences") }, onClick = {
                 open = false
                 onOpenAbsences()
+            })
+            DropdownMenuItem(text = { Text("Statistiques") }, onClick = {
+                open = false
+                onOpenStats()
             })
             DropdownMenuItem(text = { Text("Sauvegarde") }, onClick = {
                 open = false
@@ -826,6 +833,7 @@ private fun MonthCell(day: DayPlan, inMonth: Boolean, today: LocalDate, modifier
                     contentDescription = entry.taskName,
                     outline = outline,
                     stateDescription = stickerState(entry.status, outline),
+                    monthStyle = true,
                 )
             }
         }

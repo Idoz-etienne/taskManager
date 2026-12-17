@@ -6,7 +6,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Réglages de l'utilisateur : prénom de l'accueil (US-17), légende des absences masquée (incrément 7). */
+/**
+ * Réglages de l'utilisateur : prénom de l'accueil (US-17), légende des absences masquée
+ * (incrément 7), variante A/B des absences dans les statistiques (incrément 9).
+ */
 class UserSettings(private val prefs: SharedPreferences) {
 
     constructor(context: Context) : this(context.getSharedPreferences(NAME, Context.MODE_PRIVATE))
@@ -32,10 +35,24 @@ class UserSettings(private val prefs: SharedPreferences) {
         _absenceLegendHidden.value = hidden
     }
 
+    private val _statsAbsencesVisible = MutableStateFlow(prefs.getBoolean(KEY_STATS_ABSENCES, true))
+
+    /**
+     * A/B de l'incrément 9 : absences hachurées dans les barres des statistiques (A, par défaut)
+     * ou non montrées (B). Réglable seulement depuis les Outils de test (APK debug).
+     */
+    val statsAbsencesVisible: StateFlow<Boolean> = _statsAbsencesVisible.asStateFlow()
+
+    fun setStatsAbsencesVisible(visible: Boolean) {
+        prefs.edit().putBoolean(KEY_STATS_ABSENCES, visible).apply()
+        _statsAbsencesVisible.value = visible
+    }
+
     companion object {
         const val NAME = "user_settings"
         private const val KEY_FIRST_NAME = "first_name"
         private const val KEY_LEGEND_HIDDEN = "absence_legend_hidden"
+        private const val KEY_STATS_ABSENCES = "stats_absences_visible"
         const val MAX_FIRST_NAME = 30
 
         /** Espaces superflus retirés, 30 caractères au plus. */

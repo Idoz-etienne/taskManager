@@ -7,6 +7,7 @@ import com.idoz.taskmanager.core.AheadRules
 import com.idoz.taskmanager.core.TaskAhead
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.DayPlan
+import com.idoz.taskmanager.core.Encouragements
 import com.idoz.taskmanager.core.Greetings
 import com.idoz.taskmanager.core.MonthGrid
 import com.idoz.taskmanager.core.PeriodKind
@@ -43,7 +44,7 @@ data class HomeUiState(
     val absentToday: List<Absence> = emptyList(),
     /** Prénom de l'accueil (US-17), vide si non renseigné. */
     val firstName: String = "",
-    /** Message du jour (US-17). */
+    /** Message du jour (US-17), choisi selon la situation du jour (incrément 9, US-57). */
     val message: String = "",
     /** Prise d'avance (US-36) : prochaine occurrence à faire et dernière faite en avance, par tâche. */
     val ahead: Map<Long, TaskAhead> = emptyMap(),
@@ -118,18 +119,20 @@ class HomeViewModel(
                 firstName,
             ) { inRange, overdue, (calendar, conflicts), ahead, name ->
                 val occurrences = (inRange + overdue).distinctBy { it.occurrenceId }
+                val todayItems = Planner.todayList(t, occurrences, calendar)
                 HomeUiState(
                     today = t,
                     weekStart = p.weekStart,
                     view = p.view,
                     month = p.month,
                     days = Planner.days(shown, t, occurrences, calendar),
-                    todayItems = Planner.todayList(t, occurrences, calendar),
+                    todayItems = todayItems,
                     loaded = true,
                     pendingConflicts = conflicts,
                     absentToday = calendar.absencesOn(t),
                     firstName = name,
-                    message = greetings.messageFor(t),
+                    // Message bienveillant selon la situation du jour (incrément 9).
+                    message = Encouragements.welcome(t, Encouragements.hasLate(todayItems, t), calendar, greetings),
                     ahead = ahead,
                 )
             }
@@ -197,6 +200,12 @@ class HomeViewModel(
             }
         }
     }
+
+    /** Rang du prochain message « tâche faite » ; départ variable d'un jour à l'autre. */
+    private var doneMessages = Math.floorMod(period.value.today.toEpochDay(), Encouragements.DONE.size.toLong()).toInt()
+
+    /** Texte de confirmation après avoir coché (incrément 9, US-58) : « « Balai » faite. Une de moins ! ». */
+    fun doneMessage(taskName: String): String = "« $taskName » faite. ${Encouragements.done(doneMessages++)}"
 
     fun markDone(occurrenceId: Long) {
         viewModelScope.launch { repository.markDone(occurrenceId) }
