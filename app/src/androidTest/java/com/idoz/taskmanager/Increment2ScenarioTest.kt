@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -28,6 +29,7 @@ import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
+import com.idoz.taskmanager.ui.home.TAG_SLOT_BADGE
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -84,6 +86,11 @@ class Increment2ScenarioTest {
             .fetchSemanticsNodes().size == n
     }
 
+    /** Attend exactement [n] badges « Xj » de créneau dans la semaine affichée (incrément 13). */
+    private fun waitForSlotBadges(n: Int) = compose.waitUntil(5_000) {
+        compose.onAllNodes(hasTestTag(TAG_SLOT_BADGE), useUnmergedTree = true).fetchSemanticsNodes().size == n
+    }
+
     private fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
 
     /** Tâche « Balai » (créneau lun.–dim. chaque semaine) créée la semaine précédente et faite. */
@@ -122,26 +129,31 @@ class Increment2ScenarioTest {
         waitForText("Chaque semaine")
         click("Enregistrer")
 
-        // US-14 : gommette sur chaque jour du créneau, temps restant dans la liste du jour.
+        // US-14 (CRE-01 depuis l'inc.13) : une gommette sur aujourd'hui avec « 6j », temps restant dans la liste du jour.
         waitForText("Il vous reste 6 j")
-        waitForStickers("Balai", 6)
+        waitForStickers("Balai", 1)
+        waitForSlotBadges(1)
 
         // US-15 : fixer mercredi → une seule gommette, plus dans la liste d'aujourd'hui.
         compose.onNodeWithContentDescription("Mercredi 16 décembre").performClick()
         compose.onNodeWithText("Fixer ce jour").performClick()
         waitForStickers("Balai", 1)
+        waitForSlotBadges(0) // jour fixé : contour noir, pas de badge
         waitForText("Rien de prévu aujourd'hui", substring = true)
 
-        // Le choix ne vaut que pour la période en cours.
+        // Le choix ne vaut que pour la période en cours (semaine suivante : gommette sur le lundi, « 7j », CRE-04).
         compose.onNodeWithContentDescription("Semaine suivante").performClick()
-        waitForStickers("Balai", 6)
+        waitForStickers("Balai", 1)
+        waitForSlotBadges(1)
 
         // Retirer le jour fixé.
         compose.onNodeWithText("Aujourd'hui").performClick()
         waitForStickers("Balai", 1)
+        waitForSlotBadges(0)
         compose.onNodeWithContentDescription("Mercredi 16 décembre").performClick()
         compose.onNodeWithText("Retirer le jour fixé").performClick()
-        waitForStickers("Balai", 6)
+        waitForStickers("Balai", 1)
+        waitForSlotBadges(1)
         waitForText("Il vous reste 6 j")
     }
 
@@ -170,7 +182,7 @@ class Increment2ScenarioTest {
     fun modifier_une_tache_sans_toucher_au_passe() {
         balaiWithHistory()
         launch()
-        waitForStickers("Balai", 7)
+        waitForStickers("Balai", 1) // une gommette par créneau (inc.13)
 
         // US-08 → US-09 : depuis « Mes tâches », passer à « toutes les 2 semaines » et renommer.
         openMyTasks()
@@ -193,10 +205,10 @@ class Increment2ScenarioTest {
         waitForStickers("Balai cuisine", 0)
         waitForStickers("Balai", 0)
         compose.onNodeWithContentDescription("Semaine précédente").performClick()
-        waitForStickers("Balai cuisine", 7)
+        waitForStickers("Balai cuisine", 1) // faite : une gommette, le jour fait (CRE-03)
         compose.onNodeWithText("Aujourd'hui").performClick()
         compose.onNodeWithContentDescription("Semaine suivante").performClick()
-        waitForStickers("Balai cuisine", 7)
+        waitForStickers("Balai cuisine", 1)
     }
 
     @Test
@@ -215,7 +227,7 @@ class Increment2ScenarioTest {
         waitForText("Rien de prévu aujourd'hui", substring = true)
         waitForStickers("Balai", 0)
         compose.onNodeWithContentDescription("Semaine précédente").performClick()
-        waitForStickers("Balai", 7)
+        waitForStickers("Balai", 1)
     }
 
     @Test

@@ -161,10 +161,11 @@ class Increment3ScenarioTest {
         waitForStickers("Balai", "en retard", 1)
         waitForStickers("Balai", "à faire", 0)
 
-        // US-12 : un swipe rattrape le retard ; la gommette verte revient sur la période.
+        // US-12 : un swipe rattrape le retard ; une gommette verte revient dans la période, sur son
+        // dernier jour (CRE-03, inc.13 : fait après la fin du créneau).
         compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
         waitForText("Rien de prévu aujourd'hui", substring = true)
-        waitForStickers("Balai", "faite", 3)
+        waitForStickers("Balai", "faite", 1)
     }
 
     @Test

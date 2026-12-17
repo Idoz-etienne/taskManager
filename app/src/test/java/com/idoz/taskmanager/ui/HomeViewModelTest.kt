@@ -6,7 +6,9 @@ import com.idoz.taskmanager.TestEnv
 import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.ui.home.HomeUiState
 import com.idoz.taskmanager.ui.home.HomeViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -35,8 +37,11 @@ class HomeViewModelTest {
     }
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
+        // Arrêter les collectes de la vue avant de rendre Dispatchers.Main : sinon une émission de
+        // Room qui reprend sur Main pendant resetMain fait échouer le test (« used concurrently »).
+        vm.viewModelScope.cancel()
         env.close()
+        Dispatchers.resetMain()
     }
 
     private fun awaitState(predicate: (HomeUiState) -> Boolean): HomeUiState = runBlocking {

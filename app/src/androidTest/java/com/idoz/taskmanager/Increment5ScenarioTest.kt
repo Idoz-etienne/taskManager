@@ -170,7 +170,7 @@ class Increment5ScenarioTest {
         click("Faisable hors domicile")
         waitForText("Restera prévue pendant vos absences.")
         click("Enregistrer")
-        waitForStickers("Plantes", "à faire", 3)
+        waitForStickers("Plantes", "à faire", 1) // créneau à venir : son 1er jour (CRE-04)
         val task = runBlocking { repository.observeTasks().first() }.single()
         assertEquals(Schedule.Slot(day(18), day(20)), task.schedule)
         assertEquals(true, task.awayOk)

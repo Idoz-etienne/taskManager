@@ -2,6 +2,20 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.13.1] – incrément 13, PR 2 « créneaux »
+
+**Modifié**
+- **Un créneau = une seule gommette** dans la semaine et le mois (plus une gommette sur chaque jour) :
+  - à faire : sur aujourd'hui, avec un badge **« 4j »** (jours restants, aujourd'hui compris) en vue semaine ; la gommette seule en vue mois ;
+  - à venir : sur son 1er jour, avec le badge de sa durée ;
+  - « domicile uniquement » pendant une absence : sur le 1er jour libre, le badge compte aussi les jours d'absence ;
+  - fait : une gommette verte, le jour où il a été fait (dans le créneau).
+- Inchangés : jour fixé (contour noir), créneau en retard (pointillés sur aujourd'hui), créneau manqué, « À faire aujourd'hui ». Le dialogue d'un jour du créneau le montre toujours (« Fixer ce jour »).
+
+**Base** : inchangée (v6). **Sauvegarde** : inchangée (format 5).
+
+**À tester avec soin** : semaine et mois avec plusieurs créneaux, un jour fixé, un créneau en retard, une absence au milieu (M75).
+
 ## [0.13.0] – incrément 13, PR 1 « finitions et fond »
 
 **Nouveau**
