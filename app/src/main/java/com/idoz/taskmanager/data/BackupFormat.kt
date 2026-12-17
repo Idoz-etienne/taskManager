@@ -24,10 +24,12 @@ import java.time.Instant
  * sauvegarde sans `preferences` s'importe : les réglages actuels sont gardés.
  * Incrément 13 : clé `background` dans `preferences.eclat` (fond du bas de l'accueil, ECL-11) ;
  * version 5 (même règle). Absente (version 4) = collines.
+ * Incrément 13 (0.13.2) : `missedOn` et `caughtUp` (occurrence, rattrapage RAT-04) ; version 6
+ * (même règle). Absents = rien de rattrapé, jour de manque déduit.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 5
+    const val FORMAT_VERSION = 6
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 
@@ -142,6 +144,8 @@ object BackupFormat {
         }
         put("doneAt", doneAt?.let { Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL)
         put("alreadyDone", alreadyDone)
+        put("missedOn", date(missedOn))
+        put("caughtUp", caughtUp)
     }
 
     // ------------------------------------------------------------------ Import (US-35)
@@ -306,6 +310,8 @@ object BackupFormat {
             originPinned = origin?.day("pinned", required = false),
             originShifts = origin?.optInt("shifts", 0),
             alreadyDone = o.optBoolean("alreadyDone", false) && status == "DONE",
+            missedOn = if (status == "MISSED") o.day("missedOn", required = false) else null,
+            caughtUp = o.optBoolean("caughtUp", false) && status == "DONE",
         )
     }
 

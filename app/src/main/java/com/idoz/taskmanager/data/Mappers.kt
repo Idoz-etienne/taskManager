@@ -111,6 +111,12 @@ internal fun OccurrenceRow.toView(zone: java.time.ZoneId = java.time.ZoneId.syst
     awayOk = awayOk,
     pendingConflict = awayAction == AWAY_PENDING,
     doneDay = doneAt?.let { com.idoz.taskmanager.core.AppDay.of(java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime()) },
+    missedOn = if (status != OccurrenceStatus.MISSED.name) {
+        null
+    } else {
+        missedOn?.toDate() ?: com.idoz.taskmanager.core.CatchUp.fallbackMissedOn(date.toDate(), (endDate ?: date).toDate())
+    },
+    caughtUpAt = if (caughtUp) doneAt?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime() } else null,
 )
 
 internal fun AbsenceEntity.toAbsence() = Absence(id, name, startDate.toDate(), endDate.toDate())
@@ -185,4 +191,5 @@ internal fun DoneRow.toDoneRecord(zone: java.time.ZoneId = java.time.ZoneId.syst
     doneAt = doneAt?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime() },
     endDate = (endDate ?: date).toDate(),
     pinnedDate = pinnedDate?.toDate(),
+    caughtUp = caughtUp,
 )

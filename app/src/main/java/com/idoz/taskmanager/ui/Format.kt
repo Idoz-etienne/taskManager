@@ -40,6 +40,11 @@ fun monthTitle(month: java.time.YearMonth): String =
 private val shortDate = DateTimeFormatter.ofPattern("EEE d MMM", French)
 private val dayMonth = DateTimeFormatter.ofPattern("EEEE d MMMM", French)
 
+private val dayMonthShort = DateTimeFormatter.ofPattern("d MMM", French)
+
+/** « 22 déc. » (rattrapage, incrément 13) */
+fun LocalDate.dayMonthShort(): String = format(dayMonthShort)
+
 /** « mar. 15 déc. » */
 fun LocalDate.shortLabel(): String = format(shortDate)
 

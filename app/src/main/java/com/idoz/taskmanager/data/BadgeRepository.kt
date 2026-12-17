@@ -65,6 +65,7 @@ class BadgeRepository(
                 doneAt = o.doneAt?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), zone()) },
                 shifts = o.shifts,
                 alreadyDone = o.alreadyDone,
+                caughtUp = o.caughtUp,
             )
         }
         val absences = AbsenceCalendar(db.absenceDao().all().map { it.toAbsence() })

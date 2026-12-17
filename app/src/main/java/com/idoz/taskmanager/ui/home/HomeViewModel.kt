@@ -234,6 +234,16 @@ class HomeViewModel(
         viewModelScope.launch { repository.pinDay(occurrenceId, day) }
     }
 
+    /** Rattraper une manquée (incrément 13, RAT-01). */
+    fun catchUp(occurrenceId: Long) {
+        viewModelScope.launch { repository.catchUp(occurrenceId) }
+    }
+
+    /** « Annuler » du rattrapage : l'occurrence redevient manquée. */
+    fun undoCatchUp(occurrenceId: Long) {
+        viewModelScope.launch { repository.undoCatchUp(occurrenceId) }
+    }
+
     /** Annule « faite » : bouton « Annuler » proposé juste après avoir coché (swipe ou fenêtre du jour). */
     fun undoDone(occurrenceId: Long) {
         viewModelScope.launch { repository.undoDone(occurrenceId) }

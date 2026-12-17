@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.idoz.taskmanager.core.AheadRules
 import com.idoz.taskmanager.core.Clock
 import com.idoz.taskmanager.core.TaskAhead
+import com.idoz.taskmanager.core.CatchUp
 import com.idoz.taskmanager.core.DelayEngine
 import com.idoz.taskmanager.core.DelayPolicy
 import com.idoz.taskmanager.core.OccurrenceEngine
@@ -288,6 +289,7 @@ class TaskRepository(
             overdue.forEach { entity ->
                 val task = tasks[entity.taskId] ?: return@forEach
                 val occ = entity.toOccurrence()
+                var missedOn = today // tâche supprimée : manquée le jour du constat
                 val updated = if (!task.active) {
                     occ.copy(status = OccurrenceStatus.MISSED)
                 } else {
@@ -296,9 +298,15 @@ class TaskRepository(
                     val policy = DelayPolicy.of(isSlot = task.scheduleType == TYPE_SLOT, firm = task.firm)
                     // Une tâche « domicile uniquement » n'est jamais décalée dans une absence.
                     val blocked: (LocalDate) -> Boolean = if (task.awayOk) { _ -> false } else calendar::isBlocked
-                    DelayEngine.update(occ, policy, next, today, blocked)
+                    DelayEngine.update(occ, policy, next, today, blocked).also {
+                        missedOn = minOf(CatchUp.missedOn(it, policy, next), today)
+                    }
                 }
-                if (updated != occ) occurrenceDao.update(entity.withDelay(updated))
+                if (updated != occ) {
+                    val missed = updated.status == OccurrenceStatus.MISSED && occ.status != OccurrenceStatus.MISSED
+                    // RAT-02 : jour où elle est devenue manquée, même constaté plus tard (app non ouverte).
+                    occurrenceDao.update(entity.withDelay(updated).copy(missedOn = if (missed) missedOn.toEpochDay() else entity.missedOn))
+                }
                 if (DelayEngine.shiftToNotify(occ, updated)) {
                     val origin = entity.originDate ?: occ.originalDate.toEpochDay()
                     val next = occurrenceDao.nextStart(task.id, origin)?.toDate()
@@ -375,6 +383,34 @@ class TaskRepository(
         if (conflictCleared) events.onConflicts(0, occurrenceDao.pendingCount())
         if (changed) badges.evaluate()
         return changed
+    }
+
+    /**
+     * Rattraper une manquée (incrément 13, RAT-01, RAT-02) : faite maintenant, marquée
+     * « rattrapée », tant que le délai de 7 jours court. Badges évalués comme après une coche.
+     * Renvoie vrai si l'occurrence a changé.
+     */
+    suspend fun catchUp(occurrenceId: Long): Boolean {
+        val changed = db.withTransaction {
+            val row = occurrenceDao.byId(occurrenceId) ?: return@withTransaction false
+            if (row.status != OccurrenceStatus.MISSED.name) return@withTransaction false
+            val missedOn = row.missedOn?.toDate() ?: CatchUp.fallbackMissedOn(row.date.toDate(), (row.endDate ?: row.date).toDate())
+            if (today().isAfter(CatchUp.until(missedOn))) return@withTransaction false
+            occurrenceDao.update(row.copy(status = OccurrenceStatus.DONE.name, doneAt = now(), caughtUp = true))
+            true
+        }
+        if (changed) events.onSettled(occurrenceId, taskIdOf(occurrenceId))
+        if (changed) badges.evaluate()
+        return changed
+    }
+
+    /** « Annuler » juste après un rattrapage : l'occurrence redevient manquée, avec son jour de manque. */
+    suspend fun undoCatchUp(occurrenceId: Long) {
+        db.withTransaction {
+            val row = occurrenceDao.byId(occurrenceId) ?: return@withTransaction
+            if (!row.caughtUp || row.status != OccurrenceStatus.DONE.name) return@withTransaction
+            occurrenceDao.update(row.copy(status = OccurrenceStatus.MISSED.name, doneAt = null, caughtUp = false))
+        }
     }
 
     /**
@@ -807,8 +843,11 @@ class TaskRepository(
             }
         }
         if (result == original) return null
-        occurrenceDao.update(result)
-        return result
+        // Choix « Manquée » (M6) : rattrapable 7 jours à partir du choix.
+        val missedNow = result.status == OccurrenceStatus.MISSED.name && original.status != OccurrenceStatus.MISSED.name
+        val stamped = if (missedNow) result.copy(missedOn = today.toEpochDay()) else result
+        occurrenceDao.update(stamped)
+        return stamped
     }
 
     private suspend fun inputOf(entity: OccurrenceEntity, task: TaskEntity): AbsenceInput {

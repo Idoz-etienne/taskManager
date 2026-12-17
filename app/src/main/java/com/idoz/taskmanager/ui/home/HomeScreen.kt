@@ -34,6 +34,7 @@ import com.idoz.taskmanager.ui.monthTitle
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import com.idoz.taskmanager.ui.dayMonthLabel
+import com.idoz.taskmanager.ui.dayMonthShort
 import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.stickerState
 import java.time.LocalDate
@@ -96,6 +97,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.core.CatchUp
 import com.idoz.taskmanager.core.DayPlan
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.ui.components.StickerView
@@ -107,6 +109,12 @@ import com.idoz.taskmanager.ui.weekTitle
 import kotlinx.coroutines.launch
 
 private const val MAX_STICKERS_PER_DAY = 4
+
+/** Snackbar après un rattrapage (incrément 13, RAT-01). */
+const val CATCH_UP_MESSAGE = "Rattrapée : ça compte aussi."
+
+/** « 9 h 05 » */
+internal fun java.time.LocalTime.hourLabel(): String = "$hour h %02d".format(minute)
 
 /** Badge « Xj » d'un créneau en vue semaine (incrément 13). */
 const val TAG_SLOT_BADGE = "slot_badge"
@@ -395,6 +403,19 @@ fun HomeScreen(
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoDone(occ.occurrenceId)
                 }
             },
+            onCatchUp = { occ ->
+                selectedDay = null
+                viewModel.catchUp(occ.occurrenceId)
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val result = snackbar.showSnackbar(
+                        message = CATCH_UP_MESSAGE,
+                        actionLabel = "Annuler",
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undoCatchUp(occ.occurrenceId)
+                }
+            },
             onPin = { occ, date ->
                 viewModel.pinDay(occ.occurrenceId, date)
                 selectedDay = null
@@ -521,6 +542,7 @@ private fun DayDialog(
     canMarkDone: (OccurrenceView) -> Boolean,
     onDismiss: () -> Unit,
     onMarkDone: (OccurrenceView) -> Unit,
+    onCatchUp: (OccurrenceView) -> Unit,
     onPin: (OccurrenceView, LocalDate?) -> Unit,
     onEdit: (OccurrenceView) -> Unit,
 ) {
@@ -556,6 +578,9 @@ private fun DayDialog(
                         FlowRow {
                             if (canMarkDone(occ)) {
                                 TextButton(onClick = { onMarkDone(occ) }) { Text("Marquer faite") }
+                            }
+                            if (CatchUp.canCatchUp(occ, today)) {
+                                TextButton(onClick = { onCatchUp(occ) }) { Text("Je l'ai faite") }
                             }
                             when {
                                 Planner.isPinnedOn(occ, day.date) && occ.status == OccurrenceStatus.TODO ->
@@ -818,12 +843,19 @@ private fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?,
 }
 
 /** Précision sous le nom d'une tâche dans le détail d'un jour. */
-private fun occurrenceDetail(occ: OccurrenceView, today: LocalDate): String? = when {
+private fun occurrenceDetail(occ: OccurrenceView, today: LocalDate): String? = catchUpDetail(occ, today) ?: when {
     Planner.isLate(occ, today) -> "En retard : créneau du ${occ.date.shortLabel()} au ${occ.endDate.shortLabel()}"
     occ.isSlot -> "Créneau du ${occ.date.shortLabel()} au ${occ.endDate.shortLabel()}"
     occ.shifts > 0 -> "Décalée du ${occ.originalDate.shortLabel()}"
     occ.isFirm -> "Date ferme"
     else -> null
+}
+
+/** Rattrapage (incrément 13, RAT-01) : passe avant les autres détails. */
+internal fun catchUpDetail(occ: OccurrenceView, today: LocalDate): String? {
+    occ.caughtUpAt?.let { return "Rattrapée le ${it.toLocalDate().dayMonthShort()} à ${it.toLocalTime().hourLabel()}" }
+    val until = occ.catchUpUntil
+    return if (until != null && CatchUp.canCatchUp(occ, today)) "Rattrapable jusqu'au ${until.dayMonthShort()}" else null
 }
 
 /** Bouton + (US-18) : « Nouvelle tâche » ou « Nouvelle absence », pré-remplies sur la période affichée. */

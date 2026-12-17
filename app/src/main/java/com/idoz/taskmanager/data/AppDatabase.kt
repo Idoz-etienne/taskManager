@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TaskEntity::class, OccurrenceEntity::class, AbsenceEntity::class, CategoryEntity::class,
         BadgeEntity::class, BadgeDrawEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .addMigrations(*MIGRATIONS)
                 .build()
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
     }
 }
 
@@ -94,6 +94,17 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
             "CREATE TABLE IF NOT EXISTS `category` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                 "`name` TEXT NOT NULL, `shape` TEXT NOT NULL, `created_at` INTEGER NOT NULL)",
         )
+    }
+}
+
+/**
+ * v6 → v7 (incrément 13, RAT-01 à RAT-04) : jour où une occurrence est devenue manquée et marque
+ * « rattrapée ». Les manquées existantes n'ont pas de jour : il est déduit (lendemain de leur fin).
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN missed_on INTEGER")
+        db.execSQL("ALTER TABLE occurrence ADD COLUMN caught_up INTEGER NOT NULL DEFAULT 0")
     }
 }
 

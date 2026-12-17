@@ -117,7 +117,15 @@ data class OccurrenceView(
     val pendingConflict: Boolean = false,
     /** Jour de l'app où l'occurrence a été faite (incrément 13 : gommette d'un créneau fait). */
     val doneDay: LocalDate? = null,
+    /** Jour où elle est devenue manquée (incrément 13, RAT-02) ; null si elle ne l'est pas. */
+    val missedOn: LocalDate? = null,
+    /** Heure du rattrapage d'une manquée (RAT-01) ; null si elle n'a pas été rattrapée. */
+    val caughtUpAt: java.time.LocalDateTime? = null,
 ) {
+    /** Dernier jour de rattrapage d'une manquée (RAT-02). */
+    val catchUpUntil: LocalDate?
+        get() = if (status == OccurrenceStatus.MISSED) missedOn?.let(CatchUp::until) else null
+
     val originalDate: LocalDate get() = date.minusDays(shifts.toLong())
 
     /** Jours quittés par les décalages : une gommette fantôme sur chacun. */

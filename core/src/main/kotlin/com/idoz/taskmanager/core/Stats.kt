@@ -20,6 +20,8 @@ data class DoneRecord(
     val doneAt: LocalDateTime?,
     val endDate: LocalDate = date,
     val pinnedDate: LocalDate? = null,
+    /** Rattrapée après avoir été manquée (incrément 13, RAT-03) : compte au jour du rattrapage. */
+    val caughtUp: Boolean = false,
 ) {
     /** Jour où la tâche a été faite : jour de l'app de [doneAt] (journée qui commence à 4 h), sinon [date]. */
     val doneDay: LocalDate get() = doneAt?.let(AppDay::of) ?: date
@@ -30,7 +32,7 @@ data class DoneRecord(
      * elle a été faite, même hors du créneau et même si un jour était fixé.
      */
     val plannedDay: LocalDate
-        get() = if (endDate == date) date else doneDay
+        get() = if (endDate == date && !caughtUp) date else doneDay
 }
 
 /** Moment de la journée (« moment préféré »). */
