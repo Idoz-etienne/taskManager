@@ -157,6 +157,7 @@ class TaskFormIncrement10Test {
         assertEquals("Toutes les 3 semaines", FormTexts.weeksLabel(3))
         assertEquals("Le 24 du mois", FormTexts.monthDateLabel(d(24)))
         assertEquals("Le 1er du mois", FormTexts.monthDateLabel(d(1)))
+        assertEquals("Le 29 du mois (ou le dernier jour)", FormTexts.monthDateLabel(d(29)))
         assertEquals("Le 4e jeudi", FormTexts.monthWeekdayLabel(d(24)))
         assertEquals("Le dernier mercredi", FormTexts.monthWeekdayLabel(d(30)))
         assertEquals("Le 1er mardi", FormTexts.monthWeekdayLabel(d(1)))

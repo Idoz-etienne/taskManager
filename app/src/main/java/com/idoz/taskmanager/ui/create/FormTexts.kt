@@ -49,9 +49,10 @@ object FormTexts {
 
     fun weeksLabel(weeks: Int): String = if (weeks == 1) "Chaque semaine" else "Toutes les $weeks semaines"
 
-    /** « Le 24 du mois », « Le 1er du mois ». */
+    /** « Le 24 du mois », « Le 1er du mois », « Le 31 du mois (ou le dernier jour) » à partir du 29. */
     fun monthDateLabel(start: LocalDate): String =
-        "Le ${if (start.dayOfMonth == 1) "1er" else start.dayOfMonth.toString()} du mois"
+        "Le ${if (start.dayOfMonth == 1) "1er" else start.dayOfMonth.toString()} du mois" +
+            if (start.dayOfMonth >= 29) " (ou le dernier jour)" else ""
 
     /** « Le 4e jeudi », « Le 1er lundi », « Le dernier vendredi ». */
     fun monthWeekdayLabel(start: LocalDate): String {

@@ -76,7 +76,7 @@ class Greetings(val messages: List<String>) {
                 "Cinq minutes suffisent parfois.",
                 "Moins de poussière, plus de fierté ?",
                 "Votre futur vous dit merci.",
-                "Pas besoin d'être parfait, juste régulier.",
+                "Pas besoin de perfection, juste de régularité.",
                 "Une tâche faite, c'est une pensée en moins.",
                 "Belle journée à vous !",
                 "On s'y met ensemble ?",

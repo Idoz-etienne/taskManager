@@ -66,17 +66,32 @@ class PastDateFormViewModelTest {
     }
 
     @Test
-    fun `inc10 - creation - un jour passe touche est ignore`() {
+    fun `inc10 - creation - date seule passee refusee, creneau en cours permis`() {
         vm.onNameChange("Loyer")
         vm.onDayTap(today.minusDays(1))
-        assertFalse(vm.state.value.hasDate)
+        assertTrue(vm.state.value.isFixed)
+        assertEquals(past, vm.state.value.scheduleError)
         assertFalse(vm.state.value.canSave)
         vm.save()
         assertFalse(vm.state.value.finished)
         assertTrue(tasks().isEmpty())
-        vm.onDayTap(today)
+        vm.onDayTap(today.plusDays(2)) // créneau commencé hier : permis (règle gardée le 17 déc.)
         assertNull(vm.state.value.scheduleError)
         assertTrue(vm.state.value.canSave)
+        vm.save()
+        await { it.finished }
+        assertEquals(Schedule.Slot(today.minusDays(1), today.plusDays(2)), tasks().single().schedule)
+    }
+
+    @Test
+    fun `inc10 - creation - jour d un mois passe ignore, creneau termine refuse`() {
+        vm.onDayTap(today.withDayOfMonth(1).minusDays(1)) // 30 novembre : ignoré
+        assertFalse(vm.state.value.hasDate)
+        vm.onDayTap(today.minusDays(5))
+        vm.onDayTap(today.minusDays(1))
+        assertTrue(vm.state.value.isSlot)
+        assertEquals(past, vm.state.value.scheduleError)
+        assertFalse(vm.state.value.canSave)
     }
 
     @Test
@@ -116,8 +131,9 @@ class PastDateFormViewModelTest {
         vm.startEdit(id)
         assertNull(await { it.editingId == id && !it.saving }.scheduleError)
         vm.onDayTap(start) // 3e toucher : nouvelle sélection sur la date d'origine (permise)
-        vm.onDayTap(today.minusDays(10)) // autre jour passé : ignoré
-        assertEquals(DatePick(start), vm.state.value.pick)
+        vm.onDayTap(today.minusDays(10)) // créneau déjà terminé : refusé
+        assertEquals(past, vm.state.value.scheduleError)
+        vm.onDayTap(start) // nouvelle sélection
         vm.onDayTap(end) // retour au créneau d'origine
         assertNull(vm.state.value.scheduleError)
         vm.onDayTap(today)
@@ -133,7 +149,9 @@ class PastDateFormViewModelTest {
         await { it.editingId == id && !it.saving }
         vm.onDayTap(start) // désélection
         assertFalse(vm.state.value.hasDate)
-        vm.onDayTap(start.plusDays(1)) // jour passé non permis : ignoré
+        vm.onDayTap(start.plusDays(1)) // autre date seule passée : refusée
+        assertEquals(past, vm.state.value.scheduleError)
+        vm.onDayTap(start.plusDays(1)) // désélection
         assertFalse(vm.state.value.hasDate)
         vm.onDayTap(today.plusDays(2))
         assertNull(vm.state.value.scheduleError)

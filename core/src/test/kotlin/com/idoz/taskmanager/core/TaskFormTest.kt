@@ -49,10 +49,12 @@ class TaskFormTest {
     }
 
     @Test
-    fun `jours passes non selectionnables, sauf date d origine`() {
-        assertFalse(TaskForm.selectable(d(16), d(17)))
+    fun `jours passes du mois en cours selectionnables, avant non, sauf date d origine`() {
+        assertTrue(TaskForm.selectable(d(16), d(17))) // début d'un créneau en cours
+        assertTrue(TaskForm.selectable(d(1), d(17)))
         assertTrue(TaskForm.selectable(d(17), d(17)))
-        assertTrue(TaskForm.selectable(d(3), d(17), setOf(d(3))))
+        assertFalse(TaskForm.selectable(LocalDate.of(2026, 11, 30), d(17)))
+        assertTrue(TaskForm.selectable(LocalDate.of(2026, 11, 3), d(17), setOf(LocalDate.of(2026, 11, 3))))
     }
 
     // ------------------------------------------------------------------ US-62 répétition en onglets

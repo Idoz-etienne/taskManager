@@ -12,7 +12,9 @@ Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée
 - **Absences hachurées** dans le calendrier du formulaire ; choisir un jour d'absence coche **« Faisable hors domicile »** d'office (verrouillé, avec un message si on essaie de le décocher).
 
 **Modifié**
-- Statistiques : une tâche compte pour son **jour prévu** (cochée en avance, elle compte pour le jour à venir).
+- Statistiques : une date fixe compte pour son **jour prévu** (cochée en avance, elle compte pour le jour à venir) ; un créneau compte pour le **jour où il a été fait**.
+- Formulaire : un créneau en cours (commencé un jour passé du mois) reste permis ; une date seule passée est refusée. Mensuel à partir du 29 : « (ou le dernier jour) ».
+- « Pas besoin d'être parfait, juste régulier. » devient « Pas besoin de perfection, juste de régularité. »
 - Accueil : **retour d'absence › 1er du mois › lundi › retard** ; « Bon retour » s'affiche à la **1re ouverture après l'absence**, toute cette journée.
 - Le petit mot après une tâche cochée est **tiré au hasard** (jamais deux fois de suite le même).
 - Deux messages d'accueil reformulés : « Moins de poussière, plus de fierté ? » et « Vous en faites déjà beaucoup, ça compte. ».

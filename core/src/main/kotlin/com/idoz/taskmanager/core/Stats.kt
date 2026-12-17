@@ -25,17 +25,12 @@ data class DoneRecord(
     val doneDay: LocalDate get() = doneAt?.let(AppDay::of) ?: date
 
     /**
-     * Jour pour lequel la tâche compte (choix tranché le 17 déc., inc.10) : le jour PRÉVU, même
-     * si elle a été cochée en avance (elle compte alors pour un jour à venir) ou en retard.
-     * Date fixe : sa date (après décalages). Créneau : le jour fixé, sinon le jour où elle a été
-     * faite ramené dans le créneau (premier jour si cochée en avance, dernier si en retard).
+     * Jour pour lequel la tâche compte (choix tranchés le 17 déc., inc.10). Date fixe : le jour
+     * PRÉVU (sa date après décalages), même cochée en avance ou en retard. Créneau : le jour où
+     * elle a été faite, même hors du créneau et même si un jour était fixé.
      */
     val plannedDay: LocalDate
-        get() = when {
-            endDate == date -> date
-            pinnedDate != null -> pinnedDate
-            else -> doneDay.coerceIn(date, endDate)
-        }
+        get() = if (endDate == date) date else doneDay
 }
 
 /** Moment de la journée (« moment préféré »). */

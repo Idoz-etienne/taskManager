@@ -227,8 +227,9 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
 
     /**
      * Jour touché dans le calendrier : 1 jour = date fixe, 2ᵉ jour = créneau, 3ᵉ toucher = nouvelle
-     * sélection, re-toucher la date fixe la désélectionne. Les jours passés sont ignorés, sauf
-     * les dates d'origine de la tâche modifiée.
+     * sélection, re-toucher la date fixe la désélectionne. Les jours passés du mois en cours sont
+     * permis (début d'un créneau en cours), une date seule passée est refusée à l'enregistrement ;
+     * les jours plus anciens sont ignorés, sauf les dates d'origine de la tâche modifiée.
      */
     fun onDayTap(day: LocalDate) = _state.update {
         if (!TaskForm.selectable(day, it.today, it.allowedPast)) it

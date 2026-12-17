@@ -78,15 +78,16 @@ class StatsTest {
     }
 
     @Test
-    fun `inc10 - creneau - jour fixe, sinon jour fait ramene dans le creneau`() {
+    fun `inc10 - creneau - compte au jour ou il a ete fait`() {
         val monday = LocalDate.of(2026, 12, 14)
         val sunday = LocalDate.of(2026, 12, 20)
         fun slot(doneOn: LocalDate, pinned: LocalDate? = null) =
             DoneRecord(1, "Balai", blue, null, true, monday, doneOn.atTime(10, 0), sunday, pinned)
         assertEquals(LocalDate.of(2026, 12, 16), slot(LocalDate.of(2026, 12, 16)).plannedDay)
-        assertEquals(LocalDate.of(2026, 12, 19), slot(LocalDate.of(2026, 12, 16), pinned = LocalDate.of(2026, 12, 19)).plannedDay)
-        assertEquals(monday, slot(LocalDate.of(2026, 12, 10)).plannedDay) // cochée en avance
-        assertEquals(sunday, slot(LocalDate.of(2026, 12, 22)).plannedDay) // faite en retard
+        assertEquals(LocalDate.of(2026, 12, 16), slot(LocalDate.of(2026, 12, 16), pinned = LocalDate.of(2026, 12, 19)).plannedDay)
+        assertEquals(LocalDate.of(2026, 12, 10), slot(LocalDate.of(2026, 12, 10)).plannedDay) // cochée en avance
+        assertEquals(LocalDate.of(2026, 12, 22), slot(LocalDate.of(2026, 12, 22)).plannedDay) // faite en retard
+        assertEquals(LocalDate.of(2026, 12, 21), DoneRecord(1, "Vitres", blue, null, true, sunday.plusDays(1), sunday.plusDays(1).atTime(9, 0)).plannedDay) // date fixe
     }
 
     @Test

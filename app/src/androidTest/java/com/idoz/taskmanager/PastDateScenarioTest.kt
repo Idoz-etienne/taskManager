@@ -83,20 +83,27 @@ class PastDateScenarioTest {
 
     private fun state(value: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value)
 
-    /** Inc.10 : calendrier intégré au formulaire ; les jours passés sont grisés et sans effet. */
+    /**
+     * Inc.10 : calendrier intégré au formulaire. Les jours passés du mois restent touchables (début
+     * d'un créneau en cours) mais une date seule passée est refusée ; mois précédents fermés.
+     */
     @Test
-    fun date_fixe_les_jours_passes_sont_grises_dans_le_calendrier() {
+    fun date_seule_passee_refusee_creneau_en_cours_permis() {
         launch()
         newTaskForm()
         waitForText("Aucune date choisie")
-        (1..14).forEach { n ->
-            compose.onNode(hasContentDescription(calendarDayLabel(day(n))) and state("indisponible"), useUnmergedTree = true)
-                .assertIsNotEnabled()
-        }
+        compose.onNode(hasContentDescription(calendarDayLabel(day(14))) and state("passé"), useUnmergedTree = true)
+            .assertIsEnabled()
         compose.onNodeWithContentDescription("Mois précédent").assertIsNotEnabled()
-        compose.onNodeWithContentDescription(calendarDayLabel(today)).assertIsEnabled()
-        compose.tapDay(today)
-        waitForText("Date fixe : mardi 15 décembre")
+        compose.onNode(hasSetTextAction()).performTextInput("Balai")
+        compose.tapDay(day(14))
+        waitForText("Cette date est passée : choisissez aujourd'hui ou une date à venir, ou touchez un 2e jour pour un créneau en cours.")
+        compose.onNodeWithText("Enregistrer").performScrollTo().assertIsNotEnabled()
+        compose.tapDay(day(18)) // créneau commencé hier
+        waitForText("Créneau : du lundi 14 au vendredi 18 déc.")
+        click("Enregistrer")
+        compose.waitUntil(5_000) { runBlocking { repository.observeTasks().first() }.isNotEmpty() }
+        assertEquals(Schedule.Slot(day(14), day(18)), runBlocking { repository.observeTasks().first() }.single().schedule)
     }
 
     @Test

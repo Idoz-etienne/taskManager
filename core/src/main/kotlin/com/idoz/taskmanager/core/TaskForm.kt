@@ -117,9 +117,11 @@ object TaskForm {
     }
 
     /**
-     * Jour qu'on peut toucher dans le calendrier : aujourd'hui ou plus tard, ou une date d'origine
-     * de la tâche modifiée ([allowedPast]), pour pouvoir la retrouver.
+     * Jour qu'on peut toucher dans le calendrier : à partir du 1er du mois en cours (un jour passé
+     * peut commencer un créneau en cours, règle gardée le 17 déc.), ou une date d'origine de la
+     * tâche modifiée ([allowedPast]). Une date seule passée reste refusée à l'enregistrement
+     * ([TaskRules.validateNotPast]).
      */
     fun selectable(day: LocalDate, today: LocalDate, allowedPast: Set<LocalDate> = emptySet()): Boolean =
-        !day.isBefore(today) || day in allowedPast
+        !day.isBefore(today.withDayOfMonth(1)) || day in allowedPast
 }

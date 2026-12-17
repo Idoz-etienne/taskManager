@@ -244,7 +244,7 @@ fun CreateTaskScreen(
                         if (state.isSlot) {
                             "Ce créneau est déjà terminé : choisissez une période qui n'est pas passée."
                         } else {
-                            "Cette date est passée : choisissez aujourd'hui ou une date à venir."
+                            "Cette date est passée : choisissez aujourd'hui ou une date à venir, ou touchez un 2e jour pour un créneau en cours."
                         }
                     TaskRules.ScheduleError.END_BEFORE_START -> "La fin du créneau doit être après son début."
                     TaskRules.ScheduleError.INVALID_INTERVAL -> "Choisissez entre 1 et ${TaskRules.MAX_WEEKS} semaines."

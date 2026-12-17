@@ -114,6 +114,7 @@ fun TaskDateCalendar(
                                 day = day,
                                 role = if (pick.isEmpty) RangeSelection.DayRole.NONE else selection.roleOf(day),
                                 isToday = day == today,
+                                isPast = day.isBefore(today),
                                 enabled = TaskForm.selectable(day, today, allowedPast),
                                 absence = absences.filter { day in it }.maxByOrNull { it.id },
                                 onTap = onTap,
@@ -143,6 +144,7 @@ private fun DayCell(
     day: LocalDate,
     role: RangeSelection.DayRole,
     isToday: Boolean,
+    isPast: Boolean,
     enabled: Boolean,
     absence: Absence?,
     onTap: (LocalDate) -> Unit,
@@ -171,7 +173,11 @@ private fun DayCell(
                     RangeSelection.DayRole.END -> "dernier jour"
                     RangeSelection.DayRole.SINGLE -> "jour choisi"
                     RangeSelection.DayRole.INSIDE -> "dans la période"
-                    RangeSelection.DayRole.NONE -> if (enabled) "" else "indisponible"
+                    RangeSelection.DayRole.NONE -> when {
+                        !enabled -> "indisponible"
+                        isPast -> "passé"
+                        else -> ""
+                    }
                 }
                 stateDescription = listOf(roleText, if (absence != null) "absence" else "")
                     .filter { it.isNotEmpty() }
@@ -194,6 +200,7 @@ private fun DayCell(
                 color = when {
                     endpoint -> Color.White
                     !enabled -> PastText
+                    isPast && role == RangeSelection.DayRole.NONE -> PastText // touchable : début d'un créneau en cours
                     else -> Ink
                 },
                 fontWeight = if (endpoint || isToday) FontWeight.ExtraBold else FontWeight.Normal,
