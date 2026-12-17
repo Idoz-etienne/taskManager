@@ -92,7 +92,9 @@ class DebugTools(
      * cette heure (si au moins une tâche est à faire), par une vraie alarme Android.
      */
     suspend fun alarmIn(minutes: Long) {
-        settings.time = settings.time.copy(alarm = SimulatedAlarm.inMinutes(realNow(), minutes))
+        // L'alarme simulée est une heure de l'app : « dans 2 min » se compte depuis l'heure de
+        // l'app, pas l'heure réelle (sinon, avec un décalage, le réveil tombait au lendemain).
+        settings.time = settings.time.copy(alarm = SimulatedAlarm.inMinutes(settings.time.now(realNow()), minutes))
         rearmToday()
     }
 

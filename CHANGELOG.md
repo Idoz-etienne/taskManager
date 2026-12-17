@@ -16,6 +16,7 @@ Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée
 **Outils de test (APK debug)**
 - Bascule **A/B des absences** dans les barres des statistiques : A hachurées (par défaut), B non montrées. À toi de choisir celle qu'on garde.
 - **Générer un historique** : 60 tâches faites sur 10 semaines, réparties sur 4 tâches « (test) », pour remplir l'écran Statistiques.
+- Corrigé : avec une heure simulée, « Réveil dans 2 min » se compte depuis l'heure de l'app (il tombait au lendemain).
 
 **Base** : inchangée (v5), pas de migration. Format d'export inchangé.
 

@@ -150,6 +150,14 @@ class DebugToolsTest {
     }
 
     @Test
+    fun `reveil dans 2 min avec l heure de l app decalee - 2 min apres l heure de l app`() = runBlocking {
+        tools.moveMinutes(-30) // l'app à 9 h 30, en réel 10 h 00
+        tools.alarmIn(2)
+        assertEquals(SimulatedAlarm.At(LocalTime.of(9, 32)), tools.state().alarm)
+        assertEquals(DEMO_DAY.atTime(9, 32), tools.state().seenAlarm)
+    }
+
+    @Test
     fun `avec une date simulee l alarme Android est posee a l instant reel correspondant`() = runBlocking {
         tools.moveDays(3) // le 18 en heure de l'app
         tools.setAlarm(SimulatedAlarm.At(LocalTime.of(11, 0)))
