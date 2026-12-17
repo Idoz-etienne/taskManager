@@ -62,6 +62,9 @@ class ImportRepositoryTest {
     @Test
     fun `export puis import sur un autre telephone - tout est restaure a l'identique`() = runBlocking {
         sample()
+        // Inc.11 : comme à l'ouverture de l'app, badges et tirage à jour avant l'export (l'absence
+        // ajoutée en dernier peut rendre une surprise impossible : remplacement dès septembre).
+        repo.refreshDay()
         val json = repo.exportJson("0.6.0")
         other.repository.importBackup(valid(json))
         assertEquals(repo.observeTasks().first(), other.repository.observeTasks().first())
