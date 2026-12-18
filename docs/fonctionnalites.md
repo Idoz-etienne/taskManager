@@ -190,3 +190,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - **RAT-02 Délai** : du jour où l'occurrence devient manquée (date fixe : le lendemain de sa date ; créneau : début de l'occurrence suivante ; choix « Manquée » d'une absence : le jour du choix) jusqu'au 7e jour suivant inclus, en journée Hokori ; au-delà, plus de bouton, sans message. Jour enregistré même si l'app n'a pas été ouverte ce jour-là.
 - **RAT-03 Stats et badges** : compte au jour et à l'heure du rattrapage ; évalue les badges (popin) ; ne boucle pas une journée, une semaine ou un mois passés.
 - **RAT-04 Sauvegarde** : base v7 (`missed_on`, `caught_up`), export format 6 ; import des formats 1 à 6 (sans marqueur : rien de rattrapé).
+
+## 0.13.3 : sauvegarde Android maîtrisée
+
+- La sauvegarde Android (Google et transfert vers un nouveau téléphone) garde la base (tâches, historique, absences, badges) et les réglages (prénom, éclat), mais plus l'état du rappel du jour (recalculé à l'ouverture) ni les réglages des outils de test. Règles dans `res/xml/data_extraction_rules.xml` (Android 12+) et `res/xml/backup_rules.xml` (Android 11 et moins).

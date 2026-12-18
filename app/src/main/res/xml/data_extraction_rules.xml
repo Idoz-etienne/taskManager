@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sauvegarde Android (Android 12 et plus) : sauvegarde Google et transfert vers un nouveau téléphone.
+  Gardé : la base (tâches, historique, absences, badges) et les réglages (prénom, éclat).
+  Exclu : l'état du rappel du jour (propre au téléphone, recalculé à l'ouverture) et les outils de test.
+  Garder identique à backup_rules.xml (Android 11 et moins).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="user_settings.xml" />
+        <exclude domain="sharedpref" path="reminder.xml" />
+        <exclude domain="sharedpref" path="debug_tools.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="user_settings.xml" />
+        <exclude domain="sharedpref" path="reminder.xml" />
+        <exclude domain="sharedpref" path="debug_tools.xml" />
+    </device-transfer>
+</data-extraction-rules>
