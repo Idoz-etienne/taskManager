@@ -76,8 +76,16 @@ class AheadScenarioTest {
             .fetchSemanticsNodes().isNotEmpty()
     }
 
-    /** Toucher un jour de la semaine affichée ouvre sa fenêtre. */
-    private fun openDay(label: String) = compose.onNodeWithContentDescription(label).performClick()
+    /**
+     * Toucher un jour de la semaine affichée ouvre sa fenêtre. Juste après le lancement, la semaine
+     * arrive de la base (Room, hors du fil de Compose) : on attend que le jour existe avant de le
+     * toucher. Sans cette attente, le 1er test du run échouait parfois (« Failed to inject touch
+     * input … could not find any node ») sur un émulateur lent (T7).
+     */
+    private fun openDay(label: String) {
+        compose.waitUntilAtLeastOneExists(hasContentDescription(label), timeoutMillis = 5_000)
+        compose.onNodeWithContentDescription(label).performClick()
+    }
 
     private fun statusOn(name: String, date: LocalDate) = runBlocking {
         repository.observeBetween(date, date).first().single { it.taskName == name && it.date == date }.status

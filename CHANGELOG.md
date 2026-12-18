@@ -2,6 +2,15 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.13.3] – correctif « sauvegarde Android »
+
+**Modifié**
+- La **sauvegarde Android** (Google, et transfert vers un nouveau téléphone) a maintenant des règles : elle garde la base (tâches, historique, absences, badges) et les réglages (prénom, éclat) ; elle ne garde plus l'état du rappel du jour, recalculé à l'ouverture, ni les réglages des outils de test. Rien ne change à l'export / import (format 6).
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
+**À tester avec soin** : une vraie sauvegarde puis restauration Android (M79).
+
 ## [0.13.2] – incrément 13, PR 3 « rattraper une tâche manquée »
 
 **Nouveau**

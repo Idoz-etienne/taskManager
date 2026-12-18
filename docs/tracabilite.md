@@ -247,6 +247,18 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `SlotBadgeTest` | CRE-01 à CRE-05, cas inchangés (jour fixé, retard, manqué, date fixe) |
 | `app` `increment13.Increment13Test` | FIN-03 (prénom coupé à 20), ECL-11 (fond par défaut, gardé, appliqué au palier 5), ECL-12 (niveau), sauvegarde format 5 (fond, format 4 sans fond, fond inconnu refusé), CRE-03 (jour de réalisation lu avec l'occurrence) |
 
+## Tests unitaires (0.13.3, sauvegarde Android)
+
+| Test | Couvre |
+|---|---|
+| `app` `backup.AndroidBackupRulesTest` | K2 : base et réglages sauvegardés, état du rappel et outils de test exclus, mêmes règles Android 12+ (sauvegarde, transfert) et Android 11 et moins, sauvegarde Android activée |
+
+## Tests unitaires (heure d'été, T2)
+
+| Test | Couvre |
+|---|---|
+| `core` `DaylightSavingTest` | US-38 (journée à 4 h les nuits du 28 mars et du 31 octobre 2027), US-23/US-24 (rappel du matin, réveil le jour du changement, réveil dans l'heure inexistante, heure répétée, rappel rattrapé la nuit), US-39 (moment des statistiques) |
+
 ## Tests de propriétés du moteur (T4)
 
 | Test | Couvre |
