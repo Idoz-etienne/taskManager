@@ -291,3 +291,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `Increment14ScenarioTest.formulaire_tache_glisser_change_de_mois_sans_revenir_avant_le_mois_en_cours` | Inc.14 C2 : glisser change de mois dans le formulaire de tâche, jamais avant le mois en cours |
 | `Increment14ScenarioTest.absence_le_calendrier_montre_les_absences_deja_prevues_et_se_glisse` | Inc.14 C2 : calendrier d'absence = grille commune, absences déjà prévues marquées, glisser |
 | M82 (manuel) | Inc.14 C2 : rendu (carrés arrondis) et geste réel |
+
+## Incrément 14, PR 3 (0.14.2, dialogue du jour)
+
+| Test | Couvre |
+|---|---|
+| `Increment14ScenarioTest.dialogue_du_jour_actions_en_colonnes_modifier_au_milieu_faite_a_droite` | Inc.14 C3 : une ligne par tâche, Fixer | Modifier | Faite, « Modifier » aligné, place vide sans « Fixer » |
+| `AheadScenarioTest`, `Increment2ScenarioTest`, `Increment13ScenarioTest`, `PastDateScenarioTest` | US-36, US-08, RAT-01 : mêmes actions, trouvées par leur description |
+| M83 (manuel) | Inc.14 C3 : rendu et confort |

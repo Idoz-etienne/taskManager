@@ -137,7 +137,7 @@ class PastDateScenarioTest {
         compose.onNodeWithText("Tâches").performClick() // entrée du menu (titre de l'écran : « Mes tâches »)
         waitForText("Rechercher")
         compose.onNodeWithText("Poubelles").performClick()
-        waitForText("Modifier la tâche")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Modifier la tâche"), 5_000)
         waitForText("Date fixe : mardi 1 décembre") // date d'origine passée, conservée
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("Sortir les poubelles")

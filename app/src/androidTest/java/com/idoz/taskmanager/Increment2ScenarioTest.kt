@@ -136,7 +136,7 @@ class Increment2ScenarioTest {
 
         // US-15 : fixer mercredi → une seule gommette, plus dans la liste d'aujourd'hui.
         compose.onNodeWithContentDescription("Mercredi 16 décembre").performClick()
-        compose.onNodeWithText("Fixer ce jour").performClick()
+        compose.onNodeWithContentDescription("Fixer ce jour").performClick()
         waitForStickers("Balai", 1)
         waitForSlotBadges(0) // jour fixé : contour noir, pas de badge
         waitForText("Rien de prévu aujourd'hui", substring = true)
@@ -151,7 +151,7 @@ class Increment2ScenarioTest {
         waitForStickers("Balai", 1)
         waitForSlotBadges(0)
         compose.onNodeWithContentDescription("Mercredi 16 décembre").performClick()
-        compose.onNodeWithText("Retirer le jour fixé").performClick()
+        compose.onNodeWithContentDescription("Retirer le jour fixé").performClick()
         waitForStickers("Balai", 1)
         waitForSlotBadges(1)
         waitForText("Il vous reste 6 j")
@@ -187,7 +187,7 @@ class Increment2ScenarioTest {
         // US-08 → US-09 : depuis « Mes tâches », passer à « toutes les 2 semaines » et renommer.
         openMyTasks()
         compose.onNodeWithText("Balai").performClick()
-        waitForText("Modifier la tâche")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Modifier la tâche"), 5_000)
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("Balai cuisine")
         waitForText("Chaque semaine")
@@ -217,7 +217,7 @@ class Increment2ScenarioTest {
         launch()
         openMyTasks()
         compose.onNodeWithText("Balai").performClick()
-        waitForText("Modifier la tâche")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Modifier la tâche"), 5_000)
         click("Supprimer la tâche")
         compose.onNodeWithText("Supprimer").performClick()
 

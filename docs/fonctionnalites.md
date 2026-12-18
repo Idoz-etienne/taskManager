@@ -219,3 +219,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - Carrés à coins arrondis de 12 dp (jour choisi, aujourd'hui, masque des hachures, jour fautif) ; bande de plage arrondie au lundi et au dimanche.
 - Glisser horizontal (seuil 48 dp, comme l'accueil) : gauche = mois suivant, droite = précédent si permis.
 - Absence : les absences en cours et à venir sont hachurées, sauf celle qu'on modifie.
+
+### 0.14.2 : dialogue du jour compact
+
+- `ui/home/DayActions.kt` : `DayActionSlots` (3 places fixes Fixer | Modifier | Faite, 56 × 48 dp, 6 dp d'écart, place vide gardée) et boutons à icône tracée (calendrier, crayon, coche) avec libellé court ; la description complète (« Marquer faite », « Fixer ce jour »…) sert à TalkBack et aux tests.
+- « Faite » = bouton foncé ; il porte « Marquer faite » ou « Je l'ai faite » (rattrapage). « Retirer le jour fixé » remplace « Fixer » quand le jour est fixé.
