@@ -187,7 +187,7 @@ class Increment2ScenarioTest {
         // US-08 → US-09 : depuis « Mes tâches », passer à « toutes les 2 semaines » et renommer.
         openMyTasks()
         compose.onNodeWithText("Balai").performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Modifier la tâche"), 5_000)
+        waitForText("Modifier la tâche") // titre du formulaire
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("Balai cuisine")
         waitForText("Chaque semaine")
@@ -217,7 +217,7 @@ class Increment2ScenarioTest {
         launch()
         openMyTasks()
         compose.onNodeWithText("Balai").performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Modifier la tâche"), 5_000)
+        waitForText("Modifier la tâche") // titre du formulaire
         click("Supprimer la tâche")
         compose.onNodeWithText("Supprimer").performClick()
 
