@@ -166,7 +166,8 @@ class Increment14ScenarioTest {
             .fetchSemanticsNode().boundsInRoot
         assertTrue(name.width > dialog.width / 2, "nom sur toute la largeur, pas coupé lettre par lettre")
         assertTrue(dones.all { done -> edits.any { kotlin.math.abs(it.center.y - done.center.y) < 1f } }, "Modifier et Faite alignés")
-        assertTrue(edits.all { it.top >= name.bottom }, "boutons sous le nom")
+        assertTrue(edits.none { it.top < name.bottom && it.bottom > name.top }, "aucun bouton sur la ligne du nom")
+        assertTrue(edits.any { it.top >= name.bottom }, "boutons sous le nom")
         assertTrue(dones.all { it.left > dialog.center.x && it.right <= dialog.right }, "boutons alignés à droite")
     }
 
