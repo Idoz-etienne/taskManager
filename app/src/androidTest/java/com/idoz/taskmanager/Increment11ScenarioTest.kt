@@ -1,5 +1,7 @@
 package com.idoz.taskmanager
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -186,6 +188,10 @@ class Increment11ScenarioTest {
         compose.onNode(hasSetTextAction()).assertIsFocused()
         compose.tapDay(today.plusDays(2))
         waitForText("Date fixe : jeudi 17 décembre")
+        // Le focus part avec la fermeture du clavier, un peu après le toucher (lent sur API 26).
+        compose.waitUntil(5_000) {
+            compose.onNode(hasSetTextAction()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == false
+        }
         compose.onNode(hasSetTextAction()).assertIsNotFocused()
         compose.onNodeWithText("Arroser").assertExists()
     }
