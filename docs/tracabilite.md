@@ -264,3 +264,9 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | Test | Couvre |
 |---|---|
 | `core` `EnginePropertiesTest` | 2 000 cas tirés au hasard (graine fixe) par règle : US-19 (rattrapage de N jours = N passages quotidiens), US-20/US-21/US-22 (idempotence, manquée définitive, décalage flexible seulement, 2 au plus, jamais sur un jour bloqué ni sur l'occurrence suivante, créneau manqué à la bonne date), US-25 (Décaler, Déjà faite), US-03/US-04 (récurrences dans l'ordre, sans chevauchement, même rythme, occurrence suivante) |
+
+## Test de charge (0.13.4, T3)
+
+| Test | Couvre |
+|---|---|
+| `core` `LoadTest` | 5 ans d'historique (40 tâches, ≈ 10 000 occurrences, absences) : calcul des badges après une coche (plafond 300 ms), 1re évaluation avec tirage et remplacements (plafond 1,5 s), statistiques (plafond 300 ms) ; BAD-01/BAD-02 : le calcul partagé donne les mêmes badges que le calcul badge par badge. Temps mesurés imprimés dans la sortie du test |

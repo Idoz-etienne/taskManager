@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.13.3 (règles de la sauvegarde Android). Base v7, sauvegarde format 6.
+Mise à jour : 0.13.4 (badges plus rapides avec un long historique). Base v7, sauvegarde format 6.
 
 ## 1. Partie automatique
 
@@ -127,6 +127,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.13.3 | correctif (K2) | Règles de la sauvegarde Android : `app` `backup.AndroidBackupRulesTest` ; M79 |
 | (tests) | T2 heure d'été | `core` `DaylightSavingTest` (nuits du changement d'heure 2027, Europe/Paris) ; aucune vérification manuelle ajoutée |
 | (tests) | T4 propriétés du moteur | `core` `EnginePropertiesTest` (8 règles × 2 000 cas) ; aucune vérification manuelle ajoutée |
+| 0.13.4 | correctif (T3) | Test de charge 5 ans (≈ 10 000 occurrences) et calcul des badges partagé : `core` `LoadTest` (temps imprimés, plafonds larges ; mêmes badges qu'un calcul badge par badge), `BadgeEngineTest` inchangé ; aucune vérification manuelle ajoutée |
 
 ## 4. Outils de test (APK debug)
 
