@@ -18,6 +18,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithTag
+import com.idoz.taskmanager.data.ReminderWhen
+import com.idoz.taskmanager.ui.settings.TAG_OPEN_BACKUP
+import com.idoz.taskmanager.ui.settings.TAG_REMINDER_SWITCH
+import com.idoz.taskmanager.ui.settings.TAG_SHIFT_SWITCH
+import com.idoz.taskmanager.ui.settings.reminderWhenTag
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -153,6 +161,34 @@ class Increment14ScenarioTest {
         assertTrue(dones.all { done -> done.left >= edits.maxOf { it.right } }, "Faite à droite de Modifier")
         // Toujours une seule ligne par tâche : l'action et le nom sont à la même hauteur.
         assertTrue(dones.all { done -> edits.any { kotlin.math.abs(it.center.y - done.center.y) < 1f } })
+    }
+
+    @Test
+    fun reglages_rappel_du_jour_eteint_grise_quand_puis_moment_habituel() {
+        launch()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Réglages").performClick()
+        waitForText("Rappel du jour")
+        // Au-dessus de Sauvegarde, comme sur la maquette (positions non rognées : Sauvegarde est sous le pli).
+        val reminderTop = compose.onNodeWithText("Rappel du jour").fetchSemanticsNode().positionInRoot.y
+        val backupTop = compose.onNodeWithTag(TAG_OPEN_BACKUP).fetchSemanticsNode().positionInRoot.y
+        assertTrue(reminderTop < backupTop, "Rappel du jour au-dessus de Sauvegarde")
+        compose.onNodeWithTag(reminderWhenTag(ReminderWhen.MORNING)).assertIsSelected()
+
+        compose.onNodeWithTag(TAG_REMINDER_SWITCH).performScrollTo().performClick()
+        compose.waitUntil(5_000) { !app.settings.reminderEnabled.value }
+        compose.onNodeWithTag(reminderWhenTag(ReminderWhen.MOMENT)).assertIsNotEnabled()
+
+        compose.onNodeWithTag(TAG_REMINDER_SWITCH).performClick()
+        compose.waitUntil(5_000) { app.settings.reminderEnabled.value }
+        compose.onNodeWithTag(reminderWhenTag(ReminderWhen.MOMENT)).performScrollTo().performClick()
+        compose.waitUntil(5_000) { app.settings.reminderWhen.value == ReminderWhen.MOMENT }
+        compose.onNodeWithTag(reminderWhenTag(ReminderWhen.MOMENT)).assertIsSelected()
+        // Base vide : pas encore de moment habituel.
+        waitForText("Pas encore assez de tâches pour connaître votre moment : rappel du matin")
+
+        compose.onNodeWithTag(TAG_SHIFT_SWITCH).performScrollTo().performClick()
+        compose.waitUntil(5_000) { !app.settings.shiftNotices.value }
     }
 
     private fun assertNoCalendarMonth(title: String) {

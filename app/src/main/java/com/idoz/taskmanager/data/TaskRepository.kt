@@ -646,6 +646,10 @@ class TaskRepository(
             Stats.summarize(done.map { it.toDoneRecord() }, today, categories, calendar)
         }
 
+    /** Moment habituel des 8 dernières semaines, pour le rappel « avant mon moment habituel » (inc.14 C4). */
+    suspend fun recentMoment(): com.idoz.taskmanager.core.DayMoment? =
+        Stats.recentMoment(occurrenceDao.observeDone().first().map { it.toDoneRecord() }, today())
+
     /** Absence dont le bloc commence aujourd'hui (notification du premier jour, US-33), et la fin du bloc. */
     suspend fun absenceStartingToday(): Pair<Absence, LocalDate>? {
         val cal = calendar()

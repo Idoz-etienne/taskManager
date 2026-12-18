@@ -299,3 +299,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `Increment14ScenarioTest.dialogue_du_jour_actions_en_colonnes_modifier_au_milieu_faite_a_droite` | Inc.14 C3 : une ligne par tâche, Fixer | Modifier | Faite, « Modifier » aligné, place vide sans « Fixer » |
 | `AheadScenarioTest`, `Increment2ScenarioTest`, `Increment13ScenarioTest`, `PastDateScenarioTest` | US-36, US-08, RAT-01 : mêmes actions, trouvées par leur description |
 | M83 (manuel) | Inc.14 C3 : rendu et confort |
+
+## Incrément 14, PR 4 (0.14.3, notifications)
+
+| Test | Couvre |
+|---|---|
+| `core` `ReminderModeTest` | Inc.14 C4 : Le matin (inchangé), avant le moment habituel (11 h 30 / 13 h 30 / 17 h 30, matin ou inconnu = matin), heure fixe (jamais avant 4 h), décisions ; moment habituel sur 8 semaines, 20 tâches au moins |
+| `app` `notify.NotificationSettingsTest` | Inc.14 C4 : valeurs par défaut, réglages gardés, heure avant 4 h refusée, rappel à heure fixe et avant le moment, rappel éteint (jour traité sans notification), décalages éteints, règle du bandeau, phrase du moment |
+| `Increment14ScenarioTest.reglages_rappel_du_jour_eteint_grise_quand_puis_moment_habituel` | Inc.14 C4 : bloc au-dessus de Sauvegarde, « Quand ? » grisé quand le rappel est éteint, choix du moment habituel, interrupteur des décalages |
+| M84 (manuel) | Inc.14 C4 : vraies alarmes, sélecteur d'heure, permission Android |

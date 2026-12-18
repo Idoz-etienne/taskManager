@@ -3,6 +3,7 @@ package com.idoz.taskmanager
 import android.app.Application
 import androidx.annotation.VisibleForTesting
 import com.idoz.taskmanager.data.AppDatabase
+import com.idoz.taskmanager.data.ReminderWhen
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.data.UserSettings
 import com.idoz.taskmanager.notify.DailyReminder
@@ -22,7 +23,7 @@ class TaskManagerApp : Application() {
     val settings: UserSettings by lazy { UserSettings(this) }
 
     /** Notifications (rappel du jour, décalages). */
-    val notifier: Notifier by lazy { Notifier(this) { repository.today() } }
+    val notifier: Notifier by lazy { Notifier(this, shiftNotices = { settings.shiftNotices.value }) { repository.today() } }
 
     private var current: TaskRepository? = null
 
@@ -54,6 +55,8 @@ class TaskManagerApp : Application() {
             scheduler = VariantHooks.scheduler(this, SystemReminderAlarm(this)),
             notifier = notifier,
             now = VariantHooks.now(this),
+            enabled = { settings.reminderEnabled.value },
+            mode = { repo -> settings.reminderMode(if (settings.reminderWhen.value == ReminderWhen.MOMENT) repo.recentMoment() else null) },
         ).also { currentReminder = it }
         @VisibleForTesting set(value) {
             currentReminder = value

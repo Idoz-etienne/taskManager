@@ -2,6 +2,23 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.14.3] – incrément 14, PR 4 « réglages des notifications »
+
+**Nouveau**
+- **Réglages › Rappel du jour** (au-dessus de Sauvegarde) : interrupteur (allumé par défaut) ; éteint, « Quand ? » est grisé et aucun rappel n'est envoyé, ni « Bonne absence ! ».
+- **Quand ?** :
+  - **Le matin** (par défaut, comme avant) : à l'heure du réveil du jour, sinon 9 h 30.
+  - **Avant mon moment habituel** : 30 minutes avant le moment où vous cochez le plus sur les 8 dernières semaines (midi 11 h 30, après-midi 13 h 30, soir 17 h 30) ; le matin, ou avec moins de 20 tâches faites : comme « Le matin », avec la phrase « Pas encore assez de tâches pour connaître votre moment ».
+  - **À heure fixe** : l'heure se choisit avec le sélecteur d'heure d'Android (pas de « : » à taper) ; avant 4 h, refusée avec un message.
+- **Tâches décalées** : interrupteur pour les notifications de décalage (allumé par défaut).
+
+**Modifié**
+- Bandeau « Notifications coupées » de l'accueil : seulement si Android bloque les notifications alors qu'un réglage de Hokori en attend. Rappel éteint par vous : pas de bandeau pour le rappel ; s'il ne reste que « Tâches décalées » : « Notifications coupées : pas d'avis de décalage. ».
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6) ; ces réglages ne sont pas dans l'export (la sauvegarde Android les garde).
+
+**À tester avec soin** : M84 (vrai rappel à heure fixe et avant le moment habituel, rappel éteint, décalages éteints, bandeau).
+
 ## [0.14.2] – incrément 14, PR 3 « dialogue du jour compact »
 
 **Modifié**

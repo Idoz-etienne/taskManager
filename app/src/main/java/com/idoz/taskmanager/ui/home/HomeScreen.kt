@@ -149,7 +149,8 @@ fun HomeScreen(
     onOpenStats: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
     onEditTask: (Long) -> Unit = {},
-    notificationsOff: Boolean = false,
+    /** Bandeau « Notifications coupées » (texte de [notificationsBannerText]), ou null. */
+    notificationsBanner: String? = null,
     onEnableNotifications: () -> Unit = {},
     onOpenAbsences: () -> Unit = {},
     onOpenConflicts: () -> Unit = {},
@@ -286,8 +287,8 @@ fun HomeScreen(
             if (eclatBanner != null) {
                 item { EclatBanner(eclatBanner, onClose = onEclatBannerClosed, onChoose = onEclatChoose) }
             }
-            if (notificationsOff) {
-                item { NotificationsBanner(onEnableNotifications) }
+            if (notificationsBanner != null) {
+                item { NotificationsBanner(notificationsBanner, onEnableNotifications) }
             }
             if (state.pendingConflicts > 0) {
                 item { ConflictsBanner(state.pendingConflicts, onOpenConflicts) }
@@ -427,16 +428,28 @@ fun HomeScreen(
     }
 }
 
-/** Notifications coupées : sans elles, ni rappel du jour ni avis de décalage (US-23, US-25). */
+/**
+ * Texte du bandeau « Notifications coupées » (US-23, US-25 ; règle décidée le 18 déc., inc.14 C4) :
+ * seulement si Android bloque les notifications ([systemAllowed] faux) alors qu'un réglage de
+ * Hokori en attend. Rappel éteint par l'utilisateur lui-même : pas de bandeau pour le rappel.
+ */
+fun notificationsBannerText(systemAllowed: Boolean, reminderOn: Boolean, shiftNoticesOn: Boolean): String? = when {
+    systemAllowed -> null
+    reminderOn -> "Notifications coupées : pas de rappel du jour."
+    shiftNoticesOn -> "Notifications coupées : pas d'avis de décalage."
+    else -> null
+}
+
+/** Notifications coupées par Android alors que Hokori en attend : bouton « Activer ». */
 @Composable
-private fun NotificationsBanner(onEnable: () -> Unit) {
+private fun NotificationsBanner(text: String, onEnable: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         ) {
             Text(
-                "Notifications coupées : pas de rappel du jour.",
+                text,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )

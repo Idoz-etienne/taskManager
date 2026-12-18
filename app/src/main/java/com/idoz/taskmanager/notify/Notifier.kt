@@ -24,7 +24,12 @@ import java.time.LocalDate
  * par tâche avec ses boutons Fait / Décaler / Déjà faite (incrément 7).
  * [today] donne la date utilisée dans les textes (horloge de l'app).
  */
-class Notifier(private val context: Context, private val today: () -> LocalDate) : OccurrenceEvents {
+class Notifier(
+    private val context: Context,
+    /** Interrupteur « Tâches décalées » des Réglages (inc.14 C4) ; allumé par défaut. */
+    private val shiftNotices: () -> Boolean = { true },
+    private val today: () -> LocalDate,
+) : OccurrenceEvents {
 
     private val manager = NotificationManagerCompat.from(context)
 
@@ -87,7 +92,8 @@ class Notifier(private val context: Context, private val today: () -> LocalDate)
         val first = items.firstOrNull() ?: return
         if (!enabled()) return
         val id = taskNotificationId(first.taskId)
-        val shifted = first.shifts > 0 && !first.isSlot
+        // « Tâches décalées » éteint : la tâche décalée apparaît comme une tâche ordinaire du rappel.
+        val shifted = first.shifts > 0 && !first.isSlot && shiftNotices()
         val text = if (shifted) {
             NotificationTexts.shift(
                 ShiftNotice(first.occurrenceId, first.taskId, first.taskName, first.originalDate, first.date, first.shifts),
@@ -135,7 +141,7 @@ class Notifier(private val context: Context, private val today: () -> LocalDate)
 
     /** Décalages (US-25) : la notification de la tâche annonce le décalage, avec ses boutons. */
     override fun onShifted(notices: List<ShiftNotice>) {
-        if (!enabled()) return
+        if (!enabled() || !shiftNotices()) return
         notices.forEach { notice ->
             val text = NotificationTexts.shift(notice, today())
             val id = taskNotificationId(notice.taskId)
