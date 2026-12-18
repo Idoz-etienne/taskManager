@@ -2,6 +2,15 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.14.4] – finitions de l'incrément 14 « noms longs dans le dialogue du jour »
+
+**Corrigé**
+- **Dialogue du jour** : un nom de tâche long se coupait lettre par lettre, coincé à gauche des boutons. Le nom et son détail prennent maintenant toute la largeur, et les boutons Fixer | Modifier | Faite passent dessous, alignés à droite (mêmes colonnes fixes, place vide gardée).
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
+**À tester avec soin** : M83 (avec un nom long).
+
 ## [0.14.3] – incrément 14, PR 4 « réglages des notifications »
 
 **Nouveau**

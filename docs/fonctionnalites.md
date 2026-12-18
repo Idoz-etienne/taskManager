@@ -225,6 +225,10 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - `ui/home/DayActions.kt` : `DayActionSlots` (3 places fixes Fixer | Modifier | Faite, 56 × 48 dp, 6 dp d'écart, place vide gardée) et boutons à icône tracée (calendrier, crayon, coche) avec libellé court ; la description complète (« Marquer faite », « Fixer ce jour »…) sert à TalkBack et aux tests.
 - « Faite » = bouton foncé ; il porte « Marquer faite » ou « Je l'ai faite » (rattrapage). « Retirer le jour fixé » remplace « Fixer » quand le jour est fixé.
 
+### 0.14.4 : noms longs dans le dialogue du jour
+
+- Retour de la 0.14.3 sur téléphone : les 3 boutons sur la ligne laissaient ~120 px au nom, coupé lettre par lettre. Variante A choisie le 18 déc. : nom et détail sur toute la largeur, `DayActionSlots` dessous, aligné à droite (colonnes inchangées).
+
 ### 0.14.3 : réglages des notifications
 
 - `core` : `ReminderMode` (Morning, BeforeMoment, Fixed) passé à `ReminderPolicy.timeFor`/`decide` (défaut : Morning, comportement d'origine) ; `Stats.recentMoment` = moment préféré sur les 56 derniers jours.
