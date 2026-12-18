@@ -212,3 +212,10 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - Icône de notification : carré à bords arrondis avec une coche évidée (`ic_notification.xml`, maquette « C »).
 - Vue Semaine : 2 dp de marge de chaque côté d'un jour, soit 4 dp entre deux jours hachurés voisins.
+
+### 0.14.1 : calendriers uniformisés
+
+- `ui/components/MonthCalendar` : grille commune au formulaire de tâche (`TaskDateCalendar`, qui garde sa zone d'aide) et au choix des dates d'une absence (`DateRangeDialog`). L'ancien `RangeCalendar` est supprimé.
+- Carrés à coins arrondis de 12 dp (jour choisi, aujourd'hui, masque des hachures, jour fautif) ; bande de plage arrondie au lundi et au dimanche.
+- Glisser horizontal (seuil 48 dp, comme l'accueil) : gauche = mois suivant, droite = précédent si permis.
+- Absence : les absences en cours et à venir sont hachurées, sauf celle qu'on modifie.

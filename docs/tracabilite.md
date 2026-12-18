@@ -283,3 +283,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 |---|---|
 | `Increment7ScenarioTest.hachures_espace_entre_deux_jours_d_absence_en_semaine` | Inc.14 C1 : 4 dp entre deux jours d'absence voisins en vue Semaine (maquette validée le 18 déc.) |
 | M81 (manuel) | Inc.14 C1 : nouvelle icône de notification dans la barre d'état |
+
+## Incrément 14, PR 2 (0.14.1, calendriers)
+
+| Test | Couvre |
+|---|---|
+| `Increment14ScenarioTest.formulaire_tache_glisser_change_de_mois_sans_revenir_avant_le_mois_en_cours` | Inc.14 C2 : glisser change de mois dans le formulaire de tâche, jamais avant le mois en cours |
+| `Increment14ScenarioTest.absence_le_calendrier_montre_les_absences_deja_prevues_et_se_glisse` | Inc.14 C2 : calendrier d'absence = grille commune, absences déjà prévues marquées, glisser |
+| M82 (manuel) | Inc.14 C2 : rendu (carrés arrondis) et geste réel |

@@ -2,6 +2,18 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.14.1] – incrément 14, PR 2 « calendriers uniformisés »
+
+**Modifié**
+- Un **seul modèle de calendrier**, celui du formulaire de tâche : le calendrier des dates d'une absence prend la même grille (cases de 44 dp, en-tête « ‹ Décembre 2026 › »).
+- Le jour choisi, aujourd'hui et le masque des hachures deviennent des **carrés à coins arrondis** ; la bande d'une plage s'arrondit au bord de la semaine.
+- **Glisser** à gauche ou à droite sur le calendrier change de mois (formulaire de tâche, création et modification d'absence), comme sur l'accueil. Jamais avant le mois en cours.
+- Le calendrier d'une absence **affiche les absences déjà prévues**, hachurées (pas celle qu'on modifie).
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
+**À tester avec soin** : M82 (glisser sur les deux calendriers, absences déjà prévues hachurées).
+
 ## [0.14.0] – incrément 14, PR 1 « icône de notification et hachures »
 
 **Modifié**
