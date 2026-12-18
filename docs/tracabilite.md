@@ -252,3 +252,9 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | Test | Couvre |
 |---|---|
 | `app` `backup.AndroidBackupRulesTest` | K2 : base et réglages sauvegardés, état du rappel et outils de test exclus, mêmes règles Android 12+ (sauvegarde, transfert) et Android 11 et moins, sauvegarde Android activée |
+
+## Tests unitaires (heure d'été, T2)
+
+| Test | Couvre |
+|---|---|
+| `core` `DaylightSavingTest` | US-38 (journée à 4 h les nuits du 28 mars et du 31 octobre 2027), US-23/US-24 (rappel du matin, réveil le jour du changement, réveil dans l'heure inexistante, heure répétée, rappel rattrapé la nuit), US-39 (moment des statistiques) |
