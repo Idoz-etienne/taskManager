@@ -169,9 +169,9 @@ class Increment14ScenarioTest {
         compose.onNodeWithContentDescription("Menu").performClick()
         compose.onNodeWithText("Réglages").performClick()
         waitForText("Rappel du jour")
-        // Au-dessus de Sauvegarde, comme sur la maquette.
-        val reminderTop = compose.onNodeWithText("Rappel du jour").fetchSemanticsNode().boundsInRoot.top
-        val backupTop = compose.onNodeWithTag(TAG_OPEN_BACKUP).fetchSemanticsNode().boundsInRoot.top
+        // Au-dessus de Sauvegarde, comme sur la maquette (positions non rognées : Sauvegarde est sous le pli).
+        val reminderTop = compose.onNodeWithText("Rappel du jour").fetchSemanticsNode().positionInRoot.y
+        val backupTop = compose.onNodeWithTag(TAG_OPEN_BACKUP).fetchSemanticsNode().positionInRoot.y
         assertTrue(reminderTop < backupTop, "Rappel du jour au-dessus de Sauvegarde")
         compose.onNodeWithTag(reminderWhenTag(ReminderWhen.MORNING)).assertIsSelected()
 

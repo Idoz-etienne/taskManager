@@ -271,7 +271,7 @@ class Increment2ScenarioTest {
             compose.onNodeWithContentDescription("Menu").performClick()
             // Incrément 12 : Sauvegarde déplacée dans les Réglages.
             compose.onNodeWithText("Réglages").performClick()
-            compose.onNodeWithText("Sauvegarde").performClick()
+            compose.onNodeWithText("Sauvegarde").performScrollTo().performClick()
             compose.onNodeWithText("Exporter mes données").performClick()
             waitForText("Export enregistré.")
         } finally {
