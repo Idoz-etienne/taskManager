@@ -246,3 +246,9 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `increment13.CatchUpRepositoryTest` | RAT-01 (rattraper, annuler, refus), RAT-02 (jour de manque enregistré, app ouverte plus tard, délai dépassé), RAT-04 (format 6, ancienne sauvegarde) |
 | `core` `SlotBadgeTest` | CRE-01 à CRE-05, cas inchangés (jour fixé, retard, manqué, date fixe) |
 | `app` `increment13.Increment13Test` | FIN-03 (prénom coupé à 20), ECL-11 (fond par défaut, gardé, appliqué au palier 5), ECL-12 (niveau), sauvegarde format 5 (fond, format 4 sans fond, fond inconnu refusé), CRE-03 (jour de réalisation lu avec l'occurrence) |
+
+## Tests unitaires (0.13.3, sauvegarde Android)
+
+| Test | Couvre |
+|---|---|
+| `app` `backup.AndroidBackupRulesTest` | K2 : base et réglages sauvegardés, état du rappel et outils de test exclus, mêmes règles Android 12+ (sauvegarde, transfert) et Android 11 et moins, sauvegarde Android activée |

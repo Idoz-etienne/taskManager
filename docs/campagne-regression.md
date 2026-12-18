@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.13.2 (incrément 13 : finitions, créneaux à une gommette, rattrapage). Base v7, sauvegarde format 6.
+Mise à jour : 0.13.3 (règles de la sauvegarde Android). Base v7, sauvegarde format 6.
 
 ## 1. Partie automatique
 
@@ -99,6 +99,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M76 | **0.13.2 Rattrapage** : une date ferme manquée hier : dialogue du jour : « Rattrapable jusqu'au … », « Je l'ai faite » → verte, snackbar « Rattrapée : ça compte aussi. », « Annuler » → rouge ; refaire puis rouvrir : « Rattrapée le … à … » ; autour de 4 h (Outils de test, heure simulée) : rattrapée à 3 h 30 = comptée la veille ; le 7e jour : bouton présent ; le 8e : absent sans message | RAT-01, RAT-02 | Heure réelle, geste réel |
 | M77 | Rattraper la tâche qui fait gagner un badge : popin ; Statistiques : la tâche compte le jour du rattrapage ; un jour passé où elle manquait ne devient pas « tout est fait » | RAT-03 | Données réelles |
 | M78 | Mise à jour depuis la 0.13.1 avec des manquées (date fixe et créneau) : rattrapables jusqu'à 7 jours après le lendemain de leur fin ; export (format 6) puis import sur un téléphone vide : rattrapées toujours vertes, détail « Rattrapée le … » | RAT-04 | Migration réelle, fichier réel |
+| M79 | **0.13.3 Sauvegarde Android** (ordinateur avec `adb`) : avec des tâches, un badge, un prénom : `adb shell bmgr backupnow com.idoz.taskmanager` (réponse « Success ») ; désinstaller, réinstaller la même APK : à la 1re ouverture, tâches, historique, absences, badges, prénom et éclat sont revenus, pas de popin de badges déjà vus, le rappel du jour est reprogrammé. Sans `adb` : Paramètres › Google › Sauvegarde › Sauvegarder maintenant, puis restauration à la configuration d'un autre téléphone | K2 | Vraie sauvegarde Android, non simulable en test |
 
 ## 3. Historique
 
@@ -123,6 +124,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.13.0 | 13, PR 1 (finitions, fond) | Bande jusqu'au sélecteur, collines 180 dp, prénom 20 car. + disquette, fond collines/gommettes animé au palier 5, sauvegarde v5 : `core` `EclatTest`, `app` `increment13.Increment13Test`, `Increment13ScenarioTest` ; formatVersion 5 dans les tests d'export, annonce du palier 6 dans `Increment12ScenarioTest`, bouton disquette dans `Increment6ScenarioTest` ; M72–M74 ; pas de migration |
 | 0.13.1 | 13, PR 2 (créneaux) | Une gommette par créneau, badge « Xj » : `core` `SlotBadgeTest`, `Increment13Test` (jour de réalisation), `Increment13ScenarioTest.creneau_une_gommette_badge_et_absence` ; décomptes de gommettes mis à jour dans `Increment2ScenarioTest`, `Increment3ScenarioTest`, `Increment5ScenarioTest`, `Increment6ScenarioTest` ; M75 ; pas de migration |
 | 0.13.2 | 13, PR 3 (rattrapage) | Rattraper une manquée 7 jours, compté au jour du rattrapage, base v7, sauvegarde v6 : `core` `CatchUpTest`, `app` `increment13.CatchUpRepositoryTest`, `Increment13ScenarioTest` (rattraper puis annuler, délai dépassé), `DatabaseSchemaTest` (migration v6 → v7) ; formatVersion 6 dans les tests d'export ; M76–M78 |
+| 0.13.3 | correctif (K2) | Règles de la sauvegarde Android : `app` `backup.AndroidBackupRulesTest` ; M79 |
 
 ## 4. Outils de test (APK debug)
 

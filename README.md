@@ -5,7 +5,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 *Hokori* (誇り / 埃) veut dire à la fois « fierté » et « poussière » en japonais : la poussière, c'est la tâche ; la fierté, c'est de l'avoir faite.
 ## En bref
 
-Version actuelle : **0.13.2**. Historique des versions : [CHANGELOG.md](CHANGELOG.md) ; détail incrément par incrément : [docs/fonctionnalites.md](docs/fonctionnalites.md).
+Version actuelle : **0.13.3**. Historique des versions : [CHANGELOG.md](CHANGELOG.md) ; détail incrément par incrément : [docs/fonctionnalites.md](docs/fonctionnalites.md).
 
 - **Tâches** : date fixe ou créneau, récurrence (semaines, mois), date ferme ou flexible, faisable hors domicile ou non, catégories, une gommette forme × couleur par tâche.
 - **Accueil** : semaine ou mois, liste « À faire aujourd'hui », cocher d'un geste, prendre de l'avance, rattraper une tâche manquée pendant 7 jours. La journée commence à 4 h.
@@ -13,7 +13,7 @@ Version actuelle : **0.13.2**. Historique des versions : [CHANGELOG.md](CHANGELO
 - **Absences** : hachures, règles automatiques et conflits à arbitrer.
 - **Rappels** : une notification par jour à l'heure du réveil (sinon 9 h 30), notifications de décalage avec « Déjà faite ».
 - **Motivation** : messages d'accueil bienveillants, statistiques positives, badges (socle, surprises, Héritage) et éclat qui colore peu à peu l'app.
-- **Sauvegarde** : export et import JSON (Réglages › Sauvegarde).
+- **Sauvegarde** : export et import JSON (Réglages › Sauvegarde), et sauvegarde Android (base et réglages).
 
 ### Code visuel des gommettes
 
