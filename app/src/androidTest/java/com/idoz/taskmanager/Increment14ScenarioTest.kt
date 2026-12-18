@@ -1,0 +1,134 @@
+package com.idoz.taskmanager
+
+import android.app.NotificationManager
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.room.Room
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.idoz.taskmanager.core.FixedClock
+import com.idoz.taskmanager.data.AppDatabase
+import com.idoz.taskmanager.data.TaskRepository
+import com.idoz.taskmanager.ui.components.TAG_MONTH_CALENDAR
+import com.idoz.taskmanager.ui.components.calendarDayLabel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+/**
+ * Tests système de l'incrément 14 (lot C, maquettes validées le 18 déc.) : application complète
+ * sur émulateur, base en mémoire, horloge de test. Aujourd'hui : mardi 15 décembre 2026.
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class Increment14ScenarioTest {
+
+    @get:Rule val notifications = NotificationsAllowed()
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val today = LocalDate.of(2026, 12, 15) // mardi
+    private val clock = FixedClock(today)
+    private val app = ApplicationProvider.getApplicationContext<TaskManagerApp>()
+    private val manager = app.getSystemService(NotificationManager::class.java)
+    private lateinit var db: AppDatabase
+    private lateinit var repository: TaskRepository
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
+        repository = TaskRepository(db, clock, events = app.notifier)
+        app.repository = repository
+        app.badgePopins = false
+        manager.cancelAll()
+    }
+
+    @After fun tearDown() {
+        scenario?.close()
+        db.close()
+        manager.cancelAll()
+    }
+
+    private fun day(n: Int) = LocalDate.of(2026, 12, n)
+
+    private fun launch() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    private fun waitForText(text: String) =
+        compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = 5_000)
+
+    /** Titre du mois affiché par le calendrier commun. */
+    private fun waitForCalendarMonth(title: String) = compose.waitUntilAtLeastOneExists(
+        hasText(title) and hasAnyAncestor(hasTestTag(TAG_MONTH_CALENDAR)),
+        timeoutMillis = 5_000,
+    )
+
+    private fun calendar() = compose.onNode(hasTestTag(TAG_MONTH_CALENDAR))
+
+    private fun state(value: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value)
+
+    @Test
+    fun formulaire_tache_glisser_change_de_mois_sans_revenir_avant_le_mois_en_cours() {
+        launch()
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
+        waitForCalendarMonth("Décembre 2026")
+        calendar().performScrollTo().performTouchInput { swipeLeft() }
+        waitForCalendarMonth("Janvier 2027")
+        calendar().performTouchInput { swipeRight() }
+        waitForCalendarMonth("Décembre 2026")
+        // Pas de mois passé à choisir : glisser vers la droite ne fait rien.
+        calendar().performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        waitForCalendarMonth("Décembre 2026")
+        assertNoCalendarMonth("Novembre 2026")
+    }
+
+    @Test
+    fun absence_le_calendrier_montre_les_absences_deja_prevues_et_se_glisse() {
+        runBlocking { repository.addAbsence("Noël", day(23), day(27)) }
+        launch()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Absences").performClick()
+        waitForText("Mes absences")
+        compose.onNodeWithText("Nouvelle absence").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("Montagne")
+        compose.onNodeWithText("Le mar. 15 déc.").performScrollTo().performClick()
+        waitForText("Dates de l'absence")
+        // « Noël » (23–27) est hachurée dans le calendrier de la nouvelle absence.
+        compose.waitUntilAtLeastOneExists(
+            hasContentDescription(calendarDayLabel(day(24))) and state("absence"),
+            timeoutMillis = 5_000,
+        )
+        // Le 22, hors absence, n'est pas marqué.
+        compose.onNode(hasContentDescription(calendarDayLabel(day(22))) and state("")).assertExists()
+        calendar().performTouchInput { swipeLeft() }
+        waitForCalendarMonth("Janvier 2027")
+    }
+
+    private fun assertNoCalendarMonth(title: String) {
+        val nodes = compose.onAllNodes(hasText(title) and hasAnyAncestor(hasTestTag(TAG_MONTH_CALENDAR)))
+            .fetchSemanticsNodes()
+        kotlin.test.assertTrue(nodes.isEmpty(), "le calendrier ne doit pas afficher $title")
+    }
+}

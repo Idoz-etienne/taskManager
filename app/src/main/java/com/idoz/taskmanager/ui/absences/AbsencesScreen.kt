@@ -210,7 +210,10 @@ fun AbsencesScreen(
             title = "Dates de l'absence",
             initialStart = form.start,
             initialEnd = form.end,
+            today = state.today,
             minDate = state.today,
+            // Absences déjà prévues, hachurées (inc.14 C2) ; pas celle qu'on modifie.
+            absences = (state.shown + state.later).map { it.absence }.filter { it.id != form.editingId },
             onDismiss = { datePicker = null },
             onConfirm = { start, end ->
                 viewModel.onRangeChange(start, end)

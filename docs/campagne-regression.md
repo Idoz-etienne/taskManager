@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.14.0 (icône de notification, espace entre les hachures en semaine). Base v7, sauvegarde format 6.
+Mise à jour : 0.14.1 (calendriers uniformisés, glisser pour changer de mois). Base v7, sauvegarde format 6.
 
 ## 1. Partie automatique
 
@@ -102,6 +102,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M79 | **0.13.3 Sauvegarde Android** (ordinateur avec `adb`) : avec des tâches, un badge, un prénom : `adb shell bmgr backupnow com.idoz.taskmanager` (réponse « Success ») ; désinstaller, réinstaller la même APK : à la 1re ouverture, tâches, historique, absences, badges, prénom et éclat sont revenus, pas de popin de badges déjà vus, le rappel du jour est reprogrammé. Sans `adb` : Paramètres › Google › Sauvegarde › Sauvegarder maintenant, puis restauration à la configuration d'un autre téléphone | K2 | Vraie sauvegarde Android, non simulable en test |
 | M80 | **0.13.5 Mise à jour par-dessus** : avec la 0.13.5 installée (tâches, historique, un badge, un prénom), installer la version suivante depuis sa Release SANS désinstaller : Android propose « Mettre à jour » ; à l'ouverture, tout est là. (Passage à la 0.13.5 elle-même : exporter, désinstaller, installer, importer.) | T5 | Vrai téléphone, vraies données ; la CI ne vérifie que le démarrage et la base |
 | M81 | **0.14.0 Icône et hachures** : déclencher le rappel du jour (Outils de test) : dans la barre d'état et le volet, l'icône est un carré arrondi coché, nette, en thème clair et sombre du téléphone. Créer une absence de 2 jours voisins dans la semaine : en vue Semaine, un espace sépare les deux blocs hachurés, comme en vue Mois | Inc.14 C1 | Rendu de l'icône par le système, non testable automatiquement |
+| M82 | **0.14.1 Calendriers** : formulaire de tâche puis dates d'une absence : même grille, jour choisi et aujourd'hui en carrés arrondis ; glisser à gauche = mois suivant, à droite = mois précédent (jamais avant le mois en cours) ; dans le calendrier d'une nouvelle absence, les absences déjà prévues sont hachurées ; en modifiant une absence, elle-même ne l'est pas | Inc.14 C2 | Geste réel et rendu |
 
 ## 3. Historique
 
@@ -132,6 +133,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.13.4 | correctif (T3) | Test de charge 5 ans (≈ 10 000 occurrences) et calcul des badges partagé : `core` `LoadTest` (temps imprimés, plafonds larges ; mêmes badges qu'un calcul badge par badge), `BadgeEngineTest` inchangé ; aucune vérification manuelle ajoutée |
 | 0.13.5 | correctif (T5) | Clé de debug fixe ; job CI « Mise à jour par-dessus la dernière Release » (`.github/scripts/update_test.sh` : installe la Release, l'ouvre, installe le nouvel APK avec `adb install -r`, vérifie démarrage, absence de plantage, base gardée, signatures identiques) ; M80 |
 | 0.14.0 | 14, PR 1 (icône, hachures) | Icône de notification « carré coché », 4 dp entre jours hachurés en semaine : `Increment7ScenarioTest.hachures_espace_entre_deux_jours_d_absence_en_semaine` ; M81 ; pas de migration |
+| 0.14.1 | 14, PR 2 (calendriers) | Calendrier commun `MonthCalendar` (formulaire, absence), carrés arrondis, glisser, absences prévues hachurées : `Increment14ScenarioTest` ; `Increment5ScenarioTest`, `Increment10ScenarioTest`, `Increment11ScenarioTest`, `PastDateScenarioTest` inchangés (mêmes libellés) ; M82 ; pas de migration |
 
 ## 4. Outils de test (APK debug)
 
