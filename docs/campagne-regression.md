@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.9.0 (incrément 9 « Motivation A » : statistiques, messages bienveillants, hachures et pointillés).
+Mise à jour : 0.13.2 (incrément 13 : finitions, créneaux à une gommette, rattrapage). Base v7, sauvegarde format 6.
 
 ## 1. Partie automatique
 
@@ -8,12 +8,12 @@ Workflow GitHub **Régression** (Actions › Régression › Run workflow ; auto
 
 | Lot | Contenu | Où |
 |---|---|---|
-| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage, grille du mois, message du jour, choix de gommette, bouton +, pas de date passée, prise d'avance, journée qui commence à 4 h, ordre d'affichage, Décaler, catégories, statistiques, messages bienveillants | `core/src/test` |
-| Tests unitaires app | Dépôt Room, ViewModels, export et import JSON, notifications et alarmes, réglages (Robolectric) | `app/src/test` |
+| Tests unitaires moteur | Règles de gommettes, semaine, récurrences, créneaux, modification, retards et décalages, heure du rappel, « Déjà faite », absences et conflits, sélection de plage, grille du mois, message du jour, choix de gommette, bouton +, pas de date passée, prise d'avance, journée qui commence à 4 h, ordre d'affichage, Décaler, catégories, statistiques, messages bienveillants, badges et tirage, éclat, créneaux à une gommette, rattrapage | `core/src/test` |
+| Tests unitaires app | Dépôt Room, ViewModels, export et import JSON, notifications et alarmes, réglages, badges et éclat, rattrapage (Robolectric) | `app/src/test` |
 | Tests système | Scénarios bout en bout sur émulateur API 26, 30 et 34, dont notifications réelles et une vraie alarme Android | `app/src/androidTest` |
-| Migration de base | Base v1 avec données → v2, v2 → v3, v3 → v4, v4 → v5, puis utilisation normale | `DatabaseSchemaTest` |
+| Migration de base | Base v1 avec données, puis chaque migration jusqu'à v7 (v1 → v2 … v6 → v7), puis utilisation normale | `DatabaseSchemaTest` |
 
-Critère de sortie : 0 échec sur les trois versions d'Android. La correspondance test ↔ user story est dans le README.
+Critère de sortie : 0 échec sur les trois versions d'Android. La correspondance test ↔ user story est dans [tracabilite.md](tracabilite.md).
 
 ## 2. Partie manuelle (téléphone réel)
 
@@ -22,7 +22,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | # | Vérification | US | Pourquoi manuel |
 |---|---|---|---|
 | M1 | Installer la nouvelle version **par-dessus** l'ancienne : les tâches existantes sont toujours là | T-01 | Vraie mise à jour d'APK (l'automate teste la migration, pas l'installation) |
-| M2 | Créer « Balai », créneau lun.–dim., chaque semaine : gommette sur les 7 jours, « Il vous reste X j » | US-04, US-14 | Rendu visuel |
+| M2 | Créer « Balai », créneau lun.–dim., chaque semaine : **une seule** gommette, sur aujourd'hui, avec le badge « Xj » en vue semaine (0.13.1) ; « Il vous reste X j » dans la liste du jour | US-04, US-14 | Rendu visuel |
 | M3 | Toucher mercredi › Fixer ce jour : une seule gommette, **contour noir** ; semaine suivante inchangée | US-15 | Rendu du contour |
 | M4 | Tâche « le 31 de chaque mois » : visible le 28 février / le 30 avril | US-03 | Contrôle visuel du cas limite |
 | M5 | Modifier une tâche faite la semaine dernière : l'historique reste vert | US-09 | Lecture humaine |
@@ -126,7 +126,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 
 ## 4. Outils de test (APK debug)
 
-Le menu « Outils de test » (appui long sur l'icône Hokori, APK debug seulement, voir le README) sert à dérouler plus vite les vérifications M9–M20 et M37 sans attendre 4 h ni 9 h 30. Ses propres tests automatiques (`SimulatedTimeTest`, `DebugToolsTest`, `DebugToolsSystemTest`) font partie de la partie automatique ; la CI vérifie aussi qu'il est absent de l'APK release.
+Le menu « Outils de test » (appui long sur l'icône Hokori, APK debug seulement, voir le [README](../README.md#outils-de-test-apk-debug-uniquement)) sert à dérouler plus vite les vérifications M9–M20 et M37 sans attendre 4 h ni 9 h 30. Ses propres tests automatiques (`SimulatedTimeTest`, `DebugToolsTest`, `DebugToolsSystemTest`) font partie de la partie automatique ; la CI vérifie aussi qu'il est absent de l'APK release.
 
 | # | Vérification |
 |---|---|
