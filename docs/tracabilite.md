@@ -276,3 +276,10 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | Test | Couvre |
 |---|---|
 | CI `update-test` (`.github/scripts/update_test.sh`, émulateur API 34) | Installation d'une nouvelle version par-dessus la dernière Release : même signature (sinon échec), démarrage sans plantage, fichiers de base gardés. Complète `DatabaseSchemaTest` (migrations) ; M80 pour les vraies données |
+
+## Incrément 14, PR 1 (0.14.0, icône et hachures)
+
+| Test | Couvre |
+|---|---|
+| `Increment7ScenarioTest.hachures_espace_entre_deux_jours_d_absence_en_semaine` | Inc.14 C1 : 4 dp entre deux jours d'absence voisins en vue Semaine (maquette validée le 18 déc.) |
+| M81 (manuel) | Inc.14 C1 : nouvelle icône de notification dans la barre d'état |

@@ -2,6 +2,16 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.14.0] – incrément 14, PR 1 « icône de notification et hachures »
+
+**Modifié**
+- Nouvelle **petite icône de notification** (barre d'état) : un carré à bords arrondis avec une coche, plus lisible que la gommette au coin décollé (maquette « C » retenue).
+- Vue **Semaine** : **4 dp d'espace** entre deux jours d'absence voisins, comme en vue Mois ; les hachures ne se touchent plus.
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
+**À tester avec soin** : M81 (icône dans la barre d'état, thème clair et sombre du téléphone).
+
 ## [0.13.5] – correctif « mise à jour sans désinstaller »
 
 **Modifié**

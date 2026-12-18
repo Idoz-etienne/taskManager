@@ -205,3 +205,10 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - Clé de debug fixe dans le dépôt (`keystore/debug.keystore`) : toutes les APK debug ont la même signature, une version s'installe par-dessus la précédente. Jusqu'à la 0.13.4, chaque Release était signée par la clé aléatoire du runner de CI.
 - CI : job « Mise à jour par-dessus la dernière Release » sur émulateur. Tant que la dernière Release date d'avant la clé fixe (≤ 0.13.4), il avertit et vérifie une installation neuve ; ensuite, une signature différente le fait échouer.
+
+## Incrément 14 (lot C, maquettes validées le 18 déc.)
+
+### 0.14.0 : icône de notification et hachures
+
+- Icône de notification : carré à bords arrondis avec une coche évidée (`ic_notification.xml`, maquette « C »).
+- Vue Semaine : 2 dp de marge de chaque côté d'un jour, soit 4 dp entre deux jours hachurés voisins.

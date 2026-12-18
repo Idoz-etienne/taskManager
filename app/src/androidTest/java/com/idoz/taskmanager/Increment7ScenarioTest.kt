@@ -3,6 +3,7 @@ package com.idoz.taskmanager
 import android.app.Notification
 import android.app.NotificationManager
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -183,6 +184,21 @@ class Increment7ScenarioTest {
         // La lettre du jour (V) est au-dessus des hachures.
         val friday = compose.onNodeWithContentDescription("Vendredi 18 décembre").fetchSemanticsNode()
         assertTrue(hatched.boundsInRoot.top > friday.boundsInRoot.top, "lettre du jour hors hachures")
+    }
+
+    @Test
+    fun hachures_espace_entre_deux_jours_d_absence_en_semaine() {
+        // Inc.14 C1 (maquette validée le 18 déc.) : 4 dp entre deux jours hachurés voisins.
+        runBlocking { repository.addAbsence("Lyon", day(17), day(18)) }
+        launch()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasTestTag(TAG_HATCHED), useUnmergedTree = true).fetchSemanticsNodes().size == 2
+        }
+        val (thursday, friday) = compose.onAllNodes(hasTestTag(TAG_HATCHED), useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.boundsInRoot }.sortedBy { it.left }
+        val gap = friday.left - thursday.right
+        val fourDp = with(compose.density) { 4.dp.toPx() }
+        assertTrue(gap >= fourDp - 1f, "espace entre les hachures : $gap px, attendu ${fourDp} px")
     }
 
     @Test

@@ -657,6 +657,8 @@ private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClic
     val absence = day.absences.firstOrNull()
     Column(
         modifier
+            // 2 dp de chaque côté : 4 dp entre deux jours hachurés voisins, comme en vue Mois (inc.14 C1).
+            .padding(horizontal = 2.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClickLabel = "Voir le jour", onClick = onClick)
             .semantics {
