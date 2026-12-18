@@ -258,3 +258,9 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | Test | Couvre |
 |---|---|
 | `core` `DaylightSavingTest` | US-38 (journée à 4 h les nuits du 28 mars et du 31 octobre 2027), US-23/US-24 (rappel du matin, réveil le jour du changement, réveil dans l'heure inexistante, heure répétée, rappel rattrapé la nuit), US-39 (moment des statistiques) |
+
+## Test de charge (0.13.4, T3)
+
+| Test | Couvre |
+|---|---|
+| `core` `LoadTest` | 5 ans d'historique (40 tâches, ≈ 10 000 occurrences, absences) : calcul des badges après une coche (plafond 300 ms), 1re évaluation avec tirage et remplacements (plafond 1,5 s), statistiques (plafond 300 ms) ; BAD-01/BAD-02 : le calcul partagé donne les mêmes badges que le calcul badge par badge. Temps mesurés imprimés dans la sortie du test |

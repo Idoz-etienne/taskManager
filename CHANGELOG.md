@@ -2,6 +2,16 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.13.4] – correctif « badges plus rapides avec un long historique »
+
+**Modifié**
+- Le **calcul des badges** après chaque coche est environ 5 fois plus rapide avec un long historique (test de charge : 5 ans, environ 10 000 occurrences, de 250 ms à 50 ms sur la machine de CI). Il se faisait déjà en arrière-plan ; la popin d'un badge arrive plus vite. Les badges gagnés ne changent pas.
+- Gain surtout de septembre à décembre (remplacement des surprises devenues impossibles) et au 1er janvier (tirage).
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
+**À tester avec soin** : rien de visible ; la campagne habituelle des badges (popin après une coche, galerie) suffit.
+
 ## [0.13.3] – correctif « sauvegarde Android »
 
 **Modifié**

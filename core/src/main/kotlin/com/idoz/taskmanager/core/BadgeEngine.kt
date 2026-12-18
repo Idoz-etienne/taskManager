@@ -123,7 +123,21 @@ object BadgeEngine {
             if (!o.ideal && doneDay.isAfter(asOf)) null else Rec(o, task, planned, doneDay)
         }.sortedWith(compareBy({ it.doneDay }, { it.occ.doneAt }))
 
-        fun year(y: Int): List<Rec> = all.filter { it.plannedDay.year == y }
+        private val byYear = HashMap<Int, List<Rec>>()
+
+        /** Réalisations qui comptent pour la série [y] (calculées une fois par contexte). */
+        fun year(y: Int): List<Rec> = byYear.getOrPut(y) { all.filter { it.plannedDay.year == y } }
+
+        /** Derniers jours des occurrences manquées (un « oubli ») connus au jour [asOf], triés. */
+        val missedEnds: List<LocalDate> by lazy {
+            h.occurrences.filter { it.status == OccurrenceStatus.MISSED && it.endDate.isBefore(asOf) }.map { it.endDate }.sorted()
+        }
+
+        /** Vrai si un oubli s'est terminé 1 ou 2 jours avant [day] (R01, recherche dichotomique). */
+        fun afterMissed(day: LocalDate): Boolean {
+            val i = missedEnds.binarySearch(day.minusDays(2)).let { if (it < 0) -it - 1 else it }
+            return i < missedEnds.size && missedEnds[i].isBefore(day)
+        }
     }
 
     /** Valeur atteinte par le critère [code] pour la série [year] (ignorée pour l'Héritage) au jour [asOf]. */
@@ -137,7 +151,7 @@ object BadgeEngine {
             "S10" -> rs.filter { it.task?.recurring == true }.map { it.occ.taskId }.distinct().size
             "S11", "R29" -> returns(c, year)
             "S12" -> rs.map { (it.plannedDay.monthValue - 1) / 3 }.distinct().size
-            "R01" -> rs.count { r -> r.ideal || missedEnds(c).any { r.doneDay.isAfter(it) && !r.doneDay.isAfter(it.plusDays(2)) } }
+            "R01" -> rs.count { r -> r.ideal || c.afterMissed(r.doneDay) }
             "R02" -> rs.count { it.task?.slot == true && (it.ideal || it.doneDay == it.occ.endDate) }
             "R03" -> rs.count { it.ideal || it.doneDay.isBefore(it.occ.date) }
             "R04" -> c.h.occurrences.count {
@@ -184,10 +198,6 @@ object BadgeEngine {
     private val TWENTY = LocalTime.of(20, 0)
     private val SPRING_START = MonthDay.of(3, 20)
     private val SPRING_END = MonthDay.of(6, 20)
-
-    /** Derniers jours des occurrences manquées (un « oubli »), connus au jour [Ctx.asOf]. */
-    private fun missedEnds(c: Ctx): List<LocalDate> =
-        c.h.occurrences.filter { it.status == OccurrenceStatus.MISSED && it.endDate.isBefore(c.asOf) }.map { it.endDate }
 
     /** Occurrences qui comptent pour les « tout est fait » : ni annulées. */
     private fun counted(c: Ctx) = c.h.occurrences.filter { it.status != OccurrenceStatus.CANCELLED }
@@ -260,8 +270,9 @@ object BadgeEngine {
         return start.withYear(year) // le 29 février devient le 28
     }
 
-    fun isEarned(code: String, year: Int, h: BadgeHistory, asOf: LocalDate): Boolean =
-        score(code, year, h, asOf) >= BadgeCatalog[code].target
+    fun isEarned(code: String, year: Int, h: BadgeHistory, asOf: LocalDate): Boolean = isEarned(code, year, Ctx(h, asOf))
+
+    private fun isEarned(code: String, year: Int, c: Ctx): Boolean = score(code, year, c) >= BadgeCatalog[code].target
 
     /**
      * Jour du gain d'un badge rempli au jour [today] : le premier jour où son critère est
@@ -310,10 +321,12 @@ object BadgeEngine {
      * Le critère de la surprise [code] peut encore être rempli pour [year] : ce qui est fait +
      * tout ce qui reste prévu d'ici le 31 décembre (tâches actives) couvre le seuil.
      */
-    fun reachable(code: String, year: Int, h: BadgeHistory, today: LocalDate): Boolean {
-        val ideal = idealized(h, today)
-        val end = LocalDate.of(year, 12, 31)
-        val score = score(code, year, ideal, end)
+    fun reachable(code: String, year: Int, h: BadgeHistory, today: LocalDate): Boolean =
+        reachable(code, year, h, today, Ctx(idealized(h, today), LocalDate.of(year, 12, 31)))
+
+    /** [ideal] : contexte de l'historique idéalisé au 31 décembre, partagé entre les badges. */
+    private fun reachable(code: String, year: Int, h: BadgeHistory, today: LocalDate, ideal: Ctx): Boolean {
+        val score = score(code, year, ideal)
         val target = BadgeCatalog[code].target
         return when (code) {
             // Une tâche peut encore être créée : 5 semaines suffisent pour 5 réalisations hebdomadaires.
@@ -352,14 +365,18 @@ object BadgeEngine {
     }
 
     /** La surprise [code] peut être tirée pour [year] : gagnable sur une année complète avec les tâches actives. */
-    fun drawable(code: String, year: Int, h: BadgeHistory, today: LocalDate): Boolean {
+    fun drawable(code: String, year: Int, h: BadgeHistory, today: LocalDate): Boolean =
+        drawable(code, year, h, lazy { Ctx(fullYear(year, h, today), LocalDate.of(year, 12, 31)) })
+
+    /** [full] : contexte de l'année « théorique », partagé entre les surprises du tirage. */
+    private fun drawable(code: String, year: Int, h: BadgeHistory, full: Lazy<Ctx>): Boolean {
         val target = BadgeCatalog[code].target
         return when (code) {
             // Une tâche peut toujours être créée dans l'année.
             "R28" -> true
             // Tiré seulement si des absences ont déjà été déclarées.
             "R29" -> h.absences.absences.isNotEmpty()
-            else -> score(code, year, fullYear(year, h, today), LocalDate.of(year, 12, 31)) >= target
+            else -> score(code, year, full.value) >= target
         }
     }
 
@@ -369,11 +386,13 @@ object BadgeEngine {
      * Une surprise tirée tard dans l'année peut être impossible : la règle de remplacement de
      * septembre s'applique ensuite (seulement par une surprise encore atteignable).
      */
-    fun draw(year: Int, h: BadgeHistory, today: LocalDate, random: Random): List<DrawnSurprise> =
-        BadgeCatalog.surprises.filter { drawable(it.code, year, h, today) }
+    fun draw(year: Int, h: BadgeHistory, today: LocalDate, random: Random): List<DrawnSurprise> {
+        val full = lazy { Ctx(fullYear(year, h, today), LocalDate.of(year, 12, 31)) }
+        return BadgeCatalog.surprises.filter { drawable(it.code, year, h, full) }
             .shuffled(random)
             .take(BadgeCatalog.SURPRISES_PER_YEAR)
             .mapIndexed { i, def -> DrawnSurprise(year, def.code, i) }
+    }
 
     /**
      * Remplacements silencieux (à partir de la 1re ouverture de septembre) : chaque surprise de
@@ -384,10 +403,15 @@ object BadgeEngine {
         if (today.year != year || today.monthValue < REPLACEMENT_MONTH) return emptyList()
         val drawnThisYear = state.draws.filter { it.year == year }.map { it.code }.toMutableSet()
         val result = mutableListOf<Pair<DrawnSurprise, DrawnSurprise>>()
+        // Contextes partagés entre les surprises : l'historique n'est trié qu'une fois (test de charge T3).
+        val now by lazy { Ctx(h, today) }
+        val ideal by lazy { Ctx(idealized(h, today), LocalDate.of(year, 12, 31)) }
+        val reachableCodes = HashMap<String, Boolean>()
+        fun canReach(code: String) = reachableCodes.getOrPut(code) { reachable(code, year, h, today, ideal) }
         state.draws.filter { it.year == year && it.active }.sortedBy { it.position }.forEach { d ->
-            if (state.has(d.code, year) || isEarned(d.code, year, h, today) || reachable(d.code, year, h, today)) return@forEach
+            if (state.has(d.code, year) || isEarned(d.code, year, now) || canReach(d.code)) return@forEach
             val pick = BadgeCatalog.surprises.map { it.code }
-                .filter { it !in drawnThisYear && reachable(it, year, h, today) }
+                .filter { it !in drawnThisYear && canReach(it) }
                 .shuffled(random).firstOrNull() ?: return@forEach
             drawnThisYear += pick
             result += d.copy(active = false) to DrawnSurprise(year, pick, d.position)
@@ -417,12 +441,14 @@ object BadgeEngine {
         }
         val firstYear = h.startedOn?.year ?: year
         val earned = mutableListOf<EarnedBadge>()
+        // Un seul contexte pour tous les badges : l'historique n'est trié qu'une fois (test de charge T3).
+        val ctx = Ctx(h, today)
         for (y in listOf(year - 1, year).filter { it >= firstYear }) {
             val codes = BadgeCatalog.yearly.map { it.code } + current.surprisesOf(y)
-            codes.filter { !current.has(it, y) && isEarned(it, y, h, today) }
+            codes.filter { !current.has(it, y) && isEarned(it, y, ctx) }
                 .forEach { earned += EarnedBadge(it, y, earnedOn(it, y, h, today)) }
         }
-        BadgeCatalog.heritage.filter { !current.has(it.code, 0) && isEarned(it.code, 0, h, today) }
+        BadgeCatalog.heritage.filter { !current.has(it.code, 0) && isEarned(it.code, 0, ctx) }
             .forEach { earned += EarnedBadge(it.code, 0, earnedOn(it.code, 0, h, today)) }
         return BadgeUpdate(draws, retired, earned)
     }
