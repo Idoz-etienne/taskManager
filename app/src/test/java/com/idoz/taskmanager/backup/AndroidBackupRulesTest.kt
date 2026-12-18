@@ -13,8 +13,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Règles de la sauvegarde Android (0.13.3, K2) : la base et les réglages sont sauvegardés,
- * l'état du rappel et les outils de test ne le sont pas, avec les mêmes règles pour
+ * Règles de la sauvegarde Android (0.13.3, K2) : seuls la base et les réglages sont inclus,
+ * donc ni l'état du rappel ni les outils de test, avec les mêmes règles pour
  * Android 12 et plus (sauvegarde et transfert) et pour Android 11 et moins.
  */
 @RunWith(AndroidJUnit4::class)
@@ -47,9 +47,10 @@ class AndroidBackupRulesTest {
     private val expected = setOf(
         Rule("include", "database", "."),
         Rule("include", "sharedpref", "${UserSettings.NAME}.xml"),
-        Rule("exclude", "sharedpref", "reminder.xml"),
-        Rule("exclude", "sharedpref", "debug_tools.xml"),
     )
+
+    /** Préférences jamais sauvegardées : un include par fichier suffit à les laisser dehors. */
+    private val left = listOf("reminder.xml", "debug_tools.xml")
 
     @Test
     fun `Android 12 et plus - sauvegarde et transfert gardent la base et les reglages`() {
@@ -57,6 +58,7 @@ class AndroidBackupRulesTest {
         assertEquals(setOf("cloud-backup", "device-transfer"), rules.keys)
         assertEquals(expected, rules.getValue("cloud-backup"))
         assertEquals(expected, rules.getValue("device-transfer"))
+        rules.values.flatten().forEach { rule -> assertTrue(rule.path !in left, "$rule") }
     }
 
     @Test
