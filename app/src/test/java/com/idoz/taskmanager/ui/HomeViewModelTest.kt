@@ -8,7 +8,8 @@ import com.idoz.taskmanager.ui.home.HomeUiState
 import com.idoz.taskmanager.ui.home.HomeViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -39,7 +40,10 @@ class HomeViewModelTest {
     @After fun tearDown() {
         // Arrêter les collectes de la vue avant de rendre Dispatchers.Main : sinon une émission de
         // Room qui reprend sur Main pendant resetMain fait échouer le test (« used concurrently »).
-        vm.viewModelScope.cancel()
+        // Attendre aussi la fin du travail en cours : après une coche, le calcul des badges continue
+        // alors que l'état attendu est déjà arrivé ; il ne doit ni reprendre sur Main pendant
+        // resetMain, ni trouver la base fermée (instabilité vue sur la PR 34).
+        runBlocking { withTimeout(10_000) { vm.viewModelScope.coroutineContext.job.cancelAndJoin() } }
         env.close()
         Dispatchers.resetMain()
     }
