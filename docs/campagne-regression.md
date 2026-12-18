@@ -125,6 +125,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.13.1 | 13, PR 2 (créneaux) | Une gommette par créneau, badge « Xj » : `core` `SlotBadgeTest`, `Increment13Test` (jour de réalisation), `Increment13ScenarioTest.creneau_une_gommette_badge_et_absence` ; décomptes de gommettes mis à jour dans `Increment2ScenarioTest`, `Increment3ScenarioTest`, `Increment5ScenarioTest`, `Increment6ScenarioTest` ; M75 ; pas de migration |
 | 0.13.2 | 13, PR 3 (rattrapage) | Rattraper une manquée 7 jours, compté au jour du rattrapage, base v7, sauvegarde v6 : `core` `CatchUpTest`, `app` `increment13.CatchUpRepositoryTest`, `Increment13ScenarioTest` (rattraper puis annuler, délai dépassé), `DatabaseSchemaTest` (migration v6 → v7) ; formatVersion 6 dans les tests d'export ; M76–M78 |
 | 0.13.3 | correctif (K2) | Règles de la sauvegarde Android : `app` `backup.AndroidBackupRulesTest` ; M79 |
+| (tests) | T2 heure d'été | `core` `DaylightSavingTest` (nuits du changement d'heure 2027, Europe/Paris) ; aucune vérification manuelle ajoutée |
 
 ## 4. Outils de test (APK debug)
 

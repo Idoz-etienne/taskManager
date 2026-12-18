@@ -69,5 +69,5 @@ Sauf mention contraire, chaque scénario part de J vers 10 h-22 h (heure réelle
 1. **Rappel rattrapé la nuit** : si le rappel de J n'a jamais pu partir (téléphone éteint toute la journée) et que l'app se réveille entre 0 h et 4 h, il part à ce moment-là, car on est encore J. Avant la 0.7.0, il était abandonné à minuit. Pas facile à reproduire avec les outils ; signale-moi tout rappel reçu la nuit.
 2. **Réveil réglé avant 4 h** : il est ignoré, le rappel tombe à 9 h 30 (H12). Choix à valider.
 3. **Notifications de la veille** gardées après 4 h : leurs boutons agissent sur l'état du moment (H15).
-4. **Fuseau horaire et heure d'été** : la journée suit l'heure locale ; un changement d'heure dans la nuit (fin mars, fin octobre) n'a pas été testé.
+4. **Fuseau horaire et heure d'été** : la journée suit l'heure locale. Les nuits du 28 mars et du 31 octobre 2027 (Europe/Paris) sont couvertes par `core` `DaylightSavingTest` : journée de l'app, rappel du matin, réveil dans l'heure qui n'existe pas, heure répétée, moment des statistiques. Seule limite connue : les Outils de test (APK debug) décalent l'heure en minutes d'heure locale ; une heure simulée qui traverse un changement d'heure peut tomber une heure à côté.
 5. **Changement de jour app ouverte** : vérifié chaque minute ; jusqu'à une minute de décalage visible (H4).
