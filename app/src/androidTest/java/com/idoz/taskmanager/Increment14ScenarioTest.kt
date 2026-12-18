@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -142,7 +143,7 @@ class Increment14ScenarioTest {
     fun dialogue_du_jour_actions_en_colonnes_modifier_au_milieu_faite_a_droite() {
         runBlocking {
             repository.createTask("Balai", Schedule.Slot(day(14), day(20), Recurrence.EveryWeeks(1)))
-            repository.createTask("Arroser", Schedule.Fixed(today))
+            repository.createTask("Courses marché + huîtres", Schedule.Fixed(today))
         }
         launch()
         compose.waitUntilAtLeastOneExists(hasContentDescription("Mardi 15 décembre"), timeoutMillis = 5_000)
@@ -159,8 +160,15 @@ class Increment14ScenarioTest {
         assertEquals(edits[0].left, edits[1].left, 0.5f)
         assertTrue(pins.single().right <= edits.minOf { it.left }, "Fixer à gauche de Modifier")
         assertTrue(dones.all { done -> done.left >= edits.maxOf { it.right } }, "Faite à droite de Modifier")
-        // Toujours une seule ligne par tâche : l'action et le nom sont à la même hauteur.
-        assertTrue(dones.all { done -> edits.any { kotlin.math.abs(it.center.y - done.center.y) < 1f } })
+        // 0.14.4 : le nom prend toute la largeur du dialogue et les boutons sont dessous (noms longs).
+        val dialog = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
+        val name = compose.onNode(hasText("Courses marché + huîtres") and hasAnyAncestor(isDialog()), useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(name.width > dialog.width / 2, "nom sur toute la largeur, pas coupé lettre par lettre")
+        assertTrue(dones.all { done -> edits.any { kotlin.math.abs(it.center.y - done.center.y) < 1f } }, "Modifier et Faite alignés")
+        assertTrue(edits.none { it.top < name.bottom && it.bottom > name.top }, "aucun bouton sur la ligne du nom")
+        assertTrue(edits.any { it.top >= name.bottom }, "boutons sous le nom")
+        assertTrue(dones.all { it.left > dialog.center.x && it.right <= dialog.right }, "boutons alignés à droite")
     }
 
     @Test

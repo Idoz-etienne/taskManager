@@ -572,21 +572,23 @@ private fun DayDialog(
                 }
                 if (day.entries.isEmpty() && day.ghosts.isEmpty()) Text("Aucune tâche ce jour-là.", color = Muted)
                 day.entries.forEach { occ ->
-                    // Une ligne par tâche, actions en colonnes fixes à droite (inc.14 C3, maquette A).
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        StickerView(
-                            occ.sticker,
-                            status = occ.status,
-                            size = 20.dp,
-                            outline = Planner.outlineOn(occ, day.date, today),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(occ.taskName, style = MaterialTheme.typography.bodyLarge)
-                            occurrenceDetail(occ, today)?.let { Text(it, color = Muted, fontSize = 12.sp) }
-                            if (occ.pendingConflict) Text("Conflit avec une absence, à arbitrer", color = ConflictText, fontSize = 12.sp)
+                    // Nom et détail sur toute la largeur, actions dessous en colonnes fixes alignées à droite
+                    // (inc.14 C3 ; 0.14.4 : les noms longs se coupaient lettre par lettre, variante A du 18 déc.).
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            StickerView(
+                                occ.sticker,
+                                status = occ.status,
+                                size = 20.dp,
+                                outline = Planner.outlineOn(occ, day.date, today),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(occ.taskName, style = MaterialTheme.typography.bodyLarge)
+                                occurrenceDetail(occ, today)?.let { Text(it, color = Muted, fontSize = 12.sp) }
+                                if (occ.pendingConflict) Text("Conflit avec une absence, à arbitrer", color = ConflictText, fontSize = 12.sp)
+                            }
                         }
-                        Spacer(Modifier.width(6.dp))
                         val pin = when {
                             Planner.isPinnedOn(occ, day.date) && occ.status == OccurrenceStatus.TODO ->
                                 DayAction("Retirer", "Retirer le jour fixé", DayActionIcon.UNPIN) { onPin(occ, null) }
@@ -601,11 +603,13 @@ private fun DayDialog(
                                 DayAction("Faite", "Je l'ai faite", DayActionIcon.DONE, primary = true) { onCatchUp(occ) }
                             else -> null
                         }
-                        DayActionSlots(
-                            pin = pin,
-                            edit = DayAction("Modifier", "Modifier la tâche", DayActionIcon.EDIT) { onEdit(occ) },
-                            done = done,
-                        )
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
+                            DayActionSlots(
+                                pin = pin,
+                                edit = DayAction("Modifier", "Modifier la tâche", DayActionIcon.EDIT) { onEdit(occ) },
+                                done = done,
+                            )
+                        }
                     }
                 }
                 day.ghosts.forEach { occ ->

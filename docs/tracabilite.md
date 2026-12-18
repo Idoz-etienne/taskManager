@@ -296,7 +296,7 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 
 | Test | Couvre |
 |---|---|
-| `Increment14ScenarioTest.dialogue_du_jour_actions_en_colonnes_modifier_au_milieu_faite_a_droite` | Inc.14 C3 : une ligne par tâche, Fixer | Modifier | Faite, « Modifier » aligné, place vide sans « Fixer » |
+| `Increment14ScenarioTest.dialogue_du_jour_actions_en_colonnes_modifier_au_milieu_faite_a_droite` | Inc.14 C3 : Fixer | Modifier | Faite, « Modifier » aligné, place vide sans « Fixer » ; 0.14.4 : nom long sur toute la largeur, boutons dessous à droite |
 | `AheadScenarioTest`, `Increment2ScenarioTest`, `Increment13ScenarioTest`, `PastDateScenarioTest` | US-36, US-08, RAT-01 : mêmes actions, trouvées par leur description |
 | M83 (manuel) | Inc.14 C3 : rendu et confort |
 
