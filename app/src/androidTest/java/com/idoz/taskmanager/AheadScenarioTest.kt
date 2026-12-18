@@ -99,7 +99,7 @@ class AheadScenarioTest {
 
         // Vendredi 18 (dans 3 jours) : « Marquer faite ».
         openDay("Vendredi 18 décembre")
-        compose.onNodeWithText("Marquer faite").performClick()
+        compose.onNodeWithContentDescription("Marquer faite").performClick()
         waitForText("« Balai » faite", substring = true)
         waitForSticker("Balai", "faite")
         assertEquals(OccurrenceStatus.DONE, statusOn("Balai", day(18)))
@@ -108,8 +108,8 @@ class AheadScenarioTest {
         // Plus tard, la fenêtre du jour ne propose ni de recocher ni de remettre à faire :
         // seule l'annulation juste après avoir coché corrige une erreur (décision du 11 déc.).
         openDay("Vendredi 18 décembre")
-        waitForText("Modifier la tâche")
-        compose.onNodeWithText("Marquer faite").assertDoesNotExist()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Modifier la tâche"), 5_000)
+        compose.onNodeWithContentDescription("Marquer faite").assertDoesNotExist()
         compose.onNodeWithText("Remettre à faire").assertDoesNotExist()
         compose.onNodeWithText("Fermer").performClick()
         assertEquals(OccurrenceStatus.DONE, statusOn("Balai", day(18)))
@@ -128,13 +128,13 @@ class AheadScenarioTest {
         waitForSticker("Vitres", "à faire")
         openDay("Mercredi 23 décembre")
         waitForText("Vitres")
-        compose.onNodeWithText("Marquer faite").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Marquer faite").assertDoesNotExist()
         compose.onNodeWithText("Fermer").performClick()
 
         // Vendredi 25 : Balai n'est pas la prochaine fois (celle du 18 reste à faire).
         openDay("Vendredi 25 décembre")
-        waitForText("Modifier la tâche")
-        compose.onNodeWithText("Marquer faite").assertDoesNotExist()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Modifier la tâche"), 5_000)
+        compose.onNodeWithContentDescription("Marquer faite").assertDoesNotExist()
         compose.onNodeWithText("Fermer").performClick()
         assertEquals(OccurrenceStatus.TODO, statusOn("Balai", day(25)))
     }
@@ -145,7 +145,7 @@ class AheadScenarioTest {
         launch()
         waitForSticker("Dentiste", "à faire")
         openDay("Jeudi 17 décembre")
-        compose.onNodeWithText("Marquer faite").performClick()
+        compose.onNodeWithContentDescription("Marquer faite").performClick()
         waitForText("« Dentiste » faite", substring = true)
         compose.onNodeWithText("Annuler").performClick()
         waitForSticker("Dentiste", "à faire")
@@ -157,7 +157,7 @@ class AheadScenarioTest {
         runBlocking { repository.createTask("Dentiste", Schedule.Fixed(day(17))) }
         launch()
         openDay("Jeudi 17 décembre")
-        compose.onNodeWithText("Marquer faite").performClick()
+        compose.onNodeWithContentDescription("Marquer faite").performClick()
         waitForSticker("Dentiste", "faite")
         scenario?.close()
 

@@ -23,6 +23,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.core.FixedClock
+import com.idoz.taskmanager.core.Recurrence
+import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.ui.components.TAG_MONTH_CALENDAR
@@ -34,6 +36,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Tests système de l'incrément 14 (lot C, maquettes validées le 18 déc.) : application complète
@@ -126,9 +130,34 @@ class Increment14ScenarioTest {
         waitForCalendarMonth("Janvier 2027")
     }
 
+    @Test
+    fun dialogue_du_jour_actions_en_colonnes_modifier_au_milieu_faite_a_droite() {
+        runBlocking {
+            repository.createTask("Balai", Schedule.Slot(day(14), day(20), Recurrence.EveryWeeks(1)))
+            repository.createTask("Arroser", Schedule.Fixed(today))
+        }
+        launch()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Mardi 15 décembre"), timeoutMillis = 5_000)
+        compose.onNodeWithContentDescription("Mardi 15 décembre").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasContentDescription("Modifier la tâche")).fetchSemanticsNodes().size == 2
+        }
+        val edits = compose.onAllNodes(hasContentDescription("Modifier la tâche")).fetchSemanticsNodes().map { it.boundsInRoot }
+        val dones = compose.onAllNodes(hasContentDescription("Marquer faite")).fetchSemanticsNodes().map { it.boundsInRoot }
+        val pins = compose.onAllNodes(hasContentDescription("Fixer ce jour")).fetchSemanticsNodes().map { it.boundsInRoot }
+        // « Fixer » n'existe que pour le créneau ; « Modifier » reste au même endroit sur les deux lignes.
+        assertEquals(1, pins.size)
+        assertEquals(2, dones.size)
+        assertEquals(edits[0].left, edits[1].left, 0.5f)
+        assertTrue(pins.single().right <= edits.minOf { it.left }, "Fixer à gauche de Modifier")
+        assertTrue(dones.all { done -> done.left >= edits.maxOf { it.right } }, "Faite à droite de Modifier")
+        // Toujours une seule ligne par tâche : l'action et le nom sont à la même hauteur.
+        assertTrue(dones.all { done -> edits.any { kotlin.math.abs(it.center.y - done.center.y) < 1f } })
+    }
+
     private fun assertNoCalendarMonth(title: String) {
         val nodes = compose.onAllNodes(hasText(title) and hasAnyAncestor(hasTestTag(TAG_MONTH_CALENDAR)))
             .fetchSemanticsNodes()
-        kotlin.test.assertTrue(nodes.isEmpty(), "le calendrier ne doit pas afficher $title")
+        assertTrue(nodes.isEmpty(), "le calendrier ne doit pas afficher $title")
     }
 }

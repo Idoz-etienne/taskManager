@@ -150,7 +150,7 @@ class Increment13ScenarioTest {
         compose.waitUntil(5_000) { count(hasContentDescription("Balai")) == 1 }
         compose.waitUntil(5_000) { count(hasTestTag(TAG_SLOT_BADGE) and hasContentDescription("6 jours restants")) == 1 }
         compose.onNodeWithContentDescription("Samedi 19 décembre").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Fixer ce jour"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Fixer ce jour"), 5_000)
         compose.onNodeWithText("Fermer").performClick()
         compose.onNodeWithText("Mois").performClick()
         compose.waitUntil(5_000) { count(hasTestTag(TAG_SLOT_BADGE)) == 0 }
@@ -176,7 +176,7 @@ class Increment13ScenarioTest {
         compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("manquée")) == 1 }
         compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Rattrapable jusqu'au 22 déc."), 5_000)
-        compose.onNodeWithText("Je l'ai faite").performClick()
+        compose.onNodeWithContentDescription("Je l'ai faite").performClick()
         compose.waitUntilAtLeastOneExists(hasText(CATCH_UP_MESSAGE), 5_000)
         compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("faite")) == 1 }
         compose.onNodeWithText("Annuler").performClick()
@@ -184,12 +184,12 @@ class Increment13ScenarioTest {
 
         // Rattrapée pour de bon : le dialogue dit quand.
         compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
-        compose.onNodeWithText("Je l'ai faite").performClick()
+        compose.onNodeWithContentDescription("Je l'ai faite").performClick()
         compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("faite")) == 1 }
         compose.waitUntilDoesNotExist(hasText(CATCH_UP_MESSAGE), 10_000)
         compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Rattrapée le 15 déc. à 12 h 00"), 5_000)
-        compose.onNodeWithText("Je l'ai faite").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Je l'ai faite").assertDoesNotExist()
     }
 
     /** RAT-02 : au-delà du 7e jour, plus de bouton, sans message. */
@@ -202,7 +202,7 @@ class Increment13ScenarioTest {
         compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("manquée")) == 1 }
         compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Date ferme"), 5_000)
-        compose.onNodeWithText("Je l'ai faite").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Je l'ai faite").assertDoesNotExist()
         compose.onNodeWithText("Rattrapable", substring = true).assertDoesNotExist()
     }
 }

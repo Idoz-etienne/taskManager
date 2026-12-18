@@ -2,6 +2,16 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.14.2] – incrément 14, PR 3 « dialogue du jour compact »
+
+**Modifié**
+- **Dialogue du jour** (toucher une journée) : une seule ligne par tâche. Les actions deviennent de petits boutons à icône, en colonnes fixes à droite : **Fixer** | **Modifier** | **Faite**. « Modifier » est toujours au milieu, « Faite » (bouton foncé) toujours à droite ; une place sans action reste vide, pour que les boutons restent alignés d'une ligne à l'autre.
+- « Retirer le jour fixé » prend la place de « Fixer » ; « Je l'ai faite » (rattrapage) celle de « Faite ». Les libellés complets restent lus par TalkBack.
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
+**À tester avec soin** : M83 (dialogue avec un créneau, une date fixe, une tâche faite, une manquée rattrapable).
+
 ## [0.14.1] – incrément 14, PR 2 « calendriers uniformisés »
 
 **Modifié**
