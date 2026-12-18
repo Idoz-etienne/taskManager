@@ -123,6 +123,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.13.0 | 13, PR 1 (finitions, fond) | Bande jusqu'au sélecteur, collines 180 dp, prénom 20 car. + disquette, fond collines/gommettes animé au palier 5, sauvegarde v5 : `core` `EclatTest`, `app` `increment13.Increment13Test`, `Increment13ScenarioTest` ; formatVersion 5 dans les tests d'export, annonce du palier 6 dans `Increment12ScenarioTest`, bouton disquette dans `Increment6ScenarioTest` ; M72–M74 ; pas de migration |
 | 0.13.1 | 13, PR 2 (créneaux) | Une gommette par créneau, badge « Xj » : `core` `SlotBadgeTest`, `Increment13Test` (jour de réalisation), `Increment13ScenarioTest.creneau_une_gommette_badge_et_absence` ; décomptes de gommettes mis à jour dans `Increment2ScenarioTest`, `Increment3ScenarioTest`, `Increment5ScenarioTest`, `Increment6ScenarioTest` ; M75 ; pas de migration |
 | 0.13.2 | 13, PR 3 (rattrapage) | Rattraper une manquée 7 jours, compté au jour du rattrapage, base v7, sauvegarde v6 : `core` `CatchUpTest`, `app` `increment13.CatchUpRepositoryTest`, `Increment13ScenarioTest` (rattraper puis annuler, délai dépassé), `DatabaseSchemaTest` (migration v6 → v7) ; formatVersion 6 dans les tests d'export ; M76–M78 |
+| (tests) | T4 propriétés du moteur | `core` `EnginePropertiesTest` (8 règles × 2 000 cas) ; aucune vérification manuelle ajoutée |
 
 ## 4. Outils de test (APK debug)
 
