@@ -110,7 +110,7 @@ class NotificationSettingsTest {
     }
 
     @Test
-    fun `a heure fixe - rappel programme a l heure choisie`() = runBlocking {
+    fun `a heure fixe - rappel programme a l heure choisie`() = runBlocking<Unit> {
         env.repository.createTask("Balai", Schedule.Fixed(DEMO_DAY))
         settings.setReminderWhen(ReminderWhen.FIXED)
         settings.setReminderFixed(LocalTime.of(20, 15))
@@ -121,7 +121,7 @@ class NotificationSettingsTest {
     }
 
     @Test
-    fun `avant mon moment habituel - le soir, rappel a 17 h 30`() = runBlocking {
+    fun `avant mon moment habituel - le soir, rappel a 17 h 30`() = runBlocking<Unit> {
         env.repository.createTask("Balai", Schedule.Fixed(DEMO_DAY))
         settings.setReminderWhen(ReminderWhen.MOMENT)
         moment = DayMoment.EVENING
@@ -130,7 +130,7 @@ class NotificationSettingsTest {
     }
 
     @Test
-    fun `rappel eteint - jour traite sans notification, prochain passage quand meme programme`() = runBlocking {
+    fun `rappel eteint - jour traite sans notification, prochain passage quand meme programme`() = runBlocking<Unit> {
         env.repository.createTask("Balai", Schedule.Fixed(DEMO_DAY))
         settings.setReminderEnabled(false)
         syncAt(DEMO_DAY.atTime(6, 0))
@@ -141,7 +141,7 @@ class NotificationSettingsTest {
     }
 
     @Test
-    fun `taches decalees eteint - pas de notification de decalage`() = runBlocking {
+    fun `taches decalees eteint - pas de notification de decalage`() = runBlocking<Unit> {
         env.repository.createTask("Arroser", Schedule.Fixed(DEMO_DAY))
         settings.setShiftNotices(false)
         syncAt(DEMO_DAY.atTime(6, 0))
