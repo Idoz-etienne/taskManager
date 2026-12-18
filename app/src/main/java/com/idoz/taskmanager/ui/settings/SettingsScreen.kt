@@ -85,12 +85,21 @@ private val Selected = Color(0xFF2F3A4F)
 private val SavedGreen = Color(0xFF2E7D4F)
 
 /**
- * Réglages : prénom de l'accueil (US-17), Sauvegarde (déplacée depuis le menu, incrément 12),
+ * Réglages : prénom de l'accueil (US-17), notifications (inc.14 C4), Sauvegarde (déplacée depuis le menu, incrément 12),
  * section « Éclat » (ECL-06, ECL-07, ECL-09) : interrupteur, niveau, personnalisations débloquées.
  * Rien n'annonce les paliers suivants (décision du 17 déc.).
  */
 @Composable
-fun SettingsScreen(settings: UserSettings, eclat: EclatViewModel, onBack: () -> Unit, onOpenBackup: () -> Unit) {
+fun SettingsScreen(
+    settings: UserSettings,
+    eclat: EclatViewModel,
+    onBack: () -> Unit,
+    onOpenBackup: () -> Unit,
+    /** Moment habituel des 8 dernières semaines (« Avant mon moment habituel », inc.14 C4). */
+    loadMoment: suspend () -> com.idoz.taskmanager.core.DayMoment? = { null },
+    /** Recalcule le prochain rappel après un changement des réglages de notification. */
+    onReminderChanged: () -> Unit = {},
+) {
     val saved by settings.firstName.collectAsStateWithLifecycle()
     val e by eclat.state.collectAsStateWithLifecycle()
     var name by rememberSaveable { mutableStateOf(saved) }
@@ -142,6 +151,9 @@ fun SettingsScreen(settings: UserSettings, eclat: EclatViewModel, onBack: () -> 
                 modifier = Modifier.padding(top = 8.dp).size(56.dp).semantics { contentDescription = "Enregistrer le prénom" },
             ) { FloppyIcon() }
         }
+
+        // Notifications (inc.14 C4) : au-dessus de Sauvegarde, comme sur la maquette.
+        NotificationSettingsSection(settings, loadMoment, onReminderChanged)
 
         // Sauvegarde : déplacée du menu vers les Réglages (incrément 12).
         Row(

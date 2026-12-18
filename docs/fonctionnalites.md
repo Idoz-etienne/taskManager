@@ -224,3 +224,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - `ui/home/DayActions.kt` : `DayActionSlots` (3 places fixes Fixer | Modifier | Faite, 56 × 48 dp, 6 dp d'écart, place vide gardée) et boutons à icône tracée (calendrier, crayon, coche) avec libellé court ; la description complète (« Marquer faite », « Fixer ce jour »…) sert à TalkBack et aux tests.
 - « Faite » = bouton foncé ; il porte « Marquer faite » ou « Je l'ai faite » (rattrapage). « Retirer le jour fixé » remplace « Fixer » quand le jour est fixé.
+
+### 0.14.3 : réglages des notifications
+
+- `core` : `ReminderMode` (Morning, BeforeMoment, Fixed) passé à `ReminderPolicy.timeFor`/`decide` (défaut : Morning, comportement d'origine) ; `Stats.recentMoment` = moment préféré sur les 56 derniers jours.
+- `app` : `UserSettings` (reminder_on, reminder_when, reminder_fixed_seconds, shift_notices_on) ; `DailyReminder` reçoit `enabled` et `mode` (rappel éteint : jour marqué traité sans notification, le passage suivant reste programmé) ; `Notifier` reçoit `shiftNotices` ; `ui/settings/NotificationSettings.kt` (bloc des Réglages, sélecteur d'heure Android `TimePickerDialog` 24 h) ; `notificationsBannerText` (règle du bandeau).
+- Changer un réglage recalcule le prochain rappel ; si l'heure du nouveau mode est déjà passée et qu'un passage était prévu aujourd'hui, le rappel du jour part tout de suite (une seule fois par jour).

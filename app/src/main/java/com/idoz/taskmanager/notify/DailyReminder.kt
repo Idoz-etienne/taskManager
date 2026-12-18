@@ -1,6 +1,7 @@
 package com.idoz.taskmanager.notify
 
 import com.idoz.taskmanager.core.AppDay
+import com.idoz.taskmanager.core.ReminderMode
 import com.idoz.taskmanager.core.ReminderPolicy
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.sync.Mutex
@@ -30,6 +31,10 @@ class DailyReminder(
     private val scheduler: ReminderAlarm,
     private val notifier: Notifier,
     private val now: () -> LocalDateTime = LocalDateTime::now,
+    /** Rappel du jour allumé dans les Réglages (inc.14 C4) ; éteint, le jour est traité sans notification. */
+    private val enabled: () -> Boolean = { true },
+    /** Quand envoyer le rappel (inc.14 C4) ; par défaut le matin. */
+    private val mode: suspend (TaskRepository) -> ReminderMode = { ReminderMode.Morning },
 ) {
     private val mutex = Mutex()
 
@@ -37,9 +42,13 @@ class DailyReminder(
         // Statuts du jour d'abord : les décalages sont faits (et notifiés) avant de compter les tâches.
         val repo = repository()
         repo.refreshDay()
+        val reminderMode = mode(repo)
         repeat(2) {
-            when (val decision = ReminderPolicy.decide(now(), alarms.nextAlarm(), store.lastHandledDay, store.planned)) {
-                ReminderPolicy.Decision.FireNow -> {
+            when (val decision = ReminderPolicy.decide(now(), alarms.nextAlarm(), store.lastHandledDay, store.planned, reminderMode)) {
+                ReminderPolicy.Decision.FireNow -> if (!enabled()) {
+                    // Rappel éteint par l'utilisateur : rien à envoyer, ni rappel ni « Bonne absence ! ».
+                    store.lastHandledDay = AppDay.of(now())
+                } else {
                     // Pendant une absence, la liste ne garde que les tâches faisables hors domicile (US-33).
                     val items = repo.todayItems()
                     val absence = repo.absenceStartingToday()

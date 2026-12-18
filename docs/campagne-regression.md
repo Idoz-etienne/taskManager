@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.14.2 (dialogue du jour compact). Base v7, sauvegarde format 6.
+Mise à jour : 0.14.3 (réglages des notifications). Base v7, sauvegarde format 6.
 
 ## 1. Partie automatique
 
@@ -104,6 +104,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M81 | **0.14.0 Icône et hachures** : déclencher le rappel du jour (Outils de test) : dans la barre d'état et le volet, l'icône est un carré arrondi coché, nette, en thème clair et sombre du téléphone. Créer une absence de 2 jours voisins dans la semaine : en vue Semaine, un espace sépare les deux blocs hachurés, comme en vue Mois | Inc.14 C1 | Rendu de l'icône par le système, non testable automatiquement |
 | M82 | **0.14.1 Calendriers** : formulaire de tâche puis dates d'une absence : même grille, jour choisi et aujourd'hui en carrés arrondis ; glisser à gauche = mois suivant, à droite = mois précédent (jamais avant le mois en cours) ; dans le calendrier d'une nouvelle absence, les absences déjà prévues sont hachurées ; en modifiant une absence, elle-même ne l'est pas | Inc.14 C2 | Geste réel et rendu |
 | M83 | **0.14.2 Dialogue du jour** : un jour avec un créneau (non fixé), une date fixe à faire, une tâche faite et une manquée rattrapable : une ligne par tâche ; boutons Fixer, Modifier, Faite en colonnes ; « Modifier » aligné sur toutes les lignes, « Faite » foncé à droite ; places vides là où l'action n'existe pas ; un nom long passe à la ligne sans pousser les boutons ; chaque bouton fait bien son action (fixer puis « Retirer », modifier, cocher, rattraper) | Inc.14 C3 | Rendu et confort au pouce |
+| M84 | **0.14.3 Notifications** : Réglages › Rappel du jour. (a) « À heure fixe », choisir l'heure actuelle + 2 min avec le sélecteur (une heure avant 4 h est refusée) : le rappel arrive à cette heure (s'il y a une tâche) ; (b) « Avant mon moment habituel » : la phrase dit le moment (ou « Pas encore assez de tâches… ») ; (c) rappel éteint : aucun rappel le lendemain, « Quand ? » grisé, pas de bandeau sur l'accueil ; (d) « Tâches décalées » éteint : une date flexible passe au lendemain sans notification ; (e) couper les notifications de Hokori dans Android : bandeau « pas de rappel du jour », ou « pas d'avis de décalage » si seul le rappel est éteint | Inc.14 C4 | Vraies alarmes et permission Android |
 
 ## 3. Historique
 
@@ -136,6 +137,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.14.0 | 14, PR 1 (icône, hachures) | Icône de notification « carré coché », 4 dp entre jours hachurés en semaine : `Increment7ScenarioTest.hachures_espace_entre_deux_jours_d_absence_en_semaine` ; M81 ; pas de migration |
 | 0.14.1 | 14, PR 2 (calendriers) | Calendrier commun `MonthCalendar` (formulaire, absence), carrés arrondis, glisser, absences prévues hachurées : `Increment14ScenarioTest` ; `Increment5ScenarioTest`, `Increment10ScenarioTest`, `Increment11ScenarioTest`, `PastDateScenarioTest` inchangés (mêmes libellés) ; M82 ; pas de migration |
 | 0.14.2 | 14, PR 3 (dialogue du jour) | Actions en colonnes fixes (`DayActions.kt`) : `Increment14ScenarioTest.dialogue_du_jour_actions_en_colonnes_modifier_au_milieu_faite_a_droite` ; boutons cherchés par leur description dans `AheadScenarioTest`, `Increment2ScenarioTest`, `Increment13ScenarioTest`, `PastDateScenarioTest` ; M83 ; pas de migration |
+| 0.14.3 | 14, PR 4 (notifications) | Rappel allumé/éteint, Le matin / Avant mon moment habituel / À heure fixe, Tâches décalées, bandeau : `core` `ReminderModeTest`, `app` `notify.NotificationSettingsTest`, `Increment14ScenarioTest.reglages_rappel_du_jour_eteint_grise_quand_puis_moment_habituel` ; règle `NotificationsAllowed` remet ces réglages par défaut ; M84 ; pas de migration |
 
 ## 4. Outils de test (APK debug)
 

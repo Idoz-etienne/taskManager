@@ -168,6 +168,18 @@ object Stats {
         return DayMoment.entries.maxWith(compareBy<DayMoment> { counts[it] ?: 0 }.thenByDescending { it.ordinal })
     }
 
+    /** Fenêtre du moment habituel du rappel (inc.14 C4) : les 8 dernières semaines. */
+    const val RECENT_MOMENT_DAYS = 56L
+
+    /**
+     * Moment habituel pour le rappel (inc.14 C4) : [favoriteMoment] sur les tâches faites les
+     * [RECENT_MOMENT_DAYS] derniers jours (jour réel), aujourd'hui compris.
+     */
+    fun recentMoment(records: List<DoneRecord>, today: LocalDate): DayMoment? {
+        val from = today.minusDays(RECENT_MOMENT_DAYS - 1)
+        return favoriteMoment(records.filter { !it.doneDay.isBefore(from) && !it.doneDay.isAfter(today) })
+    }
+
     /** Hauteur relative d'une barre (0 à 1) par rapport à la plus haute ; 0 si aucune tâche faite. */
     fun barRatio(bar: WeekBar, bars: List<WeekBar>): Float {
         val max = bars.maxOfOrNull { it.done } ?: 0

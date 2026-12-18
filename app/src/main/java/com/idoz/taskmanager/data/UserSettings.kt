@@ -12,6 +12,10 @@ import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
 import com.idoz.taskmanager.core.StickerShape
 import java.time.LocalDate
+import java.time.LocalTime
+import com.idoz.taskmanager.core.AppDay
+import com.idoz.taskmanager.core.DayMoment
+import com.idoz.taskmanager.core.ReminderMode
 
 /**
  * Réglages de l'utilisateur : prénom de l'accueil (US-17), légende des absences masquée
@@ -199,8 +203,70 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
             .apply()
     }
 
+    // ------------------------------------------- Notifications (inc.14 C4, maquette du 18 déc.)
+
+    private val _reminderEnabled = MutableStateFlow(prefs.getBoolean(KEY_REMINDER_ON, true))
+
+    /** Rappel du jour (et « Bonne absence ! ») allumé ; allumé par défaut. */
+    val reminderEnabled: StateFlow<Boolean> = _reminderEnabled.asStateFlow()
+
+    fun setReminderEnabled(on: Boolean) {
+        prefs.edit().putBoolean(KEY_REMINDER_ON, on).apply()
+        _reminderEnabled.value = on
+    }
+
+    private val _reminderWhen = MutableStateFlow(
+        prefs.getString(KEY_REMINDER_WHEN, null)?.let { n -> ReminderWhen.entries.firstOrNull { it.name == n } } ?: ReminderWhen.MORNING,
+    )
+
+    /** « Quand ? » : le matin (par défaut), avant mon moment habituel, à heure fixe. */
+    val reminderWhen: StateFlow<ReminderWhen> = _reminderWhen.asStateFlow()
+
+    fun setReminderWhen(value: ReminderWhen) {
+        prefs.edit().putString(KEY_REMINDER_WHEN, value.name).apply()
+        _reminderWhen.value = value
+    }
+
+    private val _reminderFixed = MutableStateFlow(
+        LocalTime.ofSecondOfDay(prefs.getInt(KEY_REMINDER_FIXED, DEFAULT_FIXED.toSecondOfDay()).toLong()),
+    )
+
+    /** Heure du rappel « À heure fixe » (9 h 30 par défaut). */
+    val reminderFixed: StateFlow<LocalTime> = _reminderFixed.asStateFlow()
+
+    /** Refuse une heure avant 4 h (la journée Hokori commence à 4 h) : renvoie faux. */
+    fun setReminderFixed(time: LocalTime): Boolean {
+        if (time.isBefore(AppDay.START)) return false
+        val clean = time.withSecond(0).withNano(0)
+        prefs.edit().putInt(KEY_REMINDER_FIXED, clean.toSecondOfDay()).apply()
+        _reminderFixed.value = clean
+        return true
+    }
+
+    private val _shiftNotices = MutableStateFlow(prefs.getBoolean(KEY_SHIFT_NOTICES, true))
+
+    /** « Tâches décalées » : prévenir quand une date flexible glisse au lendemain ; allumé par défaut. */
+    val shiftNotices: StateFlow<Boolean> = _shiftNotices.asStateFlow()
+
+    fun setShiftNotices(on: Boolean) {
+        prefs.edit().putBoolean(KEY_SHIFT_NOTICES, on).apply()
+        _shiftNotices.value = on
+    }
+
+    /** Mode du rappel pour le moteur, avec le moment habituel connu ([moment], pour « avant mon moment »). */
+    fun reminderMode(moment: DayMoment?): ReminderMode = when (reminderWhen.value) {
+        ReminderWhen.MORNING -> ReminderMode.Morning
+        ReminderWhen.MOMENT -> ReminderMode.BeforeMoment(moment)
+        ReminderWhen.FIXED -> ReminderMode.Fixed(reminderFixed.value)
+    }
+
     companion object {
         const val NAME = "user_settings"
+        private const val KEY_REMINDER_ON = "reminder_on"
+        private const val KEY_REMINDER_WHEN = "reminder_when"
+        private const val KEY_REMINDER_FIXED = "reminder_fixed_seconds"
+        private const val KEY_SHIFT_NOTICES = "shift_notices_on"
+        val DEFAULT_FIXED: LocalTime = LocalTime.of(9, 30)
         private const val KEY_FIRST_NAME = "first_name"
         private const val KEY_LEGEND_HIDDEN = "absence_legend_hidden"
         private const val KEY_RETURN_END = "return_absence_end"
@@ -241,3 +307,6 @@ data class PreferencesBackup(
     /** Fond du bas de l'accueil (format 5, incrément 13) ; collines pour les sauvegardes plus anciennes. */
     val background: EclatBackground = EclatBackground.HILLS,
 )
+
+/** Réglage « Quand ? » du rappel du jour (inc.14 C4). */
+enum class ReminderWhen { MORNING, MOMENT, FIXED }

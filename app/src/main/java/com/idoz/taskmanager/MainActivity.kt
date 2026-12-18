@@ -45,6 +45,7 @@ import com.idoz.taskmanager.ui.create.CreateTaskScreen
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
 import com.idoz.taskmanager.ui.home.HomeScreen
 import com.idoz.taskmanager.ui.home.HomeViewModel
+import com.idoz.taskmanager.ui.home.notificationsBannerText
 import com.idoz.taskmanager.ui.tasks.TaskListScreen
 import com.idoz.taskmanager.ui.tasks.TaskListViewModel
 import com.idoz.taskmanager.ui.theme.TaskManagerTheme
@@ -157,6 +158,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val eclat: EclatViewModel = viewModel(factory = factory)
             val eclatState by eclat.state.collectAsState()
+            // Réglages des notifications (inc.14 C4) : bandeau d'accueil et recalcul du rappel.
+            val reminderOn by app.settings.reminderEnabled.collectAsState()
+            val shiftNoticesOn by app.settings.shiftNotices.collectAsState()
             TaskManagerTheme(eclat = eclatState.theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     var stack by rememberSaveable { mutableStateOf(Nav.HOME) }
@@ -241,7 +245,11 @@ class MainActivity : ComponentActivity() {
                             onOpenStats = { push(Nav.STATS) },
                             onOpenBadges = ::openGallery,
                             onEditTask = ::openEdit,
-                            notificationsOff = !notificationsEnabled.value,
+                            notificationsBanner = notificationsBannerText(
+                                systemAllowed = notificationsEnabled.value,
+                                reminderOn = reminderOn,
+                                shiftNoticesOn = shiftNoticesOn,
+                            ),
                             onEnableNotifications = ::enableNotifications,
                             onOpenAbsences = {
                                 absences.reset()
@@ -278,6 +286,8 @@ class MainActivity : ComponentActivity() {
                         screen == Nav.SETTINGS -> SettingsScreen(
                             app.settings,
                             eclat,
+                            loadMoment = repository::recentMoment,
+                            onReminderChanged = { lifecycleScope.launch { app.reminder.sync() } },
                             onBack = ::pop,
                             onOpenBackup = {
                                 backup.reset()
