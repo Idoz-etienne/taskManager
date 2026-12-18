@@ -200,3 +200,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - Test de charge (T3) : 5 ans d'historique, environ 10 000 occurrences. Mesures sur la machine de CI : statistiques ≈ 5 ms ; calcul des badges après une coche 250 ms avant, ≈ 50 ms après ; 1re évaluation (tirage, remplacements, dates de gain) 900 ms avant, ≈ 450 ms après.
 - Cause : chaque badge triait de nouveau tout l'historique, et le critère R01 (« reprendre après un oubli ») parcourait tous les oublis pour chaque tâche faite. Le moteur partage maintenant un seul historique trié par calcul ; R01 cherche par dichotomie. Les badges gagnés ne changent pas.
 - Pas mesuré dans le cloud : la lecture de la base (≈ 10 000 lignes à chaque coche) et le fond animé (batterie), qui demandent un vrai téléphone.
+
+## 0.13.5 : mise à jour sans désinstaller
+
+- Clé de debug fixe dans le dépôt (`keystore/debug.keystore`) : toutes les APK debug ont la même signature, une version s'installe par-dessus la précédente. Jusqu'à la 0.13.4, chaque Release était signée par la clé aléatoire du runner de CI.
+- CI : job « Mise à jour par-dessus la dernière Release » sur émulateur. Tant que la dernière Release date d'avant la clé fixe (≤ 0.13.4), il avertit et vérifie une installation neuve ; ensuite, une signature différente le fait échouer.

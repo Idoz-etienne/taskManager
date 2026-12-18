@@ -270,3 +270,9 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | Test | Couvre |
 |---|---|
 | `core` `LoadTest` | 5 ans d'historique (40 tâches, ≈ 10 000 occurrences, absences) : calcul des badges après une coche (plafond 300 ms), 1re évaluation avec tirage et remplacements (plafond 1,5 s), statistiques (plafond 300 ms) ; BAD-01/BAD-02 : le calcul partagé donne les mêmes badges que le calcul badge par badge. Temps mesurés imprimés dans la sortie du test |
+
+## Mise à jour d'APK (0.13.5, T5)
+
+| Test | Couvre |
+|---|---|
+| CI `update-test` (`.github/scripts/update_test.sh`, émulateur API 34) | Installation d'une nouvelle version par-dessus la dernière Release : même signature (sinon échec), démarrage sans plantage, fichiers de base gardés. Complète `DatabaseSchemaTest` (migrations) ; M80 pour les vraies données |
