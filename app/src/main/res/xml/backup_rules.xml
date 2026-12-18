@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Sauvegarde Android (Android 11 et moins). Mêmes règles que data_extraction_rules.xml :
-  base et réglages gardés ; état du rappel et outils de test exclus.
+  base et réglages gardés ; le reste (état du rappel, outils de test) n'est pas inclus.
 -->
 <full-backup-content>
     <include domain="database" path="." />
     <include domain="sharedpref" path="user_settings.xml" />
-    <exclude domain="sharedpref" path="reminder.xml" />
-    <exclude domain="sharedpref" path="debug_tools.xml" />
 </full-backup-content>
