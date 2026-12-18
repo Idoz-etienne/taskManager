@@ -15,9 +15,22 @@ android {
         applicationId = "com.idoz.taskmanager"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.13.4"
+        versionCode = 21
+        versionName = "0.13.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        // Clé de debug FIXE (0.13.5, T5) : chaque APK debug, de la CI comme d'Android Studio,
+        // a la même signature, donc une nouvelle version s'installe par-dessus l'ancienne sans
+        // perdre les données. Clé publique par choix (elle ne protège rien) ; la clé de release
+        // signée (1.0.0) restera secrète.
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {

@@ -1,6 +1,6 @@
 # Campagne de régression
 
-Mise à jour : 0.13.4 (badges plus rapides avec un long historique). Base v7, sauvegarde format 6.
+Mise à jour : 0.13.5 (clé de debug fixe, mise à jour vérifiée en CI). Base v7, sauvegarde format 6.
 
 ## 1. Partie automatique
 
@@ -100,6 +100,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | M77 | Rattraper la tâche qui fait gagner un badge : popin ; Statistiques : la tâche compte le jour du rattrapage ; un jour passé où elle manquait ne devient pas « tout est fait » | RAT-03 | Données réelles |
 | M78 | Mise à jour depuis la 0.13.1 avec des manquées (date fixe et créneau) : rattrapables jusqu'à 7 jours après le lendemain de leur fin ; export (format 6) puis import sur un téléphone vide : rattrapées toujours vertes, détail « Rattrapée le … » | RAT-04 | Migration réelle, fichier réel |
 | M79 | **0.13.3 Sauvegarde Android** (ordinateur avec `adb`) : avec des tâches, un badge, un prénom : `adb shell bmgr backupnow com.idoz.taskmanager` (réponse « Success ») ; désinstaller, réinstaller la même APK : à la 1re ouverture, tâches, historique, absences, badges, prénom et éclat sont revenus, pas de popin de badges déjà vus, le rappel du jour est reprogrammé. Sans `adb` : Paramètres › Google › Sauvegarde › Sauvegarder maintenant, puis restauration à la configuration d'un autre téléphone | K2 | Vraie sauvegarde Android, non simulable en test |
+| M80 | **0.13.5 Mise à jour par-dessus** : avec la 0.13.5 installée (tâches, historique, un badge, un prénom), installer la version suivante depuis sa Release SANS désinstaller : Android propose « Mettre à jour » ; à l'ouverture, tout est là. (Passage à la 0.13.5 elle-même : exporter, désinstaller, installer, importer.) | T5 | Vrai téléphone, vraies données ; la CI ne vérifie que le démarrage et la base |
 
 ## 3. Historique
 
@@ -127,6 +128,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.13.3 | correctif (K2) | Règles de la sauvegarde Android : `app` `backup.AndroidBackupRulesTest` ; M79 |
 | (tests) | T2 heure d'été | `core` `DaylightSavingTest` (nuits du changement d'heure 2027, Europe/Paris) ; aucune vérification manuelle ajoutée |
 | 0.13.4 | correctif (T3) | Test de charge 5 ans (≈ 10 000 occurrences) et calcul des badges partagé : `core` `LoadTest` (temps imprimés, plafonds larges ; mêmes badges qu'un calcul badge par badge), `BadgeEngineTest` inchangé ; aucune vérification manuelle ajoutée |
+| 0.13.5 | correctif (T5) | Clé de debug fixe ; job CI « Mise à jour par-dessus la dernière Release » (`.github/scripts/update_test.sh` : installe la Release, l'ouvre, installe le nouvel APK avec `adb install -r`, vérifie démarrage, absence de plantage, base gardée, signatures identiques) ; M80 |
 
 ## 4. Outils de test (APK debug)
 

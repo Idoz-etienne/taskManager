@@ -5,7 +5,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 *Hokori* (誇り / 埃) veut dire à la fois « fierté » et « poussière » en japonais : la poussière, c'est la tâche ; la fierté, c'est de l'avoir faite.
 ## En bref
 
-Version actuelle : **0.13.4**. Historique des versions : [CHANGELOG.md](CHANGELOG.md) ; détail incrément par incrément : [docs/fonctionnalites.md](docs/fonctionnalites.md).
+Version actuelle : **0.13.5**. Historique des versions : [CHANGELOG.md](CHANGELOG.md) ; détail incrément par incrément : [docs/fonctionnalites.md](docs/fonctionnalites.md).
 
 - **Tâches** : date fixe ou créneau, récurrence (semaines, mois), date ferme ou flexible, faisable hors domicile ou non, catégories, une gommette forme × couleur par tâche.
 - **Accueil** : semaine ou mois, liste « À faire aujourd'hui », cocher d'un geste, prendre de l'avance, rattraper une tâche manquée pendant 7 jours. La journée commence à 4 h.
@@ -35,7 +35,9 @@ Version actuelle : **0.13.4**. Historique des versions : [CHANGELOG.md](CHANGELO
 1. GitHub › onglet **Actions** › workflow **Android** › dernier run vert de la branche voulue.
 2. En bas de la page, artefact **taskmanager-debug-apk** : le télécharger et le dézipper.
 3. Copier `app-debug.apk` sur le téléphone et l'installer.
-4. Une nouvelle version s'installe **par-dessus** la précédente : les données sont conservées (migrations de base testées). Ne pas désinstaller avant, sinon les données sont perdues (pensez à Réglages › Sauvegarde › Exporter).
+4. Une nouvelle version s'installe **par-dessus** la précédente : les données sont conservées (migrations de base testées, et la CI installe chaque nouvel APK par-dessus la dernière Release). Ne pas désinstaller avant, sinon les données sont perdues (pensez à Réglages › Sauvegarde › Exporter).
+
+**Signature** : depuis la 0.13.5, tous les APK debug (CI, Release, Android Studio) sont signés avec la même clé de debug, `keystore/debug.keystore` (publique par choix, mot de passe `android`). Les versions jusqu'à la 0.13.4 avaient chacune une clé différente : pour passer à la 0.13.5, exporter, désinstaller, installer, importer (une dernière fois).
 
 **Avec Android Studio ou le SDK** (JDK 17 + SDK Android 36) : brancher le téléphone en débogage USB, puis `./gradlew :app:installDebug`.
 

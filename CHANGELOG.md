@@ -2,6 +2,18 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.13.5] – correctif « mise à jour sans désinstaller »
+
+**Modifié**
+- Tous les APK debug sont maintenant signés avec **la même clé** (`keystore/debug.keystore`). Jusqu'à la 0.13.4, chaque Release avait sa propre clé : Android refusait d'installer une version par-dessus la précédente.
+- La CI installe chaque nouvel APK **par-dessus la dernière Release**, sur émulateur, et vérifie que l'app démarre sans plantage avec sa base (job « Mise à jour par-dessus la dernière Release »).
+
+**Passage à la 0.13.5 (une seule fois)** : Réglages › Sauvegarde › Exporter, désinstaller Hokori, installer la 0.13.5, importer. Les versions suivantes s'installeront par-dessus.
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
+**À tester avec soin** : M80 (installer la version suivante par-dessus la 0.13.5, données gardées).
+
 ## [0.13.4] – correctif « badges plus rapides avec un long historique »
 
 **Modifié**
