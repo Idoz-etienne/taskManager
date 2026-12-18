@@ -127,6 +127,7 @@ Critère de sortie : 0 échec sur les trois versions d'Android. La correspondanc
 | 0.13.2 | 13, PR 3 (rattrapage) | Rattraper une manquée 7 jours, compté au jour du rattrapage, base v7, sauvegarde v6 : `core` `CatchUpTest`, `app` `increment13.CatchUpRepositoryTest`, `Increment13ScenarioTest` (rattraper puis annuler, délai dépassé), `DatabaseSchemaTest` (migration v6 → v7) ; formatVersion 6 dans les tests d'export ; M76–M78 |
 | 0.13.3 | correctif (K2) | Règles de la sauvegarde Android : `app` `backup.AndroidBackupRulesTest` ; M79 |
 | (tests) | T2 heure d'été | `core` `DaylightSavingTest` (nuits du changement d'heure 2027, Europe/Paris) ; aucune vérification manuelle ajoutée |
+| (tests) | T4 propriétés du moteur | `core` `EnginePropertiesTest` (8 règles × 2 000 cas) ; aucune vérification manuelle ajoutée |
 | 0.13.4 | correctif (T3) | Test de charge 5 ans (≈ 10 000 occurrences) et calcul des badges partagé : `core` `LoadTest` (temps imprimés, plafonds larges ; mêmes badges qu'un calcul badge par badge), `BadgeEngineTest` inchangé ; aucune vérification manuelle ajoutée |
 | 0.13.5 | correctif (T5) | Clé de debug fixe ; job CI « Mise à jour par-dessus la dernière Release » (`.github/scripts/update_test.sh` : installe la Release, l'ouvre, installe le nouvel APK avec `adb install -r`, vérifie démarrage, absence de plantage, base gardée, signatures identiques) ; M80 |
 

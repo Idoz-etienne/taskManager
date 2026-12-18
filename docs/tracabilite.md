@@ -259,6 +259,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 |---|---|
 | `core` `DaylightSavingTest` | US-38 (journée à 4 h les nuits du 28 mars et du 31 octobre 2027), US-23/US-24 (rappel du matin, réveil le jour du changement, réveil dans l'heure inexistante, heure répétée, rappel rattrapé la nuit), US-39 (moment des statistiques) |
 
+## Tests de propriétés du moteur (T4)
+
+| Test | Couvre |
+|---|---|
+| `core` `EnginePropertiesTest` | 2 000 cas tirés au hasard (graine fixe) par règle : US-19 (rattrapage de N jours = N passages quotidiens), US-20/US-21/US-22 (idempotence, manquée définitive, décalage flexible seulement, 2 au plus, jamais sur un jour bloqué ni sur l'occurrence suivante, créneau manqué à la bonne date), US-25 (Décaler, Déjà faite), US-03/US-04 (récurrences dans l'ordre, sans chevauchement, même rythme, occurrence suivante) |
+
 ## Test de charge (0.13.4, T3)
 
 | Test | Couvre |
