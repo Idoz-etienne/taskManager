@@ -92,7 +92,8 @@ class Notifier(
         val first = items.firstOrNull() ?: return
         if (!enabled()) return
         val id = taskNotificationId(first.taskId)
-        val shifted = first.shifts > 0 && !first.isSlot
+        // « Tâches décalées » éteint : la tâche décalée apparaît comme une tâche ordinaire du rappel.
+        val shifted = first.shifts > 0 && !first.isSlot && shiftNotices()
         val text = if (shifted) {
             NotificationTexts.shift(
                 ShiftNotice(first.occurrenceId, first.taskId, first.taskName, first.originalDate, first.date, first.shifts),

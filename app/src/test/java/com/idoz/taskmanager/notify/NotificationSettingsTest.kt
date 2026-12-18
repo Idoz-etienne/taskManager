@@ -148,6 +148,10 @@ class NotificationSettingsTest {
         syncAt(DEMO_DAY.atTime(9, 30))
         syncAt(LocalDate.of(2026, 12, 16).atTime(9, 30))
         assertTrue(shiftNotifications().isEmpty())
+        // Le rappel du jour cite quand même la tâche, comme une tâche ordinaire (sans « Déjà faite »).
+        val all = shadowOf(manager).allNotifications
+        assertTrue(all.size >= 2) // résumé + notification de la tâche
+        assertFalse(all.any { n -> n.actions.orEmpty().any { it.title.toString() == "Déjà faite" } })
         // Le décalage a bien eu lieu : seule la notification manque.
         assertEquals(LocalDate.of(2026, 12, 16), env.repository.todayItems().single { it.taskName == "Arroser" }.date)
     }
