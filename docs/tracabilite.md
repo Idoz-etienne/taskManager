@@ -308,3 +308,10 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `notify.NotificationSettingsTest` | Inc.14 C4 : valeurs par défaut, réglages gardés, heure avant 4 h refusée, rappel à heure fixe et avant le moment, rappel éteint (jour traité sans notification), décalages éteints, règle du bandeau, phrase du moment |
 | `Increment14ScenarioTest.reglages_rappel_du_jour_eteint_grise_quand_puis_moment_habituel` | Inc.14 C4 : bloc au-dessus de Sauvegarde, « Quand ? » grisé quand le rappel est éteint, choix du moment habituel, interrupteur des décalages |
 | M84 (manuel) | Inc.14 C4 : vraies alarmes, sélecteur d'heure, permission Android |
+
+## Correctif 0.14.5 (icône de notification)
+
+| Test | Couvre |
+|---|---|
+| `notify.NotificationIconTest` | Icône de notification : se charge en 24 dp ; contour rond (centre 12,12, rayon 9,5) ; coche évidée, entièrement dans le disque |
+| M81 (manuel) | Rendu par le système : rond coché net dans la barre d'état et le volet |

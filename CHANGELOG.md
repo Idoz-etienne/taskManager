@@ -2,6 +2,15 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [0.14.5] – icône de notification « rond coché »
+
+**Modifié**
+- **Icône de la barre de notification** : rond plein avec une coche évidée, à la place du carré coché de la 0.14.0, qui ressemblait trop à l'icône de mise à jour du téléphone.
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
+**À tester avec soin** : M81 (icône ronde, barre d'état et volet, thème clair et sombre).
+
 ## [0.14.4] – finitions de l'incrément 14 « noms longs dans le dialogue du jour »
 
 **Corrigé**

@@ -210,7 +210,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 ### 0.14.0 : icône de notification et hachures
 
-- Icône de notification : carré à bords arrondis avec une coche évidée (`ic_notification.xml`, maquette « C »).
+- Icône de notification : carré à bords arrondis avec une coche évidée (`ic_notification.xml`, maquette « C ») ; remplacée en 0.14.5 par le rond coché.
 - Vue Semaine : 2 dp de marge de chaque côté d'un jour, soit 4 dp entre deux jours hachurés voisins.
 
 ### 0.14.1 : calendriers uniformisés
@@ -234,3 +234,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - `core` : `ReminderMode` (Morning, BeforeMoment, Fixed) passé à `ReminderPolicy.timeFor`/`decide` (défaut : Morning, comportement d'origine) ; `Stats.recentMoment` = moment préféré sur les 56 derniers jours.
 - `app` : `UserSettings` (reminder_on, reminder_when, reminder_fixed_seconds, shift_notices_on) ; `DailyReminder` reçoit `enabled` et `mode` (rappel éteint : jour marqué traité sans notification, le passage suivant reste programmé) ; `Notifier` reçoit `shiftNotices` ; `ui/settings/NotificationSettings.kt` (bloc des Réglages, sélecteur d'heure Android `TimePickerDialog` 24 h) ; `notificationsBannerText` (règle du bandeau).
 - Changer un réglage recalcule le prochain rappel ; si l'heure du nouveau mode est déjà passée et qu'un passage était prévu aujourd'hui, le rappel du jour part tout de suite (une seule fois par jour).
+
+### 0.14.5 : icône de notification « rond coché »
+
+- `ic_notification.xml` : disque plein avec la coche évidée (maquette « A » de l'inc.14), choisi le 21 déc. : le carré coché ressemblait trop à l'icône de mise à jour du système.
