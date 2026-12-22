@@ -411,6 +411,7 @@ private fun savedLabel(what: SavedWhat, firm: Boolean): String = stringResource(
         SavedWhat.AWAY -> R.string.edit_saved_away
         SavedWhat.CATEGORY -> R.string.edit_saved_category
         SavedWhat.STICKER -> R.string.edit_saved_sticker
+        SavedWhat.ACTIVITY -> R.string.edit_saved_activity
     },
 )
 

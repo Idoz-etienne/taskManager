@@ -370,4 +370,18 @@
     <string name="edit_saved_away">« Hors domicile » enregistré</string>
     <string name="edit_saved_category">Catégorie enregistrée</string>
     <string name="edit_saved_sticker">Gommette enregistrée</string>
+    <string name="edit_saved_activity">Activité enregistrée</string>
+    <string name="edit_block_activity">Activité</string>
+    <string name="edit_activity_incomplete">À compléter (rien n\'est enregistré)</string>
+    <string name="edit_activity_always">Toute l\'année</string>
+    <string name="edit_activity_season">Saison</string>
+    <string name="edit_activity_pause">En pause</string>
+    <string name="edit_activity_months">Active de :</string>
+    <string name="edit_activity_pick_months">Touchez au moins un mois.</string>
+    <string name="edit_activity_season_note">%1$s, chaque année. Hors saison : rien sur l\'accueil, pas de rappel.</string>
+    <string name="edit_activity_resume">Reprise le</string>
+    <string name="edit_activity_pick_date">Choisir</string>
+    <string name="edit_activity_pick_date_note">Choisissez la date de reprise.</string>
+    <string name="edit_activity_pause_note">Rien n\'est compté manqué pendant la pause. À la reprise, la tâche suit sa répétition.</string>
+    <string name="edit_activity_confirm">Valider</string>
 </resources>

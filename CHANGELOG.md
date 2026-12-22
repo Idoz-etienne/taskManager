@@ -2,6 +2,14 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.5.0] – tâche saisonnière ou en pause (F5)
+
+**Nouveau**
+- **Modifier la tâche › Activité** (tâche récurrente) : « Toute l'année », « Saison » (touchez les mois, ex. d'avril à septembre, chaque année) ou « En pause » jusqu'à une date de reprise, obligatoire. Hors saison ou en pause : rien sur l'accueil, pas de rappel, rien de manqué. Enregistré tout de suite, avec « Annuler ».
+- **Mes tâches** : une tâche en pause ou hors saison reste à sa place, estompée, avec « En pause · reprend le 4 janvier » ou « Saison avr.–sept. · reprend le 1er avril ».
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 7).
+
 ## [1.4.0] – tâche saisonnière ou en pause : les données (F5, PR 1 sur 2)
 
 **Nouveau (sans écran pour l'instant)**

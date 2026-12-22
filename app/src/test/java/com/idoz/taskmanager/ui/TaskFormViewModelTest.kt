@@ -207,6 +207,29 @@ class TaskFormViewModelTest {
     }
 
     @Test
+    fun `F5 - activite - pause enregistree seulement avec sa date, saison au toucher des mois`() {
+        editPoubelles()
+        assertTrue(vm.state.value.canHaveActivity)
+        vm.onActivityModeChange(com.idoz.taskmanager.ui.create.ActivityMode.PAUSE)
+        assertNull(vm.state.value.activity) // pas de date de reprise : rien d'enregistré
+        runBlocking { kotlinx.coroutines.delay(200) }
+        assertEquals(com.idoz.taskmanager.core.Activity.ALWAYS, tasks().single().activity)
+        val resume = DEMO_DAY.plusDays(20)
+        vm.onResumeChange(resume)
+        awaitTask { it.activity.resumeOn == resume }
+        assertEquals(com.idoz.taskmanager.ui.create.SavedWhat.ACTIVITY, await { it.undo != null }.undo?.what)
+
+        vm.onActivityModeChange(com.idoz.taskmanager.ui.create.ActivityMode.SEASON)
+        vm.onSeasonMonthToggle(java.time.Month.APRIL)
+        vm.onSeasonMonthToggle(java.time.Month.MAY)
+        awaitTask { it.activity == com.idoz.taskmanager.core.Activity(seasonMonths = setOf(java.time.Month.APRIL, java.time.Month.MAY)) }
+        // Série de changements du même bloc sans que la barre ait disparu : « Annuler » revient avant le premier.
+        vm.undo()
+        awaitTask { it.activity == com.idoz.taskmanager.core.Activity.ALWAYS }
+        assertEquals(com.idoz.taskmanager.ui.create.ActivityMode.ALWAYS, vm.state.value.activityMode)
+    }
+
+    @Test
     fun `modifier - formulaire pre-rempli puis enregistrement`() {
         runBlocking {
             env.repository.createTask("Poubelles", Schedule.Fixed(DEMO_DAY, Recurrence.EveryWeeks(3)))

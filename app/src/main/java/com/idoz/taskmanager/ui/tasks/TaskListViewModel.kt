@@ -63,6 +63,8 @@ data class TaskListUiState(
     /** Nombre total de tâches actives, pour distinguer « aucune tâche » de « aucun résultat ». */
     val total: Int = 0,
     val loaded: Boolean = false,
+    /** Aujourd'hui : tâches en pause ou hors saison estompées (F5). */
+    val today: java.time.LocalDate? = null,
 )
 
 class TaskListViewModel(repository: TaskRepository) : ViewModel() {
@@ -87,6 +89,7 @@ class TaskListViewModel(repository: TaskRepository) : ViewModel() {
                 tasks = groups.flatMap { it.tasks },
                 total = all.size,
                 loaded = true,
+                today = repository.today(),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TaskListUiState())
 

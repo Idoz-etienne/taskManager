@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.idoz.taskmanager.ui.ActivityFormat
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -131,7 +133,7 @@ fun TaskListScreen(
                         SectionHeader(group.category?.name ?: stringResource(R.string.tasks_uncategorized), group.tasks.size)
                     }
                 }
-                items(group.tasks, key = { it.id }) { task -> TaskRow(task) { onOpenTask(task.id) } }
+                items(group.tasks, key = { it.id }) { task -> TaskRow(task, state.today) { onOpenTask(task.id) } }
             }
         }
     }
@@ -149,12 +151,15 @@ private fun SectionHeader(title: String, count: Int) {
 }
 
 @Composable
-private fun TaskRow(task: Task, onClick: () -> Unit) {
+private fun TaskRow(task: Task, today: java.time.LocalDate?, onClick: () -> Unit) {
+    // F5 : en pause ou hors saison, la tâche reste à sa place mais estompée.
+    val dormant = today != null && ActivityFormat.dormant(task.activity, today)
+    val activity = today?.let { ActivityFormat.list(task.activity, it) }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = Color.White,
         shadowElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().alpha(if (dormant) 0.55f else 1f).clickable(onClick = onClick),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
             StickerView(task.sticker, size = 22.dp)
@@ -166,6 +171,7 @@ private fun TaskRow(task: Task, onClick: () -> Unit) {
                     color = Muted,
                     fontSize = 12.sp,
                 )
+                if (activity != null) Text(activity, color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
