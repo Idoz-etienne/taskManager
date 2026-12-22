@@ -1,5 +1,6 @@
 package com.idoz.taskmanager.ui
 
+import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
@@ -8,6 +9,7 @@ import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.create.CreateTaskUiState
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -38,8 +40,11 @@ class CreateTaskViewModelTest {
     }
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
+        // Collectes du ViewModel arrêtées avant de fermer la base, puis Main rendu (sinon
+        // « Dispatchers.Main is used concurrently with setting it »).
+        vm.viewModelScope.cancel()
         env.close()
+        Dispatchers.resetMain()
     }
 
     private fun await(predicate: (CreateTaskUiState) -> Boolean) = runBlocking {
