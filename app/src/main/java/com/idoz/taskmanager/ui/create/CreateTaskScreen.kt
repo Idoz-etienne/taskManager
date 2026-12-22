@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.components.CategoryDialog
@@ -107,10 +109,10 @@ fun CreateTaskScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹ Retour") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
         }
         Text(
-            if (state.isEditing) "Modifier la tâche" else "Nouvelle tâche",
+            stringResource(if (state.isEditing) R.string.form_edit_title else R.string.form_new_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
         )
@@ -118,14 +120,14 @@ fun CreateTaskScreen(
         OutlinedTextField(
             value = state.name,
             onValueChange = viewModel::onNameChange,
-            label = { Text("Nom de la tâche") },
-            placeholder = { Text("Ex. Payer le loyer") },
+            label = { Text(stringResource(R.string.form_name)) },
+            placeholder = { Text(stringResource(R.string.form_name_hint)) },
             singleLine = true,
             isError = state.nameError != null,
             supportingText = {
                 when (state.nameError) {
-                    TaskRules.NameError.EMPTY -> Text("Donnez un nom à la tâche.")
-                    TaskRules.NameError.TOO_LONG -> Text("${TaskRules.MAX_NAME_LENGTH} caractères maximum.")
+                    TaskRules.NameError.EMPTY -> Text(stringResource(R.string.form_name_empty))
+                    TaskRules.NameError.TOO_LONG -> Text(stringResource(R.string.common_max_chars, TaskRules.MAX_NAME_LENGTH))
                     null -> Unit
                 }
             },
@@ -146,14 +148,19 @@ fun CreateTaskScreen(
 
         // ---------------------------------------------------------------- Quand
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionLabel("Quand")
+            SectionLabel(stringResource(R.string.form_when))
+            val touch = stringResource(R.string.form_hint_touch)
+            val oneDay = stringResource(R.string.form_hint_one_day)
+            val forFixed = stringResource(R.string.form_hint_fixed)
+            val twoDays = stringResource(R.string.form_hint_two_days)
+            val forSlot = stringResource(R.string.form_hint_slot)
             Text(
                 buildAnnotatedString {
-                    append("Touchez ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("1 jour") }
-                    append(" pour une date fixe, ou ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("2 jours") }
-                    append(" pour un créneau (premier et dernier jour).")
+                    append(touch)
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(oneDay) }
+                    append(forFixed)
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(twoDays) }
+                    append(forSlot)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
@@ -236,7 +243,7 @@ fun CreateTaskScreen(
         // Les erreurs de date sont dans la zone sous le calendrier (FORM-02) ; ici, le nombre de semaines.
         if (state.scheduleError == TaskRules.ScheduleError.INVALID_INTERVAL) {
             Text(
-                "Choisissez entre 1 et ${TaskRules.MAX_WEEKS} semaines.",
+                stringResource(R.string.form_weeks_range, TaskRules.MAX_WEEKS),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -244,7 +251,7 @@ fun CreateTaskScreen(
 
         if (state.isEditing) {
             Text(
-                "Les changements de date s'appliquent aux occurrences à venir ; l'historique est conservé.",
+                stringResource(R.string.form_edit_note),
                 color = Muted,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -260,23 +267,23 @@ fun CreateTaskScreen(
                 Column(Modifier.weight(1f)) {
                     Text(
                         when {
-                            category != null -> "Gommette (catégorie ${category.name})"
-                            state.sticker == null -> "Gommette attribuée"
-                            else -> "Gommette"
+                            category != null -> stringResource(R.string.form_sticker_category, category.name)
+                            state.sticker == null -> stringResource(R.string.form_sticker_assigned)
+                            else -> stringResource(R.string.form_sticker)
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = Muted,
                     )
                     Text(
                         if (state.sticker == null && nextSticker?.isDuplicate == true) {
-                            "Toutes les gommettes sont prises : celle-ci sera partagée avec une autre tâche."
+                            stringResource(R.string.form_sticker_shared)
                         } else {
                             shown.label()
                         },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                TextButton(onClick = { stickerPicker = true }) { Text("Changer") }
+                TextButton(onClick = { stickerPicker = true }) { Text(stringResource(R.string.form_change)) }
             }
         }
 
@@ -286,14 +293,14 @@ fun CreateTaskScreen(
             enabled = state.canSave,
             colors = ButtonDefaults.buttonColors(containerColor = Ink),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Enregistrer") }
+        ) { Text(stringResource(R.string.common_save)) }
 
         if (state.isEditing) {
             TextButton(
                 onClick = { confirmDelete = true },
                 enabled = !state.saving,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Supprimer la tâche", color = MaterialTheme.colorScheme.error) }
+            ) { Text(stringResource(R.string.form_delete), color = MaterialTheme.colorScheme.error) }
         }
     }
 
@@ -325,15 +332,15 @@ fun CreateTaskScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Supprimer « ${state.name.trim()} » ?") },
-            text = { Text("Les occurrences à venir disparaissent ; les occurrences passées restent dans l'historique.") },
+            title = { Text(stringResource(R.string.form_delete_title, state.name.trim())) },
+            text = { Text(stringResource(R.string.form_delete_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     viewModel.delete()
-                }) { Text("Supprimer") }
+                }) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }
