@@ -326,7 +326,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 ## 1.14.0 : éclat, paliers 14 et 15
 
-- `core` : `Eclat.SILENT_PALIERS`. `app` : `EclatDecor` enveloppe les écrans dans `MainActivity` ; la bande y est fixe, le contenu défile dessus. Le palier 16 n'est pas défini.
+- `core` : `Eclat.SILENT_PALIERS`. `app` : `EclatDecor` enveloppe les écrans dans `MainActivity` ; la bande défile avec le contenu depuis la 1.15.1. Le palier 16 n'est pas défini.
 
 ## 1.14.1 : retours de test (tâches, mode sombre)
 
@@ -343,3 +343,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - Coche en glissant : « Tâche terminée ! », puis squelette et étincelles (palier 7), la carte « Tout est fait » attend leur fin.
 - Fin de journée : soleil d'un bord à l'autre (3,6 s), vagues jusqu'à mi-écran (5,5 s).
 - Vagues du bas : deux tons de la couleur de l'en-tête.
+
+## 1.15.1 : l'en-tête défile avec le contenu
+
+- Bande d'en-tête : défile avec le contenu sur l'accueil (`LazyListState.bandBottom`) et les écrans du palier 15 (`rememberDecorScroll`) ; fond du bas fixe.

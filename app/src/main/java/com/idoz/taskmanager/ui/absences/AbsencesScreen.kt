@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -50,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.ui.home.rememberDecorScroll
 import com.idoz.taskmanager.ui.components.mainButtonColors
 import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
 import com.idoz.taskmanager.ui.components.opaqueFieldColors
@@ -102,7 +102,7 @@ fun AbsencesScreen(
     }
 
     // Bouton + › Nouvelle absence (US-18) : on arrive directement sur le formulaire pré-rempli.
-    val scroll = rememberScrollState()
+    val scroll = rememberDecorScroll()
     val focusForm by viewModel.focusForm.collectAsStateWithLifecycle()
     // 0.8.1 : depuis le bouton +, le curseur va dans le nom (réessayé tant que le champ n'est pas prêt).
     val nameFocus = remember { FocusRequester() }

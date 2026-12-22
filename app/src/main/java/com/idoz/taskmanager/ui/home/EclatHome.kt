@@ -172,23 +172,27 @@ fun rememberEclatArrival(arrivals: Set<EclatElement>, blocked: Boolean, onPlayed
 
 /**
  * Bande d'en-tête teintée (éclat 2) : pleine largeur, du haut de l'écran jusqu'à [bottom] px
- * (incrément 13, FIN-01 : milieu du sélecteur Semaine / Mois). Fixe derrière l'accueil, comme le
- * fond du bas (retour du 22 déc.). Le reflet la traverse à l'arrivée de l'éclat.
+ * (incrément 13, FIN-01 : milieu du sélecteur Semaine / Mois). Elle défile avec le contenu, seul le
+ * fond du bas est fixe (retour du 22 déc.) : [bottom] remonte et [scrolled] px sont déjà sortis par le
+ * haut. Le reflet la traverse à l'arrivée de l'éclat.
  */
 fun Modifier.headerBand(
     color: Color,
     alpha: () -> Float,
     sheen: () -> Float,
     bottom: () -> Float,
+    scrolled: () -> Float,
     /** Couleur du motif (palier 9), ou null. */
     motif: Color? = null,
     motifSeconds: () -> Float = { 0f },
 ): Modifier =
     drawBehind {
         val left = 0f
-        val t = 0f
         val w = size.width
-        val h = bottom()
+        val visible = bottom()
+        if (visible <= 0f) return@drawBehind
+        val t = -scrolled()
+        val h = visible - t
         drawRect(color.copy(alpha = alpha()), topLeft = Offset(left, t), size = Size(w, h))
         if (motif != null) drawMotif(motif, left, t, w, h, motifSeconds())
         val p = sheen()

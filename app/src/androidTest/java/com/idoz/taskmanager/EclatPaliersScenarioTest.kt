@@ -1,8 +1,11 @@
 package com.idoz.taskmanager
 
 import android.provider.Settings
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -12,8 +15,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.DpRect
 import androidx.lifecycle.Lifecycle
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -36,8 +42,12 @@ import com.idoz.taskmanager.ui.home.TAG_ALL_DONE
 import com.idoz.taskmanager.ui.home.TAG_CALENDAR
 import com.idoz.taskmanager.ui.home.TAG_CALENDAR_GRADIENT
 import com.idoz.taskmanager.ui.home.TAG_ECLAT_DECOR
+import com.idoz.taskmanager.ui.home.TAG_ECLAT_DECOR_BAND
+import com.idoz.taskmanager.ui.home.TAG_ECLAT_HEADER
+import com.idoz.taskmanager.ui.home.TAG_ECLAT_HILLS
 import com.idoz.taskmanager.ui.home.TAG_DONE_SKELETON
 import com.idoz.taskmanager.ui.home.TAG_FINALE
+import com.idoz.taskmanager.ui.home.TAG_HOME_LIST
 import com.idoz.taskmanager.ui.home.TAG_SPARKS
 import com.idoz.taskmanager.ui.settings.TAG_ECLAT_LEVEL
 import com.idoz.taskmanager.ui.settings.TAG_ECLAT_SWITCH
@@ -56,6 +66,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -427,5 +438,51 @@ class EclatPaliersScenarioTest {
         compose.waitUntilDoesNotExist(hasTestTag(TAG_CALENDAR), 5_000)
         waitForText("Nouvelle tâche")
         compose.onNodeWithTag(TAG_ECLAT_DECOR).assertExists()
+    }
+
+    /** Pixel de la bande d'en-tête de l'accueil, tout en haut à gauche de l'écran. */
+    private fun topLeftColor() = compose.onNodeWithTag(TAG_ECLAT_HEADER).captureToImage().toPixelMap()[3, 3]
+
+    /** Retour du 22 déc. : la couleur de l'en-tête défile avec le contenu, le fond du bas reste en place. */
+    @Test
+    fun entete_defile_et_fond_du_bas_fixe() {
+        val name = { i: Int -> "Tâche $i" }
+        runBlocking { repeat(12) { repository.createTask(name(it), Schedule.Fixed(today)) } }
+        launchAt(6)
+        waitForTag(TAG_ECLAT_HEADER)
+        compose.waitForIdle()
+        val band = topLeftColor()
+        val hills = compose.onNodeWithTag(TAG_ECLAT_HILLS).getUnclippedBoundsInRoot()
+        compose.onNodeWithTag(TAG_HOME_LIST).performScrollToNode(hasText(name(11)))
+        compose.waitForIdle()
+        assertNotEquals(band, topLeftColor(), "la bande est sortie par le haut")
+        assertEquals(hills, compose.onNodeWithTag(TAG_ECLAT_HILLS).getUnclippedBoundsInRoot())
+        compose.onNodeWithTag(TAG_HOME_LIST).performScrollToIndex(0)
+        compose.waitForIdle()
+        assertEquals(band, topLeftColor(), "elle revient avec le haut de la liste")
+    }
+
+    /** Palier 15 : même règle sur les autres écrans. */
+    @Test
+    fun palier_15_bande_defile_avec_les_reglages() {
+        launchAt(15)
+        openSettings()
+        waitForTag(TAG_ECLAT_DECOR_BAND)
+        val band = compose.onNodeWithTag(TAG_ECLAT_DECOR_BAND).getUnclippedBoundsInRoot()
+        val hills = compose.onNodeWithTag(TAG_ECLAT_HILLS).getUnclippedBoundsInRoot()
+        compose.onNodeWithText("Sauvegarde").performScrollTo()
+        compose.waitForIdle()
+        assertTrue(compose.onNodeWithTag(TAG_ECLAT_DECOR_BAND).getUnclippedBoundsInRoot().top < band.top)
+        assertEquals(hills, compose.onNodeWithTag(TAG_ECLAT_HILLS).getUnclippedBoundsInRoot())
+        compose.onNodeWithText("‹ Retour").performScrollTo()
+        compose.waitForIdle()
+        openStatsBand(band)
+    }
+
+    /** Un autre écran s'ouvre avec sa bande en haut, quel que soit le défilement du précédent. */
+    private fun openStatsBand(expected: DpRect) {
+        compose.onNodeWithText("‹ Retour").performClick()
+        openStats()
+        assertEquals(expected, compose.onNodeWithTag(TAG_ECLAT_DECOR_BAND).getUnclippedBoundsInRoot())
     }
 }

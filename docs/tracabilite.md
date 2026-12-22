@@ -491,3 +491,9 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `EclatPaliersScenarioTest` (palier 8) | Soleil et vagues joués jusqu'au bout |
 | `LeavingRowTest` | La tâche cochée garde sa place, une seule fois |
 | `DarkPaletteTest` | Vagues aux 8 couleurs de l'en-tête, textes lisibles |
+
+## L'en-tête défile avec le contenu (1.15.1)
+
+| Test | Couvre |
+|---|---|
+| `EclatPaliersScenarioTest` (défilement) | Bande de l'accueil et du palier 15 qui défilent, fond du bas fixe |
