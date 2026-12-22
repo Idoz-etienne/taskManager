@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.R
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.ActivityFormat
 import com.idoz.taskmanager.ui.French
 import com.idoz.taskmanager.ui.theme.Ink
@@ -71,20 +72,20 @@ internal fun ActivityField(state: CreateTaskUiState, viewModel: CreateTaskViewMo
                         .weight(1f)
                         .height(40.dp)
                         .clip(RoundedCornerShape(9.dp))
-                        .background(if (selected) Color.White else Color.Transparent)
+                        .background(if (selected) palette.card else Color.Transparent)
                         .selectable(selected = selected, role = Role.Tab) {
                             viewModel.onActivityModeChange(mode)
                             if (mode == ActivityMode.PAUSE && state.resumeOn == null) picking = true
                         },
                 ) {
-                    Text(label, fontSize = 14.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ink)
+                    Text(label, fontSize = 14.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = palette.ink)
                 }
             }
         }
         when (state.activityMode) {
             ActivityMode.ALWAYS -> Unit
             ActivityMode.SEASON -> {
-                Text(stringResource(R.string.edit_activity_months), color = Muted, fontSize = 13.sp)
+                Text(stringResource(R.string.edit_activity_months), color = palette.muted, fontSize = 13.sp)
                 Month.entries.chunked(4).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         row.forEach { m ->
@@ -96,13 +97,13 @@ internal fun ActivityField(state: CreateTaskUiState, viewModel: CreateTaskViewMo
                                     .weight(1f)
                                     .heightIn(min = 44.dp)
                                     .clip(shape)
-                                    .background(if (on) Ink else Color.White)
-                                    .border(1.dp, if (on) Ink else Border, shape)
+                                    .background(if (on) palette.button else palette.card)
+                                    .border(1.dp, if (on) palette.button else Border, shape)
                                     .toggleable(value = on, role = Role.Checkbox) { viewModel.onSeasonMonthToggle(m) },
                             ) {
                                 Text(
                                     m.getDisplayName(TextStyle.SHORT_STANDALONE, French),
-                                    color = if (on) Color.White else Ink,
+                                    color = if (on) palette.onButton else palette.ink,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                 )
@@ -116,7 +117,7 @@ internal fun ActivityField(state: CreateTaskUiState, viewModel: CreateTaskViewMo
                     } else {
                         stringResource(R.string.edit_activity_season_note, ActivityFormat.season(state.seasonMonths))
                     },
-                    color = if (state.seasonMonths.isEmpty()) WarnText else Muted,
+                    color = if (state.seasonMonths.isEmpty()) WarnText else palette.muted,
                     fontSize = 13.sp,
                 )
             }
@@ -124,12 +125,12 @@ internal fun ActivityField(state: CreateTaskUiState, viewModel: CreateTaskViewMo
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.edit_activity_resume), fontWeight = FontWeight.Bold)
                     OutlinedButton(onClick = { picking = true }) {
-                        Text(state.resumeOn?.let { ActivityFormat.resume(it) } ?: stringResource(R.string.edit_activity_pick_date), color = Ink)
+                        Text(state.resumeOn?.let { ActivityFormat.resume(it) } ?: stringResource(R.string.edit_activity_pick_date), color = palette.ink)
                     }
                 }
                 Text(
                     if (state.activity == null) stringResource(R.string.edit_activity_pick_date_note) else stringResource(R.string.edit_activity_pause_note),
-                    color = if (state.activity == null) WarnText else Muted,
+                    color = if (state.activity == null) WarnText else palette.muted,
                     fontSize = 13.sp,
                 )
             }

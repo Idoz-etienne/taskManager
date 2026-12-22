@@ -48,6 +48,8 @@ import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import com.idoz.taskmanager.ui.theme.palette
+import androidx.compose.runtime.ReadOnlyComposable
 
 const val TAG_HISTORY_TOTAL = "history_total"
 const val TAG_HISTORY_YEAR = "history_year"
@@ -55,9 +57,11 @@ const val TAG_HISTORY_BAR = "history_bar"
 const val TAG_HISTORY_ENTRY = "history_entry"
 
 private val BarHeight = 72.dp
-private val TrackColor = Color(0xFFF0F0EA)
+private val TrackColor: Color
+    @Composable @ReadOnlyComposable get() = palette.chip
 private val BarColor = Color(0xFFB9D7EA)
-private val MarkColor = Color(0xFFF0F0EA)
+private val MarkColor: Color
+    @Composable @ReadOnlyComposable get() = palette.chip
 private val time = DateTimeFormatter.ofPattern("H 'h' mm", French)
 
 /**
@@ -73,14 +77,14 @@ fun HistoryScreen(view: TaskHistoryView?, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.common_back)) }
-        Text(stringResource(R.string.history_title), style = MaterialTheme.typography.labelLarge, color = Muted)
+        Text(stringResource(R.string.history_title), style = MaterialTheme.typography.labelLarge, color = palette.muted)
         if (view == null) return@Column
         val h = view.history
         Text(view.task.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         val rhythm = view.task.schedule.recurrence.label(view.task.schedule.start).replaceFirstChar { it.lowercase(French) }
         Text(
             view.since?.let { stringResource(R.string.history_since, it.format(sinceFormat), rhythm) } ?: rhythm,
-            color = Muted,
+            color = palette.muted,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(h.total.toString(), stringResource(R.string.history_total), TAG_HISTORY_TOTAL, Modifier.weight(1f))
@@ -90,7 +94,7 @@ fun HistoryScreen(view: TaskHistoryView?, onBack: () -> Unit) {
         Card(stringResource(R.string.history_by_month)) { Bars(h.months) }
         Card(stringResource(R.string.history_last_times)) {
             if (h.entries.isEmpty()) {
-                Text(stringResource(R.string.history_none), color = Muted)
+                Text(stringResource(R.string.history_none), color = palette.muted)
             } else {
                 val shown = if (all) h.entries else h.entries.take(TaskHistory.RECENT)
                 shown.forEach { Entry(it) }
@@ -117,24 +121,24 @@ private fun momentLabel(m: DayMoment): String = stringResource(
 
 @Composable
 private fun Tile(value: String, label: String, tag: String, modifier: Modifier) {
-    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp, modifier = modifier) {
+    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp, modifier = modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp)) {
             Text(
                 value,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = Ink,
+                color = palette.ink,
                 maxLines = 1,
                 modifier = Modifier.testTag(tag).semantics { contentDescription = "$label : $value" },
             )
-            Text(label, color = Muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            Text(label, color = palette.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
         }
     }
 }
 
 @Composable
 private fun Card(title: String, content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             content()
@@ -168,7 +172,7 @@ private fun Bars(months: List<MonthCount>) {
                 Text(
                     m.month.month.getDisplayName(TextStyle.NARROW_STANDALONE, French).uppercase(French),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Muted,
+                    color = palette.muted,
                     fontSize = 10.sp,
                 )
             }
@@ -179,13 +183,13 @@ private fun Bars(months: List<MonthCount>) {
 @Composable
 private fun Entry(e: HistoryEntry) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().testTag(TAG_HISTORY_ENTRY)) {
-        Text(e.day.shortLabel(), color = Ink, modifier = Modifier.weight(1f))
+        Text(e.day.shortLabel(), color = palette.ink, modifier = Modifier.weight(1f))
         when {
             e.caughtUp -> Mark(stringResource(R.string.history_caught_up))
             e.ahead -> Mark(stringResource(R.string.history_ahead))
         }
         Spacer(Modifier.width(10.dp))
-        Text(e.time?.format(time) ?: "", color = Muted, style = MaterialTheme.typography.bodySmall)
+        Text(e.time?.format(time) ?: "", color = palette.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -194,7 +198,7 @@ private fun Mark(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.labelSmall,
-        color = Ink,
+        color = palette.ink,
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MarkColor).padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }

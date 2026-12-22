@@ -45,6 +45,7 @@ import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 import kotlinx.coroutines.delay
+import com.idoz.taskmanager.ui.theme.palette
 
 /** Couleur neutre qui montre la forme d'une catégorie (une catégorie n'a pas de couleur). */
 private val CATEGORY_COLOR = StickerColor.SAND
@@ -113,7 +114,7 @@ fun CategoryDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).onFocusChanged { nameFocused = it.isFocused },
                 )
-                Text(stringResource(R.string.category_shapes), style = MaterialTheme.typography.labelLarge, color = Muted)
+                Text(stringResource(R.string.category_shapes), style = MaterialTheme.typography.labelLarge, color = palette.muted)
                 StickerShape.entries.chunked(4).forEach { row ->
                     Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                         row.forEach { s ->
@@ -125,7 +126,7 @@ fun CategoryDialog(
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(CircleShape)
-                                    .then(if (selected) Modifier.border(2.dp, Ink, CircleShape) else Modifier)
+                                    .then(if (selected) Modifier.border(2.dp, palette.ink, CircleShape) else Modifier)
                                     .clickable { shape = s }
                                     .semantics(mergeDescendants = true) {
                                         contentDescription = shapeLabel
@@ -138,7 +139,7 @@ fun CategoryDialog(
                 if (editing != null) {
                     Text(
                         stringResource(R.string.category_shape_propagation),
-                        color = Muted,
+                        color = palette.muted,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

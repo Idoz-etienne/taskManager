@@ -43,15 +43,22 @@ import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import java.time.LocalDate
 import java.time.YearMonth
+import com.idoz.taskmanager.ui.theme.palette
+import androidx.compose.runtime.ReadOnlyComposable
 
 /** Calendrier mensuel commun (formulaire tâche et absence) : glisser dessus change de mois. */
 const val TAG_MONTH_CALENDAR = "month_calendar"
 
-private val Band = Color(0xFFE3E7F0)
-private val PastText = Color(0xFF959BA8)
-private val ErrorRed = Color(0xFFB3261E)
-private val FaultyFill = Color(0xFFF4D5D5)
-private val FaultyText = Color(0xFF8A1F1F)
+private val Band: Color
+    @Composable @ReadOnlyComposable get() = palette.band
+private val PastText: Color
+    @Composable @ReadOnlyComposable get() = palette.pastText
+private val ErrorRed: Color
+    @Composable @ReadOnlyComposable get() = palette.error
+private val FaultyFill: Color
+    @Composable @ReadOnlyComposable get() = palette.faultyFill
+private val FaultyText: Color
+    @Composable @ReadOnlyComposable get() = palette.faultyText
 private val WeekInitials = listOf("L", "M", "M", "J", "V", "S", "D")
 
 /** Sélection, aujourd'hui et masque des hachures : carré à coins arrondis (inc.14 C2). */
@@ -127,7 +134,7 @@ fun MonthCalendar(
             WeekInitials.forEach {
                 Text(
                     it,
-                    color = Muted,
+                    color = palette.muted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -171,6 +178,7 @@ private fun DayCell(
     faulty: Boolean,
     onTap: (LocalDate) -> Unit,
 ) {
+    val band = Band
     val endpoint = role == DayRole.START || role == DayRole.END || role == DayRole.SINGLE
     Box(
         contentAlignment = Alignment.Center,
@@ -199,7 +207,7 @@ private fun DayCell(
                         ),
                     )
                 }
-                drawPath(path, Band)
+                drawPath(path, band)
             }
             .semantics {
                 contentDescription = calendarDayLabel(day)
@@ -228,23 +236,23 @@ private fun DayCell(
                 .background(
                     when {
                         faulty -> FaultyFill
-                        endpoint -> Ink
+                        endpoint -> palette.button
                         else -> Color.Transparent
                     },
                 )
                 .then(if (faulty) Modifier.border(2.dp, ErrorRed, CellShape) else Modifier)
                 .then(if (!endpoint && !faulty && absence != null) Modifier.hatched(absence.hatch) else Modifier)
-                .then(if (isToday && !endpoint && !faulty) Modifier.border(1.5.dp, Ink, CellShape) else Modifier),
+                .then(if (isToday && !endpoint && !faulty) Modifier.border(1.5.dp, palette.ink, CellShape) else Modifier),
         ) {
             Text(
                 day.dayOfMonth.toString(),
                 fontSize = 15.sp,
                 color = when {
                     faulty -> FaultyText
-                    endpoint -> Color.White
+                    endpoint -> palette.onButton
                     !enabled -> PastText
                     isPast && role == DayRole.NONE -> PastText // touchable : début d'un créneau en cours
-                    else -> Ink
+                    else -> palette.ink
                 },
                 fontWeight = if (endpoint || isToday || faulty) FontWeight.ExtraBold else FontWeight.Normal,
             )

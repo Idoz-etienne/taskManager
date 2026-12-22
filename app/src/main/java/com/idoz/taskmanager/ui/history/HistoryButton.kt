@@ -21,24 +21,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.palette
 
 /** Bouton « Historique » (F3) : horloge dessinée, dans le style des boutons du dialogue du jour. */
 @Composable
 fun HistoryButton(onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(12.dp), color = Color(0xFFF0F0EA)) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(12.dp), color = palette.chip) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
+            val ink = palette.ink
             Canvas(Modifier.size(18.dp)) {
                 val u = size.width / 24f
                 val w = 2f * u
-                drawCircle(Ink, radius = 9f * u, center = Offset(12f * u, 12f * u), style = Stroke(width = w))
-                drawLine(Ink, Offset(12f * u, 12f * u), Offset(12f * u, 7f * u), w, StrokeCap.Round)
-                drawLine(Ink, Offset(12f * u, 12f * u), Offset(15.5f * u, 14f * u), w, StrokeCap.Round)
+                drawCircle(ink, radius = 9f * u, center = Offset(12f * u, 12f * u), style = Stroke(width = w))
+                drawLine(ink, Offset(12f * u, 12f * u), Offset(12f * u, 7f * u), w, StrokeCap.Round)
+                drawLine(ink, Offset(12f * u, 12f * u), Offset(15.5f * u, 14f * u), w, StrokeCap.Round)
             }
-            Text(stringResource(R.string.history_button), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.history_button), color = palette.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
