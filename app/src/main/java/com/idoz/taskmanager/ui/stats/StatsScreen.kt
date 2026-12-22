@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Hatch
 import com.idoz.taskmanager.core.Stats
 import com.idoz.taskmanager.core.StatsSummary
@@ -78,18 +80,18 @@ fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit) {
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text("‹ Retour") }
-        Text("Statistiques", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.common_back)) }
+        Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         val s = state.summary ?: return@Column
         Hero(s.total)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Counter("Cette semaine", s.thisWeek, TAG_STATS_WEEK, Modifier.weight(1f))
-            Counter("Ce mois-ci", s.thisMonth, TAG_STATS_MONTH, Modifier.weight(1f))
-            Counter("Cette année", s.thisYear, TAG_STATS_YEAR, Modifier.weight(1f))
+            Counter(stringResource(R.string.stats_this_week), s.thisWeek, TAG_STATS_WEEK, Modifier.weight(1f))
+            Counter(stringResource(R.string.stats_this_month), s.thisMonth, TAG_STATS_MONTH, Modifier.weight(1f))
+            Counter(stringResource(R.string.stats_this_year), s.thisYear, TAG_STATS_YEAR, Modifier.weight(1f))
         }
-        Card("Les ${Stats.WEEKS} dernières semaines") { Bars(s.weeks) }
+        Card(stringResource(R.string.stats_last_weeks, Stats.WEEKS)) { Bars(s.weeks) }
         if (s.categories.any { it.category != null }) {
-            Card("Par catégorie") {
+            Card(stringResource(R.string.stats_by_category)) {
                 s.categories.forEach { c ->
                     Line(
                         icon = {
@@ -99,20 +101,20 @@ fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit) {
                                 Box(Modifier.size(20.dp).padding(5.dp).clip(CircleShape).background(Muted.copy(alpha = 0.4f)))
                             }
                         },
-                        label = c.category?.name ?: "Sans catégorie",
+                        label = c.category?.name ?: stringResource(R.string.tasks_uncategorized),
                         count = c.done,
                     )
                 }
             }
         }
         if (s.topTasks.isNotEmpty()) {
-            Card("Vos tâches les plus faites") {
+            Card(stringResource(R.string.stats_top_tasks)) {
                 s.topTasks.forEach { t ->
                     Line(icon = { StickerView(t.sticker, size = 20.dp) }, label = t.name, count = t.done, unit = true)
                 }
             }
         }
-        Card("Votre moment préféré") { Moment(s) }
+        Card(stringResource(R.string.stats_moment)) { Moment(s) }
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -130,9 +132,9 @@ private fun Hero(total: Int) {
             )
             Text(
                 when (total) {
-                    0 -> "Vos statistiques se rempliront au fil des tâches faites."
-                    1 -> "tâche faite depuis le début"
-                    else -> "tâches faites depuis le début"
+                    0 -> stringResource(R.string.stats_total_none)
+                    1 -> stringResource(R.string.stats_total_one)
+                    else -> stringResource(R.string.stats_total_many)
                 },
                 color = Muted,
                 textAlign = TextAlign.Center,
@@ -143,6 +145,7 @@ private fun Hero(total: Int) {
 
 @Composable
 private fun Counter(label: String, value: Int, tag: String, modifier: Modifier) {
+    val description = stringResource(R.string.stats_counter_desc, label, value)
     Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp, modifier = modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 12.dp)) {
             Text(
@@ -150,7 +153,7 @@ private fun Counter(label: String, value: Int, tag: String, modifier: Modifier) 
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Ink,
-                modifier = Modifier.testTag(tag).semantics { contentDescription = "$label : $value" },
+                modifier = Modifier.testTag(tag).semantics { contentDescription = description },
             )
             Text(label, color = Muted, style = MaterialTheme.typography.bodySmall)
         }
@@ -178,6 +181,11 @@ private fun Bars(weeks: List<WeekBar>) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
         weeks.forEachIndexed { i, w ->
             val current = i == weeks.lastIndex
+            val barDescription = stringResource(
+                if (w.done > 1) R.string.stats_week_many else R.string.stats_week_one,
+                w.weekStart.format(weekLabel),
+                w.done,
+            ) + if (w.absentDays > 0) stringResource(R.string.stats_week_absence, w.absentDays) else ""
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Text(w.done.toString(), style = MaterialTheme.typography.labelSmall, color = if (w.done == 0) Muted else Ink)
                 Box(
@@ -188,9 +196,7 @@ private fun Bars(weeks: List<WeekBar>) {
                         .clip(RoundedCornerShape(6.dp))
                         .background(TrackColor)
                         .semantics {
-                            contentDescription = "Semaine du ${w.weekStart.format(weekLabel)} : ${w.done} faite" +
-                                (if (w.done > 1) "s" else "") +
-                                (if (w.absentDays > 0) ", ${w.absentDays} j d'absence" else "")
+                            contentDescription = barDescription
                         }
                         .testTag(TAG_STATS_BAR),
                 ) {
@@ -213,7 +219,7 @@ private fun Bars(weeks: List<WeekBar>) {
                     }
                 }
                 Text(
-                    if (current) "cette sem." else w.weekStart.format(weekLabel),
+                    if (current) stringResource(R.string.stats_current_week) else w.weekStart.format(weekLabel),
                     style = MaterialTheme.typography.labelSmall,
                     color = Muted,
                     maxLines = 1,
@@ -226,7 +232,7 @@ private fun Bars(weeks: List<WeekBar>) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HatchSwatch(Hatch.SLASH)
             Spacer(Modifier.width(8.dp))
-            Text("Jours d'absence", color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.stats_absence_days), color = Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -237,7 +243,7 @@ private fun Line(icon: @Composable () -> Unit, label: String, count: Int, unit: 
         icon()
         Spacer(Modifier.width(12.dp))
         Text(label, modifier = Modifier.weight(1f), maxLines = 1)
-        Text(if (unit) "$count fois" else count.toString(), fontWeight = FontWeight.Bold, color = Ink)
+        Text(if (unit) stringResource(R.string.stats_times, count) else count.toString(), fontWeight = FontWeight.Bold, color = Ink)
     }
 }
 
@@ -246,10 +252,10 @@ private fun Moment(s: StatsSummary) {
     val moment = s.favoriteMoment
     Text(
         if (moment != null) {
-            "C'est ${moment.label} que vous faites le plus de tâches."
+            stringResource(R.string.stats_moment_known, moment.label)
         } else {
             val n = s.tasksBeforeMoment
-            "Encore $n tâche${if (n > 1) "s" else ""} faite${if (n > 1) "s" else ""}, et votre moment préféré s'affichera ici."
+            stringResource(if (n > 1) R.string.stats_moment_wait_many else R.string.stats_moment_wait_one, n)
         },
         color = if (moment != null) Ink else Muted,
         modifier = Modifier.testTag(TAG_STATS_MOMENT),

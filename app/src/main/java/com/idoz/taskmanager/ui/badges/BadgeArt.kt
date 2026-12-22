@@ -23,10 +23,12 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.AnimClip
 import com.idoz.taskmanager.core.AnimKeyframe
 import com.idoz.taskmanager.core.AnimLayer
@@ -131,7 +133,7 @@ fun BadgeArt(
 ) {
     val context = LocalContext.current
     val sample = if (size.value <= 90f) 2 else 1
-    val label = description ?: if (earned) "Badge ${def.name}" else "Badge encore secret"
+    val label = description ?: if (earned) stringResource(R.string.badge_named, def.name) else stringResource(R.string.badges_locked_yearly)
     val semantics = Modifier.semantics { contentDescription = label }
     if (!earned) {
         val locked = remember(def.code, sample) { BadgeAssets.image(context, BadgeAssets.lockedImage(def), sample) }
