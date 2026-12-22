@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.idoz.taskmanager.ui.absences.AbsencesScreen
 import com.idoz.taskmanager.ui.absences.AbsencesViewModel
+import com.idoz.taskmanager.ui.absences.shortcutAbsenceSpan
 import com.idoz.taskmanager.ui.backup.BackupScreen
 import com.idoz.taskmanager.ui.badges.BadgePopin
 import com.idoz.taskmanager.ui.badges.BadgeSheet
@@ -78,6 +79,9 @@ class MainActivity : ComponentActivity() {
     /** Incrémenté à chaque appui sur une notification : retour à l'accueil, semaine du jour. */
     private val openTodayRequests = mutableIntStateOf(0)
 
+    /** Raccourci du lanceur demandé (action, compteur pour relancer la même action). */
+    private val shortcutRequest = mutableStateOf<Pair<String, Int>?>(null)
+
     /** Notifications autorisées ; relu à chaque retour dans l'app (l'utilisateur a pu changer le réglage). */
     private val notificationsEnabled = mutableStateOf(true)
 
@@ -111,7 +115,10 @@ class MainActivity : ComponentActivity() {
     private fun askedBefore() = getPreferences(MODE_PRIVATE).getBoolean(KEY_ASKED, false)
 
     private fun handle(intent: Intent?) {
-        if (intent?.action == ACTION_OPEN_TODAY) openTodayRequests.intValue++
+        when (val action = intent?.action) {
+            ACTION_OPEN_TODAY -> openTodayRequests.intValue++
+            ACTION_OPEN_TASKS, ACTION_NEW_TASK, ACTION_NEW_ABSENCE -> shortcutRequest.value = action to (shortcutRequest.value?.second ?: 0) + 1
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -199,6 +206,28 @@ class MainActivity : ComponentActivity() {
                             stack = Nav.HOME
                             home.showView(PeriodKind.WEEK)
                             home.backToToday()
+                        }
+                    }
+                    // Raccourcis du lanceur (B12) : l'écran s'ouvre par-dessus l'accueil (Retour y ramène).
+                    val shortcut = shortcutRequest.value
+                    LaunchedEffect(shortcut) {
+                        when (shortcut?.first) {
+                            ACTION_OPEN_TASKS -> {
+                                stack = Nav.HOME
+                                tasks.reset()
+                                push(Nav.TASKS)
+                            }
+                            ACTION_NEW_TASK -> {
+                                stack = Nav.HOME
+                                form.reset()
+                                push(Nav.CREATE)
+                            }
+                            ACTION_NEW_ABSENCE -> {
+                                stack = Nav.HOME
+                                val span = shortcutAbsenceSpan(repository.today())
+                                absences.prefill(span.start, span.end)
+                                push(Nav.ABSENCES)
+                            }
                         }
                     }
                     // Après une recréation de l'activité, le formulaire de modification est rechargé.
@@ -326,6 +355,11 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Action des notifications : ouvrir l'accueil sur la liste du jour. */
         const val ACTION_OPEN_TODAY = "com.idoz.taskmanager.action.OPEN_TODAY"
+
+        /** Raccourcis du lanceur (res/xml/shortcuts.xml, B12). */
+        const val ACTION_OPEN_TASKS = "com.idoz.taskmanager.action.OPEN_TASKS"
+        const val ACTION_NEW_TASK = "com.idoz.taskmanager.action.NEW_TASK"
+        const val ACTION_NEW_ABSENCE = "com.idoz.taskmanager.action.NEW_ABSENCE"
 
         private const val KEY_ASKED = "notification_permission_asked"
     }

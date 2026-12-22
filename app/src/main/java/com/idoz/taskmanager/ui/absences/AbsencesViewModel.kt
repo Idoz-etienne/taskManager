@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.AbsenceRules
+import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,7 +15,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 
 /** Formulaire d'absence : création, ou modification de [editingId]. */
 data class AbsenceForm(
@@ -149,3 +152,10 @@ class AbsencesViewModel(private val repository: TaskRepository) : ViewModel() {
         }
     }
 }
+
+/**
+ * Raccourci « Nouvelle absence » (B12) : même règle que le bouton + sur la semaine en cours,
+ * d'aujourd'hui jusqu'au dimanche.
+ */
+fun shortcutAbsenceSpan(today: LocalDate): DateSpan =
+    DateSpan(today, today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)))
