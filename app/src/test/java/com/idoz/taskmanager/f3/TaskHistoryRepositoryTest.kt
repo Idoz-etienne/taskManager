@@ -29,7 +29,7 @@ class TaskHistoryRepositoryTest {
         repo.createTask("Balai", Schedule.Fixed(DEMO_DAY, Recurrence.EveryWeeks(1)))
         val (plantes, balai) = repo.observeTasks().first().sortedBy { it.name == "Balai" }
         val occ = repo.observeBetween(DEMO_DAY, DEMO_DAY).first()
-        occ.forEach { repo.markDone(it.id) }
+        occ.forEach { repo.markDone(it.occurrenceId) }
 
         val view = assertNotNull(repo.observeTaskHistory(plantes.id).first())
         assertEquals("Plantes", view.task.name)
