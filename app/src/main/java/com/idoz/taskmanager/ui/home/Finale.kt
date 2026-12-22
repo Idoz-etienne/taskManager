@@ -36,7 +36,12 @@ import kotlin.math.sin
 
 const val TAG_FINALE = "eclat_finale"
 
-private const val FINALE_MILLIS = 2_000
+/** Durée de chaque animation (maquette validée le 22 déc.). */
+private fun EclatFinale.millis(): Int = when (this) {
+    EclatFinale.SUN -> 3_600
+    EclatFinale.HILLS -> 5_500
+    else -> 2_000
+}
 
 /** Laisse finir les étincelles de la dernière coche, et s'ouvrir une éventuelle popin de badge. */
 private const val FINALE_DELAY_MILLIS = 900L
@@ -49,10 +54,16 @@ class FinaleState internal constructor() {
     internal val progress = Animatable(0f)
     internal var playing by mutableStateOf<EclatFinale?>(null)
 
-    /** Collines qui montent (0 → 1 → 0) et ondulent une fois ; 0 pour les autres animations. */
-    internal val swell: Float get() = if (playing == EclatFinale.HILLS) sin(PI * progress.value).toFloat() else 0f
-    internal val sway: Float get() = if (playing == EclatFinale.HILLS) 0.1f * sin(2 * PI * progress.value).toFloat() else 0f
+    /** Vagues qui montent, restent hautes, puis redescendent (0 → 1 → 0) ; 0 pour les autres animations. */
+    internal val swell: Float
+        get() = if (playing == EclatFinale.HILLS) smooth(progress.value / 0.31f) * (1f - smooth((progress.value - 0.62f) / 0.38f)) else 0f
+
+    /** Avance des vagues, en tours : deux tours entiers, pour reprendre leur houle ordinaire sans saut. */
+    internal val sway: Float get() = if (playing == EclatFinale.HILLS) 2f * smooth(progress.value) else 0f
 }
+
+/** Départ et arrivée en douceur, de 0 à 1. */
+private fun smooth(x: Float): Float = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
 
 /** [due] : tout est fait et l'animation du jour n'a pas été vue ; [onPlayed] la note comme vue. */
 @Composable
@@ -66,7 +77,7 @@ fun rememberFinale(finale: EclatFinale, due: Boolean, onPlayed: () -> Unit): Fin
             state.progress.snapTo(0f)
             state.playing = finale
             try {
-                state.progress.animateTo(1f, tween(FINALE_MILLIS, easing = LinearEasing))
+                state.progress.animateTo(1f, tween(finale.millis(), easing = LinearEasing))
             } finally {
                 state.playing = null
             }
@@ -77,7 +88,7 @@ fun rememberFinale(finale: EclatFinale, due: Boolean, onPlayed: () -> Unit): Fin
     return state
 }
 
-/** C : petit soleil qui se lève. À placer derrière les collines. */
+/** C : soleil qui traverse l'écran d'un bord à l'autre, par-dessus l'accueil comme la pluie de gommettes. */
 @Composable
 fun FinaleSun(finale: FinaleState, modifier: Modifier = Modifier) {
     if (finale.playing != EclatFinale.SUN) return
@@ -92,13 +103,16 @@ fun FinaleRain(finale: FinaleState, modifier: Modifier = Modifier) {
 }
 
 private fun DrawScope.drawSun(p: Float) {
-    val up = FastOutSlowInEasing.transform((p / 0.7f).coerceAtMost(1f))
-    val alpha = 0.95f * ((1f - p) / 0.15f).coerceAtMost(1f)
-    val radius = 37.5.dp.toPx()
-    // Du bas de l'écran jusqu'à 125 dp : la moitié du soleil dépasse de la colline.
-    val center = Offset(size.width * 95f / 390f, size.height + radius - up * (125.dp.toPx() + radius))
-    drawCircle(Color(0xFFFFE59A), radius, center, alpha = alpha)
-    drawCircle(Color.White, radius, center, alpha = alpha, style = Stroke(3.dp.toPx()))
+    val radius = 46.dp.toPx()
+    val halo = 60.dp.toPx()
+    // Entièrement hors de l'écran au départ et à l'arrivée ; courbe peu bombée (maquette de 760 de haut).
+    val center = Offset(
+        x = -halo + p * (size.width + 2 * halo),
+        y = size.height * (500f - 190f * sin(PI * p).toFloat()) / 760f,
+    )
+    drawCircle(Color(0xFFFFE59A), halo, center, alpha = 0.35f)
+    drawCircle(Color(0xFFFFD766), radius, center)
+    drawCircle(Color.White, radius, center, style = Stroke(3.dp.toPx()))
 }
 
 /** Position de chaque gommette au milieu de la chute, dans un accueil de 390 × 760 (maquette). */

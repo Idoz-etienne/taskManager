@@ -42,6 +42,7 @@ fun EclatDecor(on: Boolean, content: @Composable () -> Unit) {
         Box(Modifier.fillMaxWidth().height(statusBar + DECOR_BAND_HEIGHT).background(colors.tint(eclat.headerTint, look.vividDecor)))
         EclatBackdrop(
             background = eclat.background,
+            color = eclat.headerTint,
             saturated = look.saturatedStickers,
             animated = look.animatedBackground,
             arrival = rememberEclatArrival(emptySet(), blocked = false, onPlayed = {}),

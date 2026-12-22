@@ -2,6 +2,16 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.15.0] – coche, soleil et vagues
+
+**Nouveau**
+- **Cocher en glissant** : « Tâche terminée ! » pendant le glissement. À partir du palier 7, le squelette de la tâche reste ensuite affiché le temps des étincelles, plus grandes.
+- **Fin de journée, soleil** : il traverse l'écran d'un bord à l'autre.
+- **Fin de journée, vagues** : elles montent jusqu'au milieu de l'écran, toujours en mouvement, puis se calment.
+- **Vagues** : deux tons de la couleur de l'en-tête, en clair comme en sombre, et une forme régulière.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
+
 ## [1.14.2] – retours de test sur l'éclat
 
 **Nouveau**

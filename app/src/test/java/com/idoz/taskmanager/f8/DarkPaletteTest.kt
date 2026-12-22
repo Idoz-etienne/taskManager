@@ -57,14 +57,14 @@ class DarkPaletteTest {
     }
 
     @Test
-    fun `bande et collines assombries, plus sombres que les cartes`() {
+    fun `bande et vagues assombries, plus sombres que les cartes`() {
         StickerColor.entries.forEach { c ->
             val t = DarkPalette.tint(c)
             assertTrue(t.luminance() < DarkPalette.ink.luminance() / 4, "bande $c")
+            val (back, front) = DarkPalette.waves(c, saturated = false)
+            assertTrue(contrast(DarkPalette.ink, back) >= 7.0, "vague arrière $c")
+            assertTrue(contrast(DarkPalette.ink, front) >= 7.0, "vague avant $c")
         }
-        val (back, front) = DarkPalette.hills(saturated = false)
-        assertTrue(contrast(DarkPalette.ink, back) >= 7.0)
-        assertTrue(contrast(DarkPalette.ink, front) >= 7.0)
         assertEquals(StickerColor.BLUE.tint(), LightPalette.tint(StickerColor.BLUE))
     }
 
@@ -102,10 +102,12 @@ class DarkPaletteTest {
                 assertTrue(band != p.tint(c), "bande $c, sombre ${p.dark}")
                 assertTrue(contrast(p.ink, band) >= 7.0, "texte sur la bande $c, sombre ${p.dark}")
                 assertTrue(contrast(p.onBand(vivid = true), band) >= 3.9, "message du jour sur la bande $c, sombre ${p.dark}")
+                // Vagues : deux tons différents de la couleur de l'en-tête (22 déc.).
+                val (back, front) = p.waves(c, saturated = true, vivid = true)
+                assertTrue(back != front && back != p.background, "deux tons $c, sombre ${p.dark}")
+                assertTrue(contrast(p.ink, back) >= 5.0, "vague arrière $c, sombre ${p.dark}")
+                assertTrue(contrast(p.ink, front) >= 5.0, "vague avant $c, sombre ${p.dark}")
             }
-            val (back, front) = p.hills(saturated = true, vivid = true)
-            assertTrue(contrast(p.ink, back) >= 7.0, "colline arrière, sombre ${p.dark}")
-            assertTrue(contrast(p.ink, front) >= 7.0, "colline avant, sombre ${p.dark}")
         }
         // Lavande de la maquette (#DFD5F5), à un arrondi près.
         val lavender = LightPalette.tint(StickerColor.LAVENDER, vivid = true)

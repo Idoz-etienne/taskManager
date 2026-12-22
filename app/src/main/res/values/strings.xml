@@ -305,7 +305,7 @@
     <string name="home_see_day">Voir le jour</string>
     <string name="home_other_month">autre mois</string>
     <string name="home_absence_state">absence « %1$s »</string>
-    <string name="home_swipe_done">✓ Fait</string>
+    <string name="home_swipe_done">Tâche terminée !</string>
     <string name="home_late_slot_ended">En retard : créneau terminé le %1$s</string>
     <string name="home_last_shift">\u0020· dernier jour</string>
     <string name="home_slot_last_day">Dernier jour du créneau</string>
