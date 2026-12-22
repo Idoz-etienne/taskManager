@@ -41,6 +41,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.ui.components.opaqueChipColors
+import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.core.Category
@@ -107,6 +109,7 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
             Repetition.NONE -> Unit
             Repetition.WEEKS -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
+                    colors = opaqueOutlinedButtonColors(),
                     onClick = { viewModel.onWeeksChange(state.weeks - 1) },
                     enabled = enabled && state.weeks > maxOf(1, state.minWeeks),
                     contentPadding = PaddingValues(0.dp),
@@ -120,6 +123,7 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedButton(
+                    colors = opaqueOutlinedButtonColors(),
                     onClick = { viewModel.onWeeksChange(state.weeks + 1) },
                     enabled = enabled && state.weeks < TaskRules.MAX_WEEKS,
                     contentPadding = PaddingValues(0.dp),
@@ -237,6 +241,7 @@ internal fun CategoryField(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
         ) {
             OutlinedButton(
+                colors = opaqueOutlinedButtonColors(),
                 onClick = onNew,
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.size(40.dp).semantics { contentDescription = newCategory },
@@ -246,6 +251,7 @@ internal fun CategoryField(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { c ->
                             FilterChip(
+                                colors = opaqueChipColors(),
                                 selected = selected == c?.id,
                                 onClick = { onSelect(c?.id) },
                                 label = { Text(c?.name ?: stringResource(R.string.form_category_none)) },

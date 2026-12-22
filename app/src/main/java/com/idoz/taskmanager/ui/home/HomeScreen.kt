@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -160,44 +161,34 @@ fun HomeScreen(
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
-        // Bas de l'en-tête et milieu du sélecteur Semaine / Mois, dans la fenêtre : la bande teintée
-        // descend de l'un à l'autre, bandeaux compris (FIN-01).
-        var headerBottom by remember { mutableStateOf(Float.NaN) }
-        var toggleMiddle by remember { mutableStateOf(Float.NaN) }
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val fallback = with(density) { 12.dp.toPx() }
+        // Bande teintée : fixe, du haut de l'écran au milieu du sélecteur Semaine / Mois, bandeaux
+        // compris (FIN-01), mesuré tant que la liste est tout en haut.
+        val list = rememberLazyListState()
+        var bandBottom by rememberSaveable { mutableStateOf(0f) }
+        if (look.tintedHeader) {
+            val motifSeconds = rememberBackdropSeconds(look.headerMotif && look.animatedBackground)
+            Box(
+                Modifier.fillMaxSize().testTag(TAG_ECLAT_HEADER).headerBand(
+                    palette.tint(eclat.headerTint, look.vividDecor),
+                    alpha = { arrival.headerAlpha.value },
+                    sheen = { arrival.sheen.value },
+                    bottom = { bandBottom },
+                    motif = if (look.headerMotif) palette.motif(eclat.headerTint, look.vividDecor) else null,
+                    motifSeconds = { motifSeconds?.value ?: 0f },
+                ),
+            )
+        }
         LazyColumn(
+            state = list,
             modifier = Modifier.fillMaxSize().testTag(TAG_HOME_LIST),
             // Marges intérieures (et non `padding`) : la bande d'en-tête peut monter jusqu'en haut de l'écran.
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top, bottom = padding.calculateBottomPadding() + 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                val tint = palette.tint(eclat.headerTint, look.vividDecor)
-                val motif = if (look.headerMotif) palette.motif(eclat.headerTint, look.vividDecor) else null
-                val motifSeconds = rememberBackdropSeconds(look.headerMotif && look.animatedBackground)
                 val stickerSheen = rememberStickerSheen(look.stickerSheen)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.onGloballyPositioned { headerBottom = it.boundsInWindow().bottom }.then(
-                        if (look.tintedHeader) {
-                            Modifier.testTag(TAG_ECLAT_HEADER).headerBand(
-                                tint,
-                                alpha = { arrival.headerAlpha.value },
-                                sheen = { arrival.sheen.value },
-                                sides = 20.dp,
-                                top = top,
-                                bottom = {
-                                    val gap = toggleMiddle - headerBottom
-                                    if (gap.isNaN() || gap <= 0f) fallback else gap
-                                },
-                                motif = motif,
-                                motifSeconds = { motifSeconds?.value ?: 0f },
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ),
                 ) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -251,7 +242,9 @@ fun HomeScreen(
                 ViewToggle(
                     state.view,
                     onSelect = viewModel::showView,
-                    modifier = Modifier.onGloballyPositioned { toggleMiddle = it.boundsInWindow().center.y },
+                    modifier = Modifier.onGloballyPositioned {
+                        if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) bandBottom = it.boundsInWindow().center.y
+                    },
                 )
             }
             item {

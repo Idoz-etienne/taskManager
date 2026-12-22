@@ -474,3 +474,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `EclatPaliersScenarioTest` (paliers 7 et 8, animations actives) | Tâche cochée en fin de glissement, « Annuler » ; fin de journée rejouée le lendemain (app ouverte, puis relancée) et après une popin tardive |
 | `DebugToolsSystemTest` | « +1 jour » : la fin de journée peut être rejouée |
 | M101 (manuel) | Rendu réel, fluidité du changement de mode |
+
+## Retours de test sur l'éclat (1.14.2)
+
+| Test | Couvre |
+|---|---|
+| `FinaleAfterDebugDayTest` | Palier 8 : fin de journée à chaque « +1 jour » des Outils de test |
+| `EclatPaliersScenarioTest` (palier 15) | Formulaire décoré |
+| M102 (manuel) | Rendu réel, clair et sombre |

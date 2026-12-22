@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.R
+import com.idoz.taskmanager.ui.theme.LocalEclat
 import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.core.Activity
 import com.idoz.taskmanager.core.Category
@@ -208,6 +209,11 @@ private fun repetitionSummary(state: CreateTaskUiState): String {
         }
     }
 }
+
+/** Création : au palier 15, le réglage est posé sur un bloc plein, le décor reste derrière. */
+@Composable
+internal fun Modifier.overDecor(): Modifier =
+    if (LocalEclat.current.look.everywhere) blockFrame(error = false).padding(horizontal = 16.dp, vertical = 12.dp) else this
 
 @Composable
 private fun Modifier.blockFrame(error: Boolean): Modifier {

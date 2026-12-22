@@ -333,3 +333,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - `app` : `DarkModeSection` (Réglages) et `paletteBetween` (Theme.kt) : trois groupes de couleurs animés l'un après l'autre, 0,6 s au total. `EditTaskBlocks` : catégorie en deuxième bloc.
 - Éclat : `SwipeToDoneRow` dessine elle-même ses étincelles, au rythme du glissement, et ne coche qu'une fois la ligne au bout (ou si l'accueil est quitté en route). `rememberFinale` ne note la fin de journée comme vue qu'à la fin de l'animation. `EclatDecor` couvre aussi le formulaire de tâche.
 - Outils de test : changer de jour ou « Rejouer la fin de journée » oublie que l'animation a été vue.
+
+## 1.14.2 : retours de test sur l'éclat
+
+- `app` : `OpaqueControls.kt` (couleurs pleines des champs, boutons et puces), `Modifier.overDecor` (blocs de la création au palier 15), bande d'en-tête dessinée derrière la liste de l'accueil (`headerBand`).

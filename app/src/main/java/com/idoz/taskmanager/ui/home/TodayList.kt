@@ -86,7 +86,7 @@ internal fun AllDoneCard() {
 /** Une tâche de « Fait aujourd'hui » : estompée, gommette verte, heure ; rien à glisser. */
 @Composable
 internal fun DoneTodayRow(item: OccurrenceView) {
-    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, modifier = Modifier.alpha(0.55f).testTag(TAG_DONE_TODAY)) {
+    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, modifier = Modifier.background(MaterialTheme.colorScheme.background, RoundedCornerShape(14.dp)).alpha(0.55f).testTag(TAG_DONE_TODAY)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),

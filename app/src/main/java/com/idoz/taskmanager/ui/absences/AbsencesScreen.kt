@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,6 +50,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.ui.components.mainButtonColors
+import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
+import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.AbsenceRules
@@ -167,7 +169,7 @@ fun AbsencesScreen(
         } else {
             Button(
                 onClick = viewModel::startEntry,
-                colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
+                colors = mainButtonColors(),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) { Text(stringResource(R.string.absences_new)) }
         }
@@ -197,7 +199,7 @@ fun AbsencesScreen(
             AbsenceCard(row, onEdit = { viewModel.startEdit(row.absence) }, onDelete = { confirmDelete = row.absence.id }, onOpenConflicts)
         }
         if (!entering && state.later.isNotEmpty()) {
-            OutlinedButton(onClick = { showLater = !showLater }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(colors = opaqueOutlinedButtonColors(), onClick = { showLater = !showLater }, modifier = Modifier.fillMaxWidth()) {
                 val n = state.later.size
                 Text(
                     when {
@@ -305,6 +307,7 @@ private fun AbsenceFormCard(
                 fontSize = 16.sp,
             )
             OutlinedTextField(
+                colors = opaqueFieldColors(),
                 value = form.name,
                 onValueChange = onNameChange,
                 label = { Text(stringResource(R.string.absences_name_label)) },
@@ -316,7 +319,7 @@ private fun AbsenceFormCard(
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.absences_dates), style = MaterialTheme.typography.labelLarge, color = palette.muted)
-                OutlinedButton(onClick = onPickRange, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(colors = opaqueOutlinedButtonColors(), onClick = onPickRange, modifier = Modifier.fillMaxWidth()) {
                     Text(rangeLabel(form.start, form.end), maxLines = 1)
                 }
             }
@@ -334,7 +337,7 @@ private fun AbsenceFormCard(
             Button(
                 onClick = onSave,
                 enabled = !saving,
-                colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
+                colors = mainButtonColors(),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) { Text(stringResource(if (form.editingId == null) R.string.absences_add else R.string.absences_save)) }
             if (form.editingId != null) {

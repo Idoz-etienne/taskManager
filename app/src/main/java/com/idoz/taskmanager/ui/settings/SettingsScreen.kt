@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -65,6 +64,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.ui.components.mainButtonColors
+import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatFinale
@@ -143,6 +144,7 @@ fun SettingsScreen(
         // « Prénom enregistré. » à la place du texte d'aide jusqu'à la frappe suivante.
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
+                colors = opaqueFieldColors(),
                 value = name,
                 onValueChange = {
                     name = it.take(UserSettings.MAX_FIRST_NAME)
@@ -173,7 +175,7 @@ fun SettingsScreen(
                     name = settings.firstName.value
                     done = true
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
+                colors = mainButtonColors(),
                 shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.padding(top = 8.dp).size(56.dp).semantics { contentDescription = saveLabel },
