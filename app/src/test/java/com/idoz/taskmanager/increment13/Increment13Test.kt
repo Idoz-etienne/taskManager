@@ -109,8 +109,8 @@ class Increment13Test {
 
     @Test
     fun `ECL-12 le palier 5 garde le niveau d'eclat 4`() {
-        assertEquals("Éclat 4 · 16 badges", levelLabel(EclatLook(5), 16))
-        assertEquals("Éclat 4 · 21 badges", levelLabel(EclatLook(6), 21))
+        assertEquals("Éclat 4 · 16 badges", levelLabel(ApplicationProvider.getApplicationContext(), EclatLook(5), 16))
+        assertEquals("Éclat 4 · 21 badges", levelLabel(ApplicationProvider.getApplicationContext(), EclatLook(6), 21))
     }
 
     @Test
