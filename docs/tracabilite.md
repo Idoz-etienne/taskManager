@@ -394,3 +394,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `f3.TaskHistoryRepositoryTest` | Réalisations de la tâche seulement ; tâche supprimée = pas d'historique |
 | `HistoryScenarioTest` | Bouton « Historique » de « Modifier la tâche », total, 12 barres, dernière fois, Retour ; pas de bouton à la création |
 | M92 (manuel) | Rendu réel, TalkBack |
+
+## F8 thème sombre (1.7.0)
+
+| Test | Couvre |
+|---|---|
+| `app` `f8.DarkPaletteTest` | Contrastes des textes et boutons en clair et en sombre ; gommettes et statuts visibles sur le fond sombre ; bande et collines assombries ; réglage « Apparence » par défaut et retenu |
+| `DarkThemeScenarioTest` | Réglages › Apparence › Sombre : réglage enregistré, accueil sombre |
+| M93 (manuel) | Tous les écrans en sombre, suivi du mode du téléphone |

@@ -44,6 +44,7 @@ import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.summary
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
+import com.idoz.taskmanager.ui.theme.palette
 
 /** « Mes tâches » (US-08) : recherche, filtres, accès à la modification. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,7 +67,7 @@ fun TaskListScreen(
                 modifier = Modifier.weight(1f),
             )
             // Second point d'entrée vers la création, là où on parcourt ses tâches.
-            TextButton(onClick = onCreateTask) { Text(stringResource(R.string.tasks_new), color = Ink, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onCreateTask) { Text(stringResource(R.string.tasks_new), color = palette.ink, fontWeight = FontWeight.Bold) }
         }
         Spacer(Modifier.width(8.dp))
         OutlinedTextField(
@@ -117,7 +118,7 @@ fun TaskListScreen(
         if (state.loaded && state.tasks.isEmpty()) {
             Text(
                 stringResource(if (state.total == 0) R.string.tasks_none else R.string.tasks_no_match),
-                color = Muted,
+                color = palette.muted,
                 modifier = Modifier.padding(vertical = 16.dp),
             )
         }
@@ -145,7 +146,7 @@ private fun SectionHeader(title: String, count: Int) {
         stringResource(R.string.tasks_section, title, count),
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
-        color = Muted,
+        color = palette.muted,
         modifier = Modifier.padding(top = 8.dp).semantics { heading() },
     )
 }
@@ -157,7 +158,7 @@ private fun TaskRow(task: Task, today: java.time.LocalDate?, onClick: () -> Unit
     val activity = today?.let { ActivityFormat.list(task.activity, it) }
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
+        color = palette.card,
         shadowElevation = 1.dp,
         modifier = Modifier.fillMaxWidth().alpha(if (dormant) 0.55f else 1f).clickable(onClick = onClick),
     ) {
@@ -168,10 +169,10 @@ private fun TaskRow(task: Task, today: java.time.LocalDate?, onClick: () -> Unit
                 Text(task.name, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     task.schedule.summary() + if (task.firm) stringResource(R.string.tasks_firm_suffix) else "",
-                    color = Muted,
+                    color = palette.muted,
                     fontSize = 12.sp,
                 )
-                if (activity != null) Text(activity, color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (activity != null) Text(activity, color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

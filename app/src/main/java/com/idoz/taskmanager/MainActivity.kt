@@ -56,6 +56,9 @@ import com.idoz.taskmanager.ui.settings.SettingsScreen
 import com.idoz.taskmanager.ui.stats.StatsScreen
 import com.idoz.taskmanager.ui.stats.StatsViewModel
 import com.idoz.taskmanager.core.PeriodKind
+import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.idoz.taskmanager.data.Appearance
 
 /**
  * Navigation par état : une pile d'écrans encodée en texte (sauvegardable telle quelle),
@@ -171,9 +174,22 @@ class MainActivity : ComponentActivity() {
             // Réglages des notifications (inc.14 C4) : bandeau d'accueil et recalcul du rappel.
             val reminderOn by app.settings.reminderEnabled.collectAsState()
             val shiftNoticesOn by app.settings.shiftNotices.collectAsState()
-            // Thème sombre (F8) : branché écran par écran ; l'app reste claire tant que le réglage
-            // « Apparence » n'est pas proposé (dernière PR du F8).
-            TaskManagerTheme(eclat = eclatState.theme, dark = false) {
+            // Thème sombre (F8) : Réglages › Apparence, « Comme le téléphone » par défaut.
+            val appearance by app.settings.appearance.collectAsState()
+            val dark = when (appearance) {
+                Appearance.SYSTEM -> isSystemInDarkTheme()
+                Appearance.LIGHT -> false
+                Appearance.DARK -> true
+            }
+            LaunchedEffect(dark) {
+                val bars = if (dark) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
+            TaskManagerTheme(eclat = eclatState.theme, dark = dark) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     var stack by rememberSaveable { mutableStateOf(Nav.HOME) }
                     val screen = stack.substringAfterLast('/')

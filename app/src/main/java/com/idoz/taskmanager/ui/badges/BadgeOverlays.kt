@@ -54,6 +54,7 @@ import com.idoz.taskmanager.ui.components.Sparkle
 import com.idoz.taskmanager.ui.fullDateLabel
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.tint
+import com.idoz.taskmanager.ui.theme.palette
 
 const val TAG_BADGE_POPIN = "badge_popin"
 const val TAG_BADGE_SHEET = "badge_sheet"
@@ -104,10 +105,10 @@ fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
                 ) { Text("✕", fontSize = 22.sp, color = BadgeMuted) }
             }
             BadgeArt(cell.def, earned = true, size = 200.dp, playKey = cell to replay)
-            Text(cell.def.name, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Ink, textAlign = TextAlign.Center)
-            Text(cell.def.text, fontSize = 17.sp, lineHeight = 24.sp, textAlign = TextAlign.Center, color = Ink)
+            Text(cell.def.name, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = palette.ink, textAlign = TextAlign.Center)
+            Text(cell.def.text, fontSize = 17.sp, lineHeight = 24.sp, textAlign = TextAlign.Center, color = palette.ink)
             Column(
-                Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp))
+                Modifier.fillMaxWidth().background(palette.card, RoundedCornerShape(14.dp))
                     .border(1.dp, BadgeBorder, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -121,7 +122,7 @@ fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
                     },
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
-                    color = Ink,
+                    color = palette.ink,
                 )
                 cell.earnedOn?.let { Text(stringResource(R.string.badge_earned_on, it.fullDateLabel()), fontSize = 14.sp, color = BadgeMuted) }
             }
@@ -129,7 +130,7 @@ fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
                 onClick = { replay++ },
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, ButtonBorder),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Ink),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = palette.card, contentColor = palette.ink),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.badge_replay), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
         }
@@ -186,8 +187,8 @@ fun BadgePopin(
                 1 -> {
                     val c = shown[0]
                     BadgeArt(c.def, earned = true, size = 170.dp, playKey = c)
-                    Text(c.def.name, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ink, textAlign = TextAlign.Center)
-                    Text(c.def.text, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center, color = Ink)
+                    Text(c.def.name, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = palette.ink, textAlign = TextAlign.Center)
+                    Text(c.def.text, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center, color = palette.ink)
                 }
                 2 -> {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -198,8 +199,8 @@ fun BadgePopin(
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 BadgeArt(c.def, earned = true, size = 120.dp, playKey = c, startDelayMs = delays[i])
-                                Text(c.def.name, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Ink, textAlign = TextAlign.Center)
-                                Text(c.def.text, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, color = Ink)
+                                Text(c.def.name, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = palette.ink, textAlign = TextAlign.Center)
+                                Text(c.def.text, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, color = palette.ink)
                             }
                         }
                     }
@@ -222,7 +223,7 @@ fun BadgePopin(
                                             verticalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
                                             BadgeArt(c.def, earned = true, size = 104.dp, playKey = c, startDelayMs = delays[i])
-                                            Text(c.def.name, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Ink, textAlign = TextAlign.Center)
+                                            Text(c.def.name, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = palette.ink, textAlign = TextAlign.Center)
                                         }
                                     }
                                 }
@@ -239,13 +240,13 @@ fun BadgePopin(
                     onClick = onGallery,
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, ButtonBorder),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Ink),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = palette.card, contentColor = palette.ink),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.badge_see_all), fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
                 Button(
                     onClick = onClose,
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.common_close), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
             }
@@ -266,8 +267,8 @@ private fun EclatLine(announcement: EclatAnnouncement) {
     ) {
         Sparkle(size = 20.dp)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(announcement.title, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
-            announcement.detail?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = Ink) }
+            Text(announcement.title, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = palette.ink)
+            announcement.detail?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = palette.ink) }
         }
     }
 }
@@ -285,7 +286,7 @@ private fun More(count: Int, modifier: Modifier, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(104.dp).background(BadgeChip, RoundedCornerShape(52.dp)), contentAlignment = Alignment.Center) {
-            Text("+$count", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+            Text("+$count", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = palette.ink)
         }
     }
 }

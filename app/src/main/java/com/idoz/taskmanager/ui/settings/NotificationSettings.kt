@@ -49,6 +49,8 @@ import com.idoz.taskmanager.data.UserSettings
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import java.time.LocalTime
+import com.idoz.taskmanager.ui.theme.palette
+import androidx.compose.runtime.ReadOnlyComposable
 
 const val TAG_REMINDER_SWITCH = "reminder_switch"
 const val TAG_SHIFT_SWITCH = "shift_notices_switch"
@@ -57,7 +59,8 @@ const val TAG_REMINDER_TIME_ERROR = "reminder_time_error"
 fun reminderWhenTag(value: ReminderWhen) = "reminder_when_${value.name}"
 
 private val CardShape = RoundedCornerShape(14.dp)
-private val ErrorRed = Color(0xFFB3261E)
+private val ErrorRed: Color
+    @Composable @ReadOnlyComposable get() = palette.error
 
 /** « 9 h 30 », « 17 h ». */
 fun hourLabel(time: LocalTime): String =
@@ -95,7 +98,7 @@ fun NotificationSettingsSection(
     val fixedDescription = stringResource(R.string.reminder_fixed_desc, hourLabel(fixed))
 
     Column(
-        Modifier.fillMaxWidth().clip(CardShape).background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clip(CardShape).background(palette.card).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         SwitchRow(
@@ -108,7 +111,7 @@ fun NotificationSettingsSection(
             onChanged()
         }
         Column(Modifier.alpha(if (reminderOn) 1f else 0.4f)) {
-            Text(stringResource(R.string.reminder_when), color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(R.string.reminder_when), color = palette.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
             fun choose(value: ReminderWhen) {
                 settings.setReminderWhen(value)
                 onChanged()
@@ -127,7 +130,7 @@ fun NotificationSettingsSection(
                     },
                     modifier = Modifier.testTag(TAG_REMINDER_FIXED_TIME)
                         .semantics { contentDescription = fixedDescription },
-                ) { Text(clockLabel(fixed), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Ink) }
+                ) { Text(clockLabel(fixed), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = palette.ink) }
             }
             if (timeError) {
                 Text(
@@ -153,12 +156,12 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, tag: St
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(subtitle, color = Muted, fontSize = 14.sp)
+            Text(subtitle, color = palette.muted, fontSize = 14.sp)
         }
         Switch(
             checked = checked,
             onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = Ink),
+            colors = SwitchDefaults.colors(checkedTrackColor = palette.button, checkedThumbColor = palette.onButton),
             modifier = Modifier.testTag(tag).semantics { contentDescription = title },
         )
     }
@@ -184,14 +187,14 @@ private fun WhenOption(
     ) {
         Box(
             Modifier.size(20.dp).clip(CircleShape)
-                .border(2.dp, if (selected) Ink else Muted, CircleShape),
+                .border(2.dp, if (selected) palette.ink else palette.muted, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(Ink))
+            if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(palette.ink))
         }
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(title, fontSize = 15.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
-            if (hint != null) Text(hint, color = Muted, fontSize = 13.sp)
+            if (hint != null) Text(hint, color = palette.muted, fontSize = 13.sp)
         }
         trailing()
     }

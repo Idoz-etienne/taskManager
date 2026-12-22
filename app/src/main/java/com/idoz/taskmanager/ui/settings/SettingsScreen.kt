@@ -73,6 +73,9 @@ import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 import com.idoz.taskmanager.ui.theme.tint
+import com.idoz.taskmanager.ui.theme.palette
+import androidx.compose.runtime.ReadOnlyComposable
+import com.idoz.taskmanager.data.Appearance
 
 const val TAG_ECLAT_SWITCH = "eclat_switch"
 const val TAG_ECLAT_LEVEL = "eclat_level"
@@ -84,9 +87,12 @@ fun stickerShapeTag(shape: StickerShape) = "eclat_shape_${shape.name}"
 fun stickerColorTag(color: StickerColor) = "eclat_color_${color.name}"
 fun headerTintTag(color: StickerColor) = "eclat_tint_${color.name}"
 
-private val CardBorder = Color(0xFFDCDCE2)
-private val Selected = Color(0xFF2F3A4F)
-private val SavedGreen = Color(0xFF2E7D4F)
+private val CardBorder: Color
+    @Composable @ReadOnlyComposable get() = if (palette.dark) palette.border else Color(0xFFDCDCE2)
+private val Selected: Color
+    @Composable @ReadOnlyComposable get() = palette.ink
+private val SavedGreen: Color
+    @Composable @ReadOnlyComposable get() = if (palette.dark) Color(0xFF7FD3A0) else Color(0xFF2E7D4F)
 
 /**
  * Réglages : prénom de l'accueil (US-17), notifications (inc.14 C4), Sauvegarde (déplacée depuis le menu, incrément 12),
@@ -150,27 +156,30 @@ fun SettingsScreen(
                     name = settings.firstName.value
                     done = true
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Ink),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
                 shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.padding(top = 8.dp).size(56.dp).semantics { contentDescription = saveLabel },
             ) { FloppyIcon() }
         }
 
+        // Apparence (F8, maquette validée le 18 déc.) : Comme le téléphone (défaut), Clair, Sombre.
+        AppearanceSection(settings)
+
         // Notifications (inc.14 C4) : au-dessus de Sauvegarde, comme sur la maquette.
         NotificationSettingsSection(settings, loadMoment, onReminderChanged)
 
         // Sauvegarde : déplacée du menu vers les Réglages (incrément 12).
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Card).background(Color.White)
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(Card).background(palette.card)
                 .clickable(onClick = onOpenBackup).padding(horizontal = 14.dp, vertical = 10.dp).testTag(TAG_OPEN_BACKUP),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.settings_backup), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(stringResource(R.string.settings_backup_sub), color = Muted, fontSize = 14.sp)
+                Text(stringResource(R.string.settings_backup_sub), color = palette.muted, fontSize = 14.sp)
             }
-            Text("›", fontSize = 22.sp, color = Muted)
+            Text("›", fontSize = 22.sp, color = palette.muted)
         }
 
         HorizontalDivider()
@@ -196,31 +205,31 @@ private fun EclatSection(
             Text(stringResource(R.string.settings_eclat), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
             Text(
                 stringResource(R.string.settings_eclat_intro),
-                color = Muted,
+                color = palette.muted,
                 fontSize = 14.sp,
             )
         }
         Switch(
             checked = enabled,
             onCheckedChange = eclat::setEnabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = Ink),
+            colors = SwitchDefaults.colors(checkedTrackColor = palette.button, checkedThumbColor = palette.onButton),
             modifier = Modifier.testTag(TAG_ECLAT_SWITCH).semantics { contentDescription = eclatLabel },
         )
     }
     if (!enabled) return
-    Box(Modifier.fillMaxWidth().background(Color.White, Card).padding(horizontal = 14.dp, vertical = 12.dp)) {
+    Box(Modifier.fillMaxWidth().background(palette.card, Card).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(levelLabel(LocalContext.current, look, badges), fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.testTag(TAG_ECLAT_LEVEL))
     }
     if (look.stickerChoice) {
         Column(
-            Modifier.fillMaxWidth().background(Color.White, Card).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().background(palette.card, Card).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.settings_greeting_sticker), fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 GreetingSticker(sticker, size = 34.dp, saturated = look.saturatedStickers)
             }
-            Text(stringResource(R.string.settings_shape), color = Muted, fontSize = 13.sp)
+            Text(stringResource(R.string.settings_shape), color = palette.muted, fontSize = 13.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 StickerShape.entries.forEach { shape ->
                     Choice(
@@ -232,7 +241,7 @@ private fun EclatSection(
                     ) { StickerView(Sticker(shape, sticker.color), size = 22.dp) }
                 }
             }
-            Text(stringResource(R.string.settings_color), color = Muted, fontSize = 13.sp)
+            Text(stringResource(R.string.settings_color), color = palette.muted, fontSize = 13.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 StickerColor.entries.forEach { color ->
                     Choice(
@@ -250,7 +259,7 @@ private fun EclatSection(
     if (look.backgroundChoice) {
         // Fond du bas de l'accueil (ECL-11, palier 5) : collines ou gommettes, aperçu dans chaque choix.
         Column(
-            Modifier.fillMaxWidth().background(Color.White, Card).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().background(palette.card, Card).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(stringResource(R.string.settings_background), fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -286,12 +295,12 @@ private fun EclatSection(
     }
     if (look.tintChoice) {
         Column(
-            Modifier.fillMaxWidth().background(Color.White, Card).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().background(palette.card, Card).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.settings_tint), fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Box(Modifier.width(64.dp).height(26.dp).background(tint.tint(), RoundedCornerShape(8.dp)).border(1.dp, CardBorder, RoundedCornerShape(8.dp)))
+                Box(Modifier.width(64.dp).height(26.dp).background(palette.tint(tint), RoundedCornerShape(8.dp)).border(1.dp, CardBorder, RoundedCornerShape(8.dp)))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 StickerColor.entries.forEach { color ->
@@ -300,7 +309,7 @@ private fun EclatSection(
                         label = stringResource(R.string.settings_tint_named, color.label()),
                         tag = headerTintTag(color),
                         modifier = Modifier.weight(1f),
-                        fill = color.tint(),
+                        fill = palette.tint(color),
                         onClick = { eclat.setHeaderTint(color) },
                     ) {}
                 }
@@ -326,7 +335,7 @@ private fun Choice(
     tag: String,
     modifier: Modifier,
     round: Boolean = false,
-    fill: Color = Color.White,
+    fill: Color = palette.card,
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -346,11 +355,42 @@ private fun Choice(
     ) { content() }
 }
 
-private val BackdropBg = Color(0xFFFCF8EF)
+const val TAG_APPEARANCE = "appearance_"
+
+@Composable
+private fun AppearanceSection(settings: UserSettings) {
+    val current by settings.appearance.collectAsStateWithLifecycle()
+    Column(
+        Modifier.fillMaxWidth().background(palette.card, Card).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.settings_appearance), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                Appearance.SYSTEM to R.string.settings_appearance_system,
+                Appearance.LIGHT to R.string.settings_appearance_light,
+                Appearance.DARK to R.string.settings_appearance_dark,
+            ).forEach { (value, label) ->
+                val text = stringResource(label)
+                Choice(
+                    selected = current == value,
+                    label = text,
+                    tag = TAG_APPEARANCE + value.name,
+                    modifier = Modifier.weight(1f),
+                    onClick = { settings.setAppearance(value) },
+                ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            }
+        }
+    }
+}
+
+private val BackdropBg: Color
+    @Composable @ReadOnlyComposable get() = palette.warmBackground
 
 /** Icône disquette du bouton « Enregistrer le prénom » (R4 : disquette plutôt que coche). */
 @Composable
 private fun FloppyIcon() {
+    val c = palette.onButton
     Canvas(Modifier.size(24.dp)) {
         val u = size.width / 24f
         val stroke = Stroke(width = 2f * u)
@@ -366,8 +406,8 @@ private fun FloppyIcon() {
             quadraticTo(4f * u, 4f * u, 5f * u, 4f * u)
             close()
         }
-        drawPath(body, Color.White, style = stroke)
-        drawRect(Color.White, topLeft = Offset(8f * u, 4f * u), size = Size(7f * u, 5f * u), style = stroke)
-        drawRect(Color.White, topLeft = Offset(8f * u, 13f * u), size = Size(8f * u, 7f * u), style = stroke)
+        drawPath(body, c, style = stroke)
+        drawRect(c, topLeft = Offset(8f * u, 4f * u), size = Size(7f * u, 5f * u), style = stroke)
+        drawRect(c, topLeft = Offset(8f * u, 13f * u), size = Size(8f * u, 7f * u), style = stroke)
     }
 }

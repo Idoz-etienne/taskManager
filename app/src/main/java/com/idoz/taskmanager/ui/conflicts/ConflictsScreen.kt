@@ -51,6 +51,7 @@ import com.idoz.taskmanager.ui.label
 import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
+import com.idoz.taskmanager.ui.theme.palette
 
 @Composable
 fun ConflictOption.label(): String = stringResource(
@@ -109,10 +110,10 @@ fun ConflictsScreen(viewModel: ConflictsViewModel, onBack: () -> Unit) {
         Text(stringResource(R.string.conflicts_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
             stringResource(R.string.conflicts_intro),
-            color = Muted,
+            color = palette.muted,
             style = MaterialTheme.typography.bodyMedium,
         )
-        if (state.loaded && state.rows.isEmpty()) Text(stringResource(R.string.conflicts_none), color = Muted)
+        if (state.loaded && state.rows.isEmpty()) Text(stringResource(R.string.conflicts_none), color = palette.muted)
         state.rows.forEach { row ->
             ConflictCard(
                 row = row,
@@ -125,7 +126,7 @@ fun ConflictsScreen(viewModel: ConflictsViewModel, onBack: () -> Unit) {
             Button(
                 onClick = viewModel::validate,
                 enabled = !state.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = Ink),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text(stringResource(R.string.conflicts_validate_all)) }
         }
@@ -135,18 +136,18 @@ fun ConflictsScreen(viewModel: ConflictsViewModel, onBack: () -> Unit) {
 @Composable
 private fun ConflictCard(row: ConflictRow, explained: ConflictOption?, onPick: (ConflictOption) -> Unit) {
     val item = row.item
-    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp) {
+    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StickerView(item.occurrence.sticker, size = 22.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(item.occurrence.taskName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(describe(item), color = Muted, fontSize = 12.sp)
+                    Text(describe(item), color = palette.muted, fontSize = 12.sp)
                     if (item.absences.isNotEmpty()) {
                         Text(
                             stringResource(R.string.conflicts_absences, item.absences.joinToString(", ") { "« ${it.name} »" }),
-                            color = Muted,
+                            color = palette.muted,
                             fontSize = 12.sp,
                         )
                     }
@@ -167,7 +168,7 @@ private fun ConflictCard(row: ConflictRow, explained: ConflictOption?, onPick: (
                 }
             }
             val shown = explained?.let { item.conflict.choice(it) }
-            if (shown != null) Text(explanation(shown), color = Muted, fontSize = 12.sp)
+            if (shown != null) Text(explanation(shown), color = palette.muted, fontSize = 12.sp)
         }
     }
 }
@@ -181,16 +182,16 @@ private fun OptionButton(
     onClick: () -> Unit,
 ) {
     val border = when {
-        selected -> BorderStroke(2.dp, Ink)
-        !choice.available -> BorderStroke(1.dp, Color(0xFFE2E2DD))
-        else -> BorderStroke(1.dp, Color(0xFFDCDCD6))
+        selected -> BorderStroke(2.dp, palette.ink)
+        !choice.available -> BorderStroke(1.dp, if (palette.dark) palette.chip else Color(0xFFE2E2DD))
+        else -> BorderStroke(1.dp, if (palette.dark) palette.border else Color(0xFFDCDCD6))
     }
     val background = when {
-        selected -> Color(0xFFEAF2FC)
-        !choice.available -> Color(0xFFF4F4F1)
-        else -> Color.White
+        selected -> if (palette.dark) Color(0xFF2B3A52) else Color(0xFFEAF2FC)
+        !choice.available -> if (palette.dark) palette.background else Color(0xFFF4F4F1)
+        else -> palette.card
     }
-    val text = if (choice.available) Ink else Color(0xFF9A9FA8)
+    val text = if (choice.available) palette.ink else palette.pastText
     val optionDescription = stringResource(R.string.conflict_option_description, taskName, choice.option.label())
     val optionState = stringResource(
         when {
@@ -213,7 +214,7 @@ private fun OptionButton(
                 },
         ) {
             Text(choice.option.label(), color = text, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
-            Text(choice.target?.shortLabel() ?: "—", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center)
+            Text(choice.target?.shortLabel() ?: "—", color = palette.muted, fontSize = 11.sp, textAlign = TextAlign.Center)
         }
     }
 }

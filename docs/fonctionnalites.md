@@ -288,3 +288,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - `core` `TaskHistory.of(taskId, records, today)` : total, année en cours, moment habituel (`Stats.favoriteMoment`, seuil 20), 12 mois glissants (jour retenu par les statistiques, `DoneRecord.plannedDay`), réalisations de la plus récente à la plus ancienne avec les repères « en avance » (faite avant son jour prévu ou fixé, hors rattrapage) et « rattrapée ». Maquette lot D validée le 22 déc. (https://claude.ai/artifact/8abnQTWaeAbGJQcVy617hk).
 - `app` : `TaskRepository.observeTaskHistory(id)` (null pour une tâche supprimée), écran `ui/history/HistoryScreen` ouvert par `HistoryButton` (horloge dessinée, décision du 22 déc. : bouton en haut à droite de « Modifier la tâche » au lieu du lien sous le nom). Le nom et la date en attente sont enregistrés avant d'ouvrir l'historique.
+
+## 1.7.0 : F8 thème sombre
+
+- `ui/theme` `Palette` (claire / sombre) fournie par `LocalPalette`, lue par `palette` dans tous les écrans ; maquette validée le 18 déc. (https://claude.ai/artifact/XRencCEET2mieJBrndZr9W) : fond #171B24, cartes #232835, texte #ECEEF3, secondaire #A3AABA, boutons #C9CDD8, gris annulé #5E6475 ; bande 16 % et collines 12–20 % du pastel ; hachures en blanc translucide ; pastels, statuts et badges inchangés.
+- `UserSettings.appearance` (`Appearance` : SYSTEM par défaut, LIGHT, DARK), non exporté ; `MainActivity` choisit le thème et le style des barres système. Livré en plusieurs PR (palette + accueil, formulaire, autres écrans + réglage), l'app restant claire jusqu'à la dernière.

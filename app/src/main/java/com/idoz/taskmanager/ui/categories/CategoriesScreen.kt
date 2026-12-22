@@ -37,6 +37,7 @@ import com.idoz.taskmanager.ui.components.CategoryDialog
 import com.idoz.taskmanager.ui.components.CategoryShapeView
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
+import com.idoz.taskmanager.ui.theme.palette
 
 /** Valeur de [editingId] pour une création. */
 private const val NEW = 0L
@@ -59,17 +60,17 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { editingId = NEW }) {
-                Text(stringResource(R.string.categories_new), color = Ink, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.categories_new), color = palette.ink, fontWeight = FontWeight.Bold)
             }
         }
         Text(
             stringResource(R.string.categories_intro),
-            color = Muted,
+            color = palette.muted,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(vertical = 8.dp),
         )
         if (state.loaded && state.categories.isEmpty()) {
-            Text(stringResource(R.string.categories_none), color = Muted, modifier = Modifier.padding(vertical = 16.dp))
+            Text(stringResource(R.string.categories_none), color = palette.muted, modifier = Modifier.padding(vertical = 16.dp))
         }
         LazyColumn(
             contentPadding = PaddingValues(bottom = 24.dp),
@@ -130,7 +131,7 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit) {
 private fun CategoryRow(category: Category, tasks: Int, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
+        color = palette.card,
         shadowElevation = 1.dp,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
     ) {
@@ -145,7 +146,7 @@ private fun CategoryRow(category: Category, tasks: Int, onClick: () -> Unit) {
                         1 -> stringResource(R.string.categories_tasks_one)
                         else -> stringResource(R.string.categories_tasks_many, tasks)
                     },
-                    color = Muted,
+                    color = palette.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
