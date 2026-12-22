@@ -14,6 +14,7 @@ import com.idoz.taskmanager.data.MIGRATION_3_4
 import com.idoz.taskmanager.data.MIGRATION_4_5
 import com.idoz.taskmanager.data.MIGRATION_5_6
 import com.idoz.taskmanager.data.MIGRATION_6_7
+import com.idoz.taskmanager.data.MIGRATION_7_8
 import com.idoz.taskmanager.data.TaskRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -199,6 +200,27 @@ class DatabaseSchemaTest {
                 assertEquals("MISSED", c.getString(0))
                 assertTrue(c.isNull(1))
                 assertEquals(0, c.getInt(2))
+            }
+        }
+    }
+
+    /** F5 (1.4.0) : tâches existantes actives toute l'année, sans pause. */
+    @Test
+    fun migration_7_8_saison_et_pause_vides() {
+        context.deleteDatabase(dbName)
+        helper.createDatabase(dbName, 7).use { db ->
+            db.execSQL(
+                "INSERT INTO task (id, name, shape, color, schedule_type, fixed_date, end_date, recurrence, " +
+                    "interval_weeks, firm, away_ok, active, created_at, category_id, shape_custom) VALUES (1, 'Balai', " +
+                    "'STAR', 'PEACH', 'FIXED', 20802, NULL, 'WEEKS', 1, 0, 0, 1, 0, NULL, 0)",
+            )
+        }
+        helper.runMigrationsAndValidate(dbName, 8, true, MIGRATION_7_8).use { db ->
+            db.query("SELECT name, season_months, resume_on FROM task").use { c ->
+                c.moveToFirst()
+                assertEquals("Balai", c.getString(0))
+                assertEquals(0, c.getInt(1))
+                assertTrue(c.isNull(2))
             }
         }
     }

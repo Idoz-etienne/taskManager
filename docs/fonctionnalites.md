@@ -272,3 +272,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - `core` `BadgeEngine` : R05 compte `alreadyDone` (« Déjà faite » ou coche d'un jour passé) et n'est plus réservé aux dates flexibles au tirage ; S12 par saison astronomique (`season` : 20 mars, 21 juin, 22 septembre, 21 décembre). Textes des critères mis à jour dans `BadgeCatalog`.
 - `TaskRepository.markDone(fromPastDay)` écrit `already_done` ; `HomeViewModel.markDone(fromDay)` le passe quand le jour du dialogue est avant aujourd'hui.
 - Restent du point F6 : S11 inchangé, pas de limite des badges horaires, point « tâches rattrapées » à préparer (Q6).
+
+## 1.4.0 : F5 tâche saisonnière ou en pause, données (PR 1 sur 2)
+
+- `core` `Activity` : saison (`seasonMonths`, mois entiers ; null = toute l'année ; masque de bits en base) et pause (`resumeOn`, premier jour actif, obligatoire). `allows(start)` : une période n'existe que si elle commence dans la saison et à partir de la reprise. `OccurrenceEngine.initialSpans` / `extensionSpans` / `reschedule` prennent l'activité (un créneau en cours en pause est supprimé, jamais manqué). Maquette validée le 22 déc. (https://claude.ai/artifact/8abnQTWaeAbGJQcVy617hk).
+- `app` : base v8 (`task.season_months`, `task.resume_on`, `MIGRATION_7_8`), `TaskRepository.createTask/updateTask(activity)`, `extendHorizon` suit l'activité ; sauvegarde format 7. Badges : rien à changer, l'année théorique du tirage part des occurrences à venir, donc une pause ne compte pas.

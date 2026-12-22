@@ -153,21 +153,26 @@ object OccurrenceEngine {
      * Ponctuelle : sa seule occurrence, même passée (on peut noter une tâche après coup).
      * Récurrente : les périodes non terminées (fin ≥ aujourd'hui) jusqu'à l'horizon.
      */
-    fun initialSpans(schedule: Schedule, today: LocalDate): List<DateSpan> =
+    fun initialSpans(schedule: Schedule, today: LocalDate, activity: Activity = Activity.ALWAYS): List<DateSpan> =
         if (!schedule.isRecurring) {
             listOf(nthSpan(schedule, 0))
         } else {
-            spans(schedule, horizon(today)) { !it.end.isBefore(today) }
+            spans(schedule, horizon(today)) { !it.end.isBefore(today) && activity.allows(it) }
         }
 
     /**
      * Prolonge une tâche récurrente jusqu'à l'horizon : périodes commençant après
      * [lastStart] (dernière occurrence en base), ou non terminées si aucune.
      */
-    fun extensionSpans(schedule: Schedule, lastStart: LocalDate?, today: LocalDate): List<DateSpan> {
+    fun extensionSpans(
+        schedule: Schedule,
+        lastStart: LocalDate?,
+        today: LocalDate,
+        activity: Activity = Activity.ALWAYS,
+    ): List<DateSpan> {
         if (!schedule.isRecurring) return emptyList()
         return spans(schedule, horizon(today)) { span ->
-            if (lastStart == null) !span.end.isBefore(today) else span.start.isAfter(lastStart)
+            activity.allows(span) && if (lastStart == null) !span.end.isBefore(today) else span.start.isAfter(lastStart)
         }
     }
 
@@ -194,13 +199,15 @@ object OccurrenceEngine {
      *   tâche était ponctuelle, son occurrence à faire est remplacée même si elle est passée.
      * - Conservées : tout le reste (faites, manquées, annulées, en retard).
      * - Créées : les périodes de la nouvelle planification non terminées, après la dernière
-     *   occurrence conservée (une période déjà faite n'est pas recréée).
+     *   occurrence conservée (une période déjà faite n'est pas recréée), pendant l'[activity]
+     *   (F5 : un créneau en cours qui tombe en pause ou hors saison disparaît, sans être manqué).
      */
     fun reschedule(
         existing: List<Occurrence>,
         oldSchedule: Schedule,
         newSchedule: Schedule,
         today: LocalDate,
+        activity: Activity = Activity.ALWAYS,
     ): Reschedule {
         val removable = existing.filter { occ ->
             occ.status == OccurrenceStatus.TODO && (!oldSchedule.isRecurring || !occ.endDate.isBefore(today))
@@ -213,7 +220,7 @@ object OccurrenceEngine {
             !newSchedule.isRecurring ->
                 listOf(nthSpan(newSchedule, 0)).filter { lastKeptEnd == null || it.start.isAfter(lastKeptEnd) }
             else -> spans(newSchedule, horizon(today)) { span ->
-                !span.end.isBefore(today) && (lastKeptEnd == null || span.start.isAfter(lastKeptEnd))
+                !span.end.isBefore(today) && (lastKeptEnd == null || span.start.isAfter(lastKeptEnd)) && activity.allows(span)
             }
         }
         return Reschedule(removable.map { it.id }, create)
