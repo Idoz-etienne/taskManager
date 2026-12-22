@@ -246,6 +246,7 @@ class MainActivity : ComponentActivity() {
                             onOpenBadges = ::openGallery,
                             onEditTask = ::openEdit,
                             notificationsBanner = notificationsBannerText(
+                                applicationContext,
                                 systemAllowed = notificationsEnabled.value,
                                 reminderOn = reminderOn,
                                 shiftNoticesOn = shiftNoticesOn,

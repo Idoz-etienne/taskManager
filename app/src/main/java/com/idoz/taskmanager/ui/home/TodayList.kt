@@ -1,9 +1,6 @@
 package com.idoz.taskmanager.ui.home
 
 import androidx.compose.foundation.background
-import com.idoz.taskmanager.core.DelayEngine
-import com.idoz.taskmanager.core.StickerOutline
-import com.idoz.taskmanager.ui.shortLabel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,11 +23,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.R
+import com.idoz.taskmanager.core.DelayEngine
 import com.idoz.taskmanager.core.OccurrenceView
+import com.idoz.taskmanager.core.StickerOutline
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.DoneGreen
 import com.idoz.taskmanager.ui.theme.Muted
 
@@ -58,7 +60,7 @@ internal fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?
                     .clip(RoundedCornerShape(14.dp))
                     .background(DoneGreen)
                     .padding(horizontal = 20.dp),
-            ) { Text("✓ Fait", color = Color.White, fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.home_swipe_done), color = Color.White, fontWeight = FontWeight.Bold) }
         },
     ) {
         Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp) {
@@ -73,15 +75,15 @@ internal fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?
                 Column(Modifier.weight(1f)) {
                     Text(item.taskName, style = MaterialTheme.typography.bodyLarge)
                     val detail = when {
-                        late -> "En retard : créneau terminé le ${item.endDate.shortLabel()}"
-                        item.shifts > 0 -> "Décalée du ${item.originalDate.shortLabel()}" +
-                            if (item.shifts >= DelayEngine.MAX_SHIFTS) " · dernier jour" else ""
-                        daysLeft != null -> if (daysLeft <= 1L) "Dernier jour du créneau" else "Il vous reste $daysLeft j"
+                        late -> stringResource(R.string.home_late_slot_ended, item.endDate.shortLabel())
+                        item.shifts > 0 -> stringResource(R.string.home_shifted_from, item.originalDate.shortLabel()) +
+                            if (item.shifts >= DelayEngine.MAX_SHIFTS) stringResource(R.string.home_last_shift) else ""
+                        daysLeft != null -> if (daysLeft <= 1L) stringResource(R.string.home_slot_last_day) else stringResource(R.string.home_slot_days_left, daysLeft.toInt())
                         else -> null
                     }
                     if (detail != null) Text(detail, color = Muted, fontSize = 12.sp)
                 }
-                Text("→ glisser", color = Muted, fontSize = 12.sp)
+                Text(stringResource(R.string.home_swipe_hint), color = Muted, fontSize = 12.sp)
             }
         }
     }

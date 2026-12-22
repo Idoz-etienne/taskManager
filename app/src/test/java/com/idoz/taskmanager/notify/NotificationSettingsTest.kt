@@ -158,11 +158,11 @@ class NotificationSettingsTest {
 
     @Test
     fun `bandeau - seulement si Android bloque alors que Hokori attend une notification`() {
-        assertNull(notificationsBannerText(systemAllowed = true, reminderOn = true, shiftNoticesOn = true))
-        assertEquals("Notifications coupées : pas de rappel du jour.", notificationsBannerText(false, reminderOn = true, shiftNoticesOn = true))
-        assertEquals("Notifications coupées : pas de rappel du jour.", notificationsBannerText(false, reminderOn = true, shiftNoticesOn = false))
-        assertEquals("Notifications coupées : pas d'avis de décalage.", notificationsBannerText(false, reminderOn = false, shiftNoticesOn = true))
-        assertNull(notificationsBannerText(false, reminderOn = false, shiftNoticesOn = false))
+        assertNull(notificationsBannerText(context, systemAllowed = true, reminderOn = true, shiftNoticesOn = true))
+        assertEquals("Notifications coupées : pas de rappel du jour.", notificationsBannerText(context, false, reminderOn = true, shiftNoticesOn = true))
+        assertEquals("Notifications coupées : pas de rappel du jour.", notificationsBannerText(context, false, reminderOn = true, shiftNoticesOn = false))
+        assertEquals("Notifications coupées : pas d'avis de décalage.", notificationsBannerText(context, false, reminderOn = false, shiftNoticesOn = true))
+        assertNull(notificationsBannerText(context, false, reminderOn = false, shiftNoticesOn = false))
     }
 
     @Test

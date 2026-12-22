@@ -1,21 +1,12 @@
 package com.idoz.taskmanager.ui.home
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.semantics.stateDescription
-import com.idoz.taskmanager.core.EclatBackground
-import com.idoz.taskmanager.core.StickerColor
-import com.idoz.taskmanager.core.StickerShape
-import com.idoz.taskmanager.ui.components.shapePath
-import com.idoz.taskmanager.ui.theme.toColor
-import kotlin.math.PI
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -47,23 +38,34 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.EclatAnnouncement
+import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatElement
+import com.idoz.taskmanager.core.StickerColor
+import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.ui.badges.BadgeAssets
 import com.idoz.taskmanager.ui.components.Sparkle
+import com.idoz.taskmanager.ui.components.shapePath
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.hillColors
+import com.idoz.taskmanager.ui.theme.toColor
+import kotlin.math.PI
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -224,9 +226,10 @@ fun EclatBackdrop(
         null
     }
     val tag = if (background == EclatBackground.STICKERS) TAG_ECLAT_CONFETTI else TAG_ECLAT_HILLS
+    val animatedLabel = stringResource(R.string.home_animated)
     Canvas(
         modifier.fillMaxWidth().height(BACKDROP_HEIGHT).testTag(tag).semantics {
-            if (moving) stateDescription = "animé"
+            if (moving) stateDescription = animatedLabel
         },
     ) {
         val t = seconds?.value ?: 0f
@@ -352,6 +355,7 @@ fun ArrivalSparkle(arrival: EclatArrival, modifier: Modifier = Modifier) {
  */
 @Composable
 fun EclatBanner(announcement: EclatAnnouncement, onClose: () -> Unit, onChoose: () -> Unit) {
+    val closeLabel = stringResource(R.string.home_close_announcement)
     Row(
         Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp))
             .border(1.dp, Color(0xFFECE8DC), RoundedCornerShape(14.dp))
@@ -366,13 +370,13 @@ fun EclatBanner(announcement: EclatAnnouncement, onClose: () -> Unit, onChoose: 
             announcement.detail?.let { detail ->
                 Text(detail.removeSuffix(" dans Réglages.") + ".", fontSize = 13.sp, color = Ink)
                 TextButton(onClick = onChoose, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                    Text("Choisir", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.home_choose), fontWeight = FontWeight.Bold)
                 }
             }
         }
         TextButton(
             onClick = onClose,
-            modifier = Modifier.size(44.dp).semantics { contentDescription = "Fermer l'annonce" },
+            modifier = Modifier.size(44.dp).semantics { contentDescription = closeLabel },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
         ) {
             Text("✕", color = Muted, fontSize = 18.sp)
