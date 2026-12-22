@@ -52,8 +52,9 @@ object Planner {
 
     /**
      * Jour(s) où la gommette d'une occurrence s'affiche :
-     * date fixe → sa date (actuelle, après décalage) ; créneau → chaque jour de la période, ou
-     * seulement le jour fixé (US-14, US-15) ; créneau en retard → aujourd'hui seulement (US-22).
+     * date fixe → sa date (actuelle, après décalage) ; créneau à faire → chaque jour de la période,
+     * ou seulement le jour fixé (US-14, US-15) ; fait → le jour fait ; manqué → son dernier jour ;
+     * créneau en retard → aujourd'hui seulement (US-22).
      * Un créneau « domicile uniquement » ne s'affiche pas sur les jours d'absence (US-28).
      */
     fun appearsOn(
@@ -67,6 +68,10 @@ object Planner {
         // Créneau annulé (absence) : une seule gommette grise, sur son premier jour.
         occurrence.status == OccurrenceStatus.CANCELLED -> occurrence.date == day
         occurrence.pinnedDate != null -> occurrence.pinnedDate == day
+        // Créneau fait : seulement le jour où il a été fait, ramené dans le créneau (coché en
+        // avance : 1er jour) ; manqué : seulement son dernier jour (finitions 1.1.0, maquette 22 déc.).
+        occurrence.status == OccurrenceStatus.DONE -> doneDayInSlot(occurrence) == day
+        occurrence.status == OccurrenceStatus.MISSED -> occurrence.endDate == day
         !occurrence.awayOk && absences.isBlocked(day) -> false
         else -> !day.isBefore(occurrence.date) && !day.isAfter(occurrence.endDate)
     }
@@ -77,6 +82,7 @@ object Planner {
      * premier jour libre à partir de là pour un créneau « domicile uniquement » (CRE-01, 04, 05).
      * Fait : le jour où il a été fait (CRE-03), ramené dans le créneau (fait en avance : 1er jour ;
      * fait en retard : dernier jour, pour rester dans la période chargée par l'accueil).
+     * Manqué : une seule gommette rouge, sur son dernier jour (finitions 1.1.0).
      */
     fun slotStickerDay(
         occurrence: OccurrenceView,
@@ -93,10 +99,14 @@ object Planner {
                 }
                 occurrence.endDate.plusDays(1) // tout le créneau est absent : aucune gommette
             }
-            OccurrenceStatus.DONE -> (occurrence.doneDay ?: occurrence.date).coerceIn(occurrence.date, occurrence.endDate)
+            OccurrenceStatus.DONE -> doneDayInSlot(occurrence)
+            OccurrenceStatus.MISSED -> occurrence.endDate
             else -> null
         }
     }
+
+    private fun doneDayInSlot(occurrence: OccurrenceView): LocalDate =
+        (occurrence.doneDay ?: occurrence.date).coerceIn(occurrence.date, occurrence.endDate)
 
     /** Vrai si la gommette de [occurrence] est dessinée le jour [day] dans la semaine ou le mois. */
     fun stickerOn(

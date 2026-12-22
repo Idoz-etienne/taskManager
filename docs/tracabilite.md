@@ -332,3 +332,13 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `ShortcutsSystemTest` | Raccourcis Mes tâches, Nouvelle tâche, Nouvelle absence : déclarés dans cet ordre, vers MainActivity du bon paquet ; chacun ouvre son écran |
 | `lotb.ShortcutAbsenceTest` | Nouvelle absence : d'aujourd'hui au dimanche |
 | M86 (manuel) | Lanceur réel, raccourci épinglé, app déjà ouverte |
+
+## Finitions (1.1.0, créneaux dans le dialogue du jour, plus de « Bonne absence ! »)
+
+| Test | Couvre |
+|---|---|
+| `core` `LatePlannerTest` (créneau fait / manqué / à faire) | Fait : dialogue et grille le jour fait seulement, coché en avance sur le 1er jour ; manqué : dernier jour seulement ; à faire : chaque jour ; jour fixé prioritaire |
+| `core` `SlotBadgeTest` | Manqué : une seule gommette |
+| `app` `Increment13Test` (CRE-03) | Créneau fait : dialogue et grille le jour fait |
+| `app` `notify.AbsenceNotificationTest` | 1er jour d'absence : pas de « Bonne absence ! », rappel habituel (hors domicile seulement, rien sinon) |
+| M87 (manuel) | Dialogue du jour et grille sur un vrai téléphone ; 1er jour d'absence |

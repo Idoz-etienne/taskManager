@@ -57,16 +57,6 @@ class AbsenceCalendar(val absences: List<Absence>) {
     /** Absences couvrant [day], dans l'ordre de leur début. */
     fun absencesOn(day: LocalDate): List<Absence> = absences.filter { day in it }.sortedBy { it.start }
 
-    /**
-     * Absence qui commence ce jour-là (premier jour d'un bloc), pour la notification du premier
-     * jour (US-33) ; null si [day] n'ouvre pas de bloc (absence déjà en cours la veille).
-     */
-    fun startingOn(day: LocalDate): Absence? {
-        val block = blockOf(day) ?: return null
-        if (block.start != day) return null
-        return absencesOn(day).maxByOrNull { it.end }
-    }
-
     /** Dernier jour du bloc d'absence contenant [day]. */
     fun blockEnd(day: LocalDate): LocalDate? = blockOf(day)?.end
 

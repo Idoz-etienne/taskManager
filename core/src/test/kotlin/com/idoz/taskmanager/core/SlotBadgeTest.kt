@@ -76,7 +76,8 @@ class SlotBadgeTest {
         val late = slot(start = monday.minusDays(7), end = monday.minusDays(1))
         assertEquals(listOf(today), stickerDays(late))
         assertNull(Planner.slotBadgeDays(late, today))
-        assertEquals(7, stickerDays(slot(status = OccurrenceStatus.MISSED)).size)
+        // Manqué : une seule gommette rouge, sur son dernier jour (finitions 1.1.0).
+        assertEquals(1, stickerDays(slot(status = OccurrenceStatus.MISSED)).size)
         val fixed = OccurrenceView(2, 2, "Linge", sticker, monday, OccurrenceStatus.TODO)
         assertEquals(listOf(monday), stickerDays(fixed))
         assertNull(Planner.slotBadgeDays(fixed, today))

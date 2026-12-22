@@ -69,13 +69,19 @@ class AbsenceNotificationTest {
     private fun text(n: android.app.Notification) = n.extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString()
 
     @Test
-    fun `premier jour d absence - une seule notification, meme sans tache`() = runBlocking {
+    fun `premier jour d absence - pas de Bonne absence, le rappel habituel (1-1-0)`() = runBlocking {
         env.repository.createTask("Balai", Schedule.Fixed(day(14), Recurrence.EveryWeeks(1)))
         env.repository.addAbsence("Vacances", day(21), day(27))
         fireAt(day(21))
+        // Seule tâche du jour : domicile uniquement, en pause pendant l'absence → aucune notification.
+        assertNull(reminderNotification())
+
+        env.repository.createTask("Courses", Schedule.Fixed(day(21)), awayOk = true)
+        store.lastHandledDay = null
+        fireAt(day(21))
         val n = assertNotNull(reminderNotification())
-        assertEquals("Bonne absence !", title(n))
-        assertTrue(text(n).startsWith("« Vacances » jusqu'au dimanche 27 décembre"), text(n))
+        assertEquals("1 tâche aujourd'hui", title(n))
+        assertEquals("Courses", text(n))
     }
 
     @Test
@@ -100,11 +106,5 @@ class AbsenceNotificationTest {
         assertEquals(1, env.repository.observePendingCount().first())
         assertNull(conflictNotification())
         assertTrue(shadowOf(manager).allNotifications.isEmpty())
-    }
-
-    @Test
-    fun `textes`() {
-        val t = NotificationTexts.absenceStart(com.idoz.taskmanager.core.Absence(1, "Lyon", day(18), day(20)), day(20), emptyList())
-        assertEquals("« Lyon » jusqu'au dimanche 20 décembre : les tâches de la maison sont en pause.", t.body)
     }
 }

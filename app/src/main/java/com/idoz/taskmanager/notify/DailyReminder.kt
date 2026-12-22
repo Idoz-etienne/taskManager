@@ -46,17 +46,14 @@ class DailyReminder(
         repeat(2) {
             when (val decision = ReminderPolicy.decide(now(), alarms.nextAlarm(), store.lastHandledDay, store.planned, reminderMode)) {
                 ReminderPolicy.Decision.FireNow -> if (!enabled()) {
-                    // Rappel éteint par l'utilisateur : rien à envoyer, ni rappel ni « Bonne absence ! ».
+                    // Rappel éteint par l'utilisateur : rien à envoyer.
                     store.lastHandledDay = AppDay.of(now())
                 } else {
                     // Pendant une absence, la liste ne garde que les tâches faisables hors domicile (US-33).
+                    // Pas de notification « Bonne absence ! » le premier jour (retirée en 1.1.0, décision
+                    // du 21 déc.) : le rappel habituel part comme les autres jours.
                     val items = repo.todayItems()
-                    val absence = repo.absenceStartingToday()
-                    if (absence != null) {
-                        notifier.showAbsenceStart(absence.first, absence.second, items)
-                    } else {
-                        notifier.showReminder(items, repo.postponableIds(items))
-                    }
+                    notifier.showReminder(items, repo.postponableIds(items))
                     store.lastHandledDay = AppDay.of(now())
                 }
                 is ReminderPolicy.Decision.ScheduleAt -> {
