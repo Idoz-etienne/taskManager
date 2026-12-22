@@ -1,12 +1,5 @@
 package com.idoz.taskmanager.ui.absences
 
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.runtime.remember
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,13 +29,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.AbsenceRules
 import com.idoz.taskmanager.ui.components.DateRangeDialog
@@ -59,12 +60,14 @@ import com.idoz.taskmanager.ui.components.rangeLabel
 import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
+import kotlinx.coroutines.delay
 
 /** Libellé d'une absence : « lun. 21 déc. – dim. 27 déc. · 7 jours ». */
+@Composable
 fun Absence.periodLabel(): String {
     val n = days
-    val range = if (start == end) start.shortLabel() else "${start.shortLabel()} – ${end.shortLabel()}"
-    return "$range · $n jour${if (n > 1) "s" else ""}"
+    val range = if (start == end) start.shortLabel() else stringResource(R.string.range_from_to, start.shortLabel(), end.shortLabel())
+    return stringResource(if (n > 1) R.string.absence_period_days else R.string.absence_period_day, range, n)
 }
 
 /** Liste des absences repliée pendant la saisie (incrément 7). */
@@ -141,8 +144,8 @@ fun AbsencesScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TextButton(onClick = onBack) { Text("‹ Retour") }
-        Text("Mes absences", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
+        Text(stringResource(R.string.absences_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         // 0.7.1 : formulaire tout en haut, visible au-dessus du clavier.
         // 0.8.1 : hors saisie (arrivée par le menu, après Ajouter ou Annuler), un bouton à sa place.
         if (entering || form.editingId != null) {
@@ -165,27 +168,30 @@ fun AbsencesScreen(
                 onClick = viewModel::startEntry,
                 colors = ButtonDefaults.buttonColors(containerColor = Ink),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-            ) { Text("Nouvelle absence") }
+            ) { Text(stringResource(R.string.absences_new)) }
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            "Pendant une absence, seules les tâches « faisables hors domicile » restent prévues. " +
-                "Chaque absence a ses hachures dans le calendrier.",
+            stringResource(R.string.absences_intro),
             color = Muted,
             style = MaterialTheme.typography.bodyMedium,
         )
 
-        Text("En cours et dans les 30 prochains jours", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.absences_upcoming), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         if (entering) {
             // Saisie en cours (incrément 7) : liste repliée, tout le formulaire reste visible.
             val n = state.shown.size + state.later.size
             Text(
-                if (n == 0) "Aucune absence prévue." else "$n absence${if (n > 1) "s" else ""} · repliée${if (n > 1) "s" else ""} pendant la saisie",
+                when {
+                    n == 0 -> stringResource(R.string.absences_none)
+                    n > 1 -> stringResource(R.string.absences_folded_many, n)
+                    else -> stringResource(R.string.absences_folded_one, n)
+                },
                 color = Muted,
                 modifier = Modifier.testTag(TAG_FOLDED),
             )
         }
-        if (!entering && state.loaded && state.shown.isEmpty()) Text("Aucune absence prévue.", color = Muted)
+        if (!entering && state.loaded && state.shown.isEmpty()) Text(stringResource(R.string.absences_none), color = Muted)
         if (!entering) state.shown.forEach { row ->
             AbsenceCard(row, onEdit = { viewModel.startEdit(row.absence) }, onDelete = { confirmDelete = row.absence.id }, onOpenConflicts)
         }
@@ -193,7 +199,11 @@ fun AbsencesScreen(
             OutlinedButton(onClick = { showLater = !showLater }, modifier = Modifier.fillMaxWidth()) {
                 val n = state.later.size
                 Text(
-                    if (showLater) "Masquer les absences plus lointaines" else "Plus tard : $n absence${if (n > 1) "s" else ""}",
+                    when {
+                        showLater -> stringResource(R.string.absences_hide_later)
+                        n > 1 -> stringResource(R.string.absences_later_many, n)
+                        else -> stringResource(R.string.absences_later_one, n)
+                    },
                 )
             }
             if (showLater) {
@@ -207,7 +217,7 @@ fun AbsencesScreen(
 
     if (datePicker != null) {
         DateRangeDialog(
-            title = "Dates de l'absence",
+            title = stringResource(R.string.absences_dates_title),
             initialStart = form.start,
             initialEnd = form.end,
             today = state.today,
@@ -226,15 +236,15 @@ fun AbsencesScreen(
         val absence = (state.shown + state.later).firstOrNull { it.absence.id == id }?.absence
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Supprimer « ${absence?.name ?: ""} » ?") },
-            text = { Text("Les tâches qu'elle avait mises en pause ou déplacées reviennent à leur date.") },
+            title = { Text(stringResource(R.string.absences_delete_title, absence?.name ?: "")) },
+            text = { Text(stringResource(R.string.absences_delete_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = null
                     viewModel.delete(id)
-                }) { Text("Supprimer") }
+                }) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }
@@ -246,7 +256,7 @@ private fun AbsenceCard(row: AbsenceRow, onEdit: () -> Unit, onDelete: () -> Uni
         Column(
             Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = "Modifier l'absence", onClick = onEdit)
+                .clickable(onClickLabel = stringResource(R.string.absences_edit), onClick = onEdit)
                 .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -254,16 +264,17 @@ private fun AbsenceCard(row: AbsenceRow, onEdit: () -> Unit, onDelete: () -> Uni
                 HatchSwatch(a.hatch)
                 Spacer(Modifier.width(8.dp))
                 Text(a.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                val deleteLabel = stringResource(R.string.absences_delete_named, a.name)
                 TextButton(
                     onClick = onDelete,
-                    modifier = Modifier.semantics { contentDescription = "Supprimer l'absence ${a.name}" },
+                    modifier = Modifier.semantics { contentDescription = deleteLabel },
                 ) { Text("✕", color = Muted) }
             }
             Text(a.periodLabel(), style = MaterialTheme.typography.bodyMedium)
             if (row.conflicts > 0) {
                 TextButton(onClick = onOpenConflicts) {
                     Text(
-                        if (row.conflicts == 1) "1 conflit à arbitrer" else "${row.conflicts} conflits à arbitrer",
+                        if (row.conflicts == 1) stringResource(R.string.conflicts_count_one) else stringResource(R.string.conflicts_count_many, row.conflicts),
                         color = Color(0xFF8A3E1E),
                         fontWeight = FontWeight.Bold,
                     )
@@ -288,22 +299,22 @@ private fun AbsenceFormCard(
     Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                if (form.editingId == null) "Nouvelle absence" else "Modifier l'absence",
+                stringResource(if (form.editingId == null) R.string.absences_new else R.string.absences_edit),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
             )
             OutlinedTextField(
                 value = form.name,
                 onValueChange = onNameChange,
-                label = { Text("Nom (facultatif)") },
-                placeholder = { Text("Ex. Déplacement Nantes") },
+                label = { Text(stringResource(R.string.absences_name_label)) },
+                placeholder = { Text(stringResource(R.string.absences_name_hint)) },
                 singleLine = true,
                 isError = form.error == AbsenceRules.Error.NAME_TOO_LONG,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth().then(nameModifier).onFocusChanged { if (it.isFocused) onFocus() },
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Dates", style = MaterialTheme.typography.labelLarge, color = Muted)
+                Text(stringResource(R.string.absences_dates), style = MaterialTheme.typography.labelLarge, color = Muted)
                 OutlinedButton(onClick = onPickRange, modifier = Modifier.fillMaxWidth()) {
                     Text(rangeLabel(form.start, form.end), maxLines = 1)
                 }
@@ -311,9 +322,9 @@ private fun AbsenceFormCard(
             form.error?.let { error ->
                 Text(
                     when (error) {
-                        AbsenceRules.Error.END_BEFORE_START -> "La fin doit être après le début."
-                        AbsenceRules.Error.IN_THE_PAST -> "Cette absence est déjà passée."
-                        AbsenceRules.Error.NAME_TOO_LONG -> "${AbsenceRules.MAX_NAME_LENGTH} caractères maximum."
+                        AbsenceRules.Error.END_BEFORE_START -> stringResource(R.string.absences_error_end_before_start)
+                        AbsenceRules.Error.IN_THE_PAST -> stringResource(R.string.absences_error_past)
+                        AbsenceRules.Error.NAME_TOO_LONG -> stringResource(R.string.common_max_chars, AbsenceRules.MAX_NAME_LENGTH)
                     },
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
@@ -324,11 +335,11 @@ private fun AbsenceFormCard(
                 enabled = !saving,
                 colors = ButtonDefaults.buttonColors(containerColor = Ink),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-            ) { Text(if (form.editingId == null) "Ajouter l'absence" else "Enregistrer l'absence") }
+            ) { Text(stringResource(if (form.editingId == null) R.string.absences_add else R.string.absences_save)) }
             if (form.editingId != null) {
-                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Annuler la modification") }
+                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_cancel_edit)) }
             } else if (entering) {
-                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Annuler la saisie") }
+                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_cancel_entry)) }
             }
         }
     }

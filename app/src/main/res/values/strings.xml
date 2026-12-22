@@ -1,3 +1,73 @@
 <resources>
     <string name="app_name">Hokori</string>
+
+    <!-- common -->
+    <string name="common_back">‹ Retour</string>
+    <string name="common_delete">Supprimer</string>
+    <string name="common_cancel">Annuler</string>
+    <string name="common_max_chars">%1$d caractères maximum.</string>
+    <string name="common_cancel_edit">Annuler la modification</string>
+    <string name="common_cancel_entry">Annuler la saisie</string>
+
+    <!-- range -->
+    <string name="range_from_to">%1$s – %2$s</string>
+
+    <!-- absences -->
+    <string name="absences_title">Mes absences</string>
+    <string name="absences_new">Nouvelle absence</string>
+    <string name="absences_intro">Pendant une absence, seules les tâches « faisables hors domicile » restent prévues. Chaque absence a ses hachures dans le calendrier.</string>
+    <string name="absences_upcoming">En cours et dans les 30 prochains jours</string>
+    <string name="absences_none">Aucune absence prévue.</string>
+    <string name="absences_folded_one">%1$d absence · repliée pendant la saisie</string>
+    <string name="absences_folded_many">%1$d absences · repliées pendant la saisie</string>
+    <string name="absences_hide_later">Masquer les absences plus lointaines</string>
+    <string name="absences_later_one">Plus tard : %1$d absence</string>
+    <string name="absences_later_many">Plus tard : %1$d absences</string>
+    <string name="absences_dates_title">Dates de l\'absence</string>
+    <string name="absences_delete_title">Supprimer « %1$s » ?</string>
+    <string name="absences_delete_text">Les tâches qu\'elle avait mises en pause ou déplacées reviennent à leur date.</string>
+    <string name="absences_edit">Modifier l\'absence</string>
+    <string name="absences_delete_named">Supprimer l\'absence %1$s</string>
+    <string name="absences_name_label">Nom (facultatif)</string>
+    <string name="absences_name_hint">Ex. Déplacement Nantes</string>
+    <string name="absences_dates">Dates</string>
+    <string name="absences_error_end_before_start">La fin doit être après le début.</string>
+    <string name="absences_error_past">Cette absence est déjà passée.</string>
+    <string name="absences_add">Ajouter l\'absence</string>
+    <string name="absences_save">Enregistrer l\'absence</string>
+
+    <!-- absence -->
+    <string name="absence_period_day">%1$s · %2$d jour</string>
+    <string name="absence_period_days">%1$s · %2$d jours</string>
+
+    <!-- conflicts -->
+    <string name="conflicts_count_one">1 conflit à arbitrer</string>
+    <string name="conflicts_count_many">%1$d conflits à arbitrer</string>
+    <string name="conflicts_title">Conflits à arbitrer</string>
+    <string name="conflicts_intro">Ces tâches tombent pendant une absence. Le choix pré-coché s\'applique tout seul si vous ne tranchez pas avant la date.</string>
+    <string name="conflicts_none">Aucun conflit à arbitrer.</string>
+    <string name="conflicts_validate_all">Valider tous les choix</string>
+    <string name="conflicts_absences">Absence %1$s</string>
+
+    <!-- conflict -->
+    <string name="conflict_option_before">Avant</string>
+    <string name="conflict_option_after">Après</string>
+    <string name="conflict_option_cancel">Annulée</string>
+    <string name="conflict_option_miss">Manquée</string>
+    <string name="conflict_unavailable_past">« %1$s » indisponible : ce jour est déjà passé.</string>
+    <string name="conflict_unavailable_previous">« Avant » indisponible : ce jour tombe sur l\'occurrence précédente.</string>
+    <string name="conflict_unavailable_next">« Après » indisponible : le %1$s atteint déjà la prochaine occurrence.</string>
+    <string name="conflict_unavailable_no_free_day">« %1$s » indisponible : pas de jour libre de ce côté dans le créneau.</string>
+    <string name="conflict_kind_slot">Créneau</string>
+    <string name="conflict_kind_firm">Date ferme</string>
+    <string name="conflict_kind_flexible">Date flexible</string>
+    <string name="conflict_one_off">ponctuelle</string>
+    <string name="conflict_planned_pinned">jour fixé %1$s</string>
+    <string name="conflict_planned_slot">du %1$s au %2$s</string>
+    <string name="conflict_planned_date">prévue %1$s</string>
+    <string name="conflict_describe">%1$s, %2$s · %3$s</string>
+    <string name="conflict_option_description">%1$s : %2$s</string>
+    <string name="conflict_state_chosen">choisi</string>
+    <string name="conflict_state_unavailable">indisponible</string>
+    <string name="conflict_state_not_chosen">non choisi</string>
 </resources>
