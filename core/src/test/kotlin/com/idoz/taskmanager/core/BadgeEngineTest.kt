@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Incrément 11 (BAD-01, BAD-02) : critères des 50 badges, gagné / pas encore, frontière 4 h,
+ * Incrément 11 (BAD-01, BAD-02) : critères des 51 badges, gagné / pas encore, frontière 4 h,
  * 31 décembre / 1er janvier, jour prévu, tirage, atteignabilité, remplacement.
  */
 class BadgeEngineTest {
@@ -55,11 +55,11 @@ class BadgeEngineTest {
     // ------------------------------------------------------------------ Catalogue
 
     @Test
-    fun `catalogue de 50 badges, codes uniques, textes au vouvoiement sans bravo`() {
+    fun `catalogue de 51 badges, codes uniques, textes au vouvoiement sans bravo`() {
         assertEquals(12, BadgeCatalog.yearly.size)
-        assertEquals(30, BadgeCatalog.surprises.size)
+        assertEquals(31, BadgeCatalog.surprises.size)
         assertEquals(8, BadgeCatalog.heritage.size)
-        assertEquals(50, BadgeCatalog.all.map { it.code }.toSet().size)
+        assertEquals(51, BadgeCatalog.all.map { it.code }.toSet().size)
         BadgeCatalog.all.forEach {
             assertFalse(it.text.contains("bravo", ignoreCase = true), it.code)
             assertFalse(Regex("(?U)\\btu\\b|\\bton\\b|\\bta\\b|\\btes\\b").containsMatchIn(it.text.lowercase()), it.code)
@@ -328,6 +328,37 @@ class BadgeEngineTest {
         val tasks = listOf(task(1, created = d(12, 1, 2026)), task(2, created = d(2, 1)))
         assertFalse(earned("R28", history((1..5).map { done(1, d(3, it)) }, tasks)))
         assertTrue(earned("R28", history((1..5).map { done(2, d(3, it)) }, tasks)))
+    }
+
+    /** Rattrapée (RAT-03) le jour [on] : une manquée prévue 3 jours plus tôt. */
+    private fun caughtUp(task: Long, on: LocalDate) =
+        BadgeOccurrence(task, on.minusDays(3), OccurrenceStatus.DONE, doneAt = on.atTime(10, 0), caughtUp = true)
+
+    @Test
+    fun `R31 - 5 taches rattrapees dans l annee, comptees au jour du rattrapage`() {
+        val four = (1..4).map { caughtUp(1, d(3, it * 7)) }
+        assertEquals(4, score("R31", history(four + daily(20, from = d(5, 1)))))
+        assertFalse(earned("R31", history(four)))
+        assertTrue(earned("R31", history(four + caughtUp(2, d(6, 1)))))
+        // Prévue le 29 décembre 2026, rattrapée le 2 janvier 2027 : compte pour 2027.
+        val late = caughtUp(1, d(1, 2))
+        assertEquals(0, score("R31", history(listOf(late)), d(12, 31, 2026), 2026))
+        assertEquals(1, score("R31", history(listOf(late))))
+        assertEquals(d(6, 1), BadgeEngine.earnedOn("R31", y, history(four + caughtUp(2, d(6, 1))), d(6, 20)))
+    }
+
+    @Test
+    fun `R31 - tire seulement apres un premier rattrapage`() {
+        val plan = (0 until 52L).map { todo(1, d(1, 4).plusWeeks(it)) }
+        assertFalse(BadgeEngine.drawable("R31", y, history(plan), d(1, 1)))
+        assertFalse(BadgeEngine.reachable("R31", y, history(plan), d(1, 1)))
+        val once = history(plan + caughtUp(1, d(11, 20, 2026)))
+        assertTrue(BadgeEngine.drawable("R31", y, once, d(1, 1)))
+        assertTrue(BadgeEngine.reachable("R31", y, once, d(1, 1)))
+        // Remplacement de septembre : il ne reste pas assez de mois pour 5 rattrapages.
+        assertFalse(BadgeEngine.reachable("R31", y, once, d(10, 1)))
+        val three = history(plan + (1..3).map { caughtUp(1, d(it, 10)) })
+        assertTrue(BadgeEngine.reachable("R31", y, three, d(10, 1)))
     }
 
     @Test

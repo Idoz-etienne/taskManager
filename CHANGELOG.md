@@ -2,6 +2,15 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.8.0] – surprise « Jamais trop tard »
+
+**Nouveau**
+- Nouvelle surprise **« Jamais trop tard »** (R31) : 5 tâches rattrapées dans l'année. Texte : « Un petit retour vers le passé, et vous voilà de retour vers le futur. » Visuel : une voiture temporelle argentée et un éclair.
+- Elle n'entre dans le tirage du 1er janvier que si vous avez déjà rattrapé au moins une tâche. Une rattrapée compte au jour du rattrapage, comme partout.
+- La réserve des surprises passe de 30 à 31 ; 12 sont toujours tirées chaque année. Pour 2026, le tirage est déjà fait : la nouvelle surprise peut arriver à partir de 2027 (ou par le remplacement de septembre).
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 7).
+
 ## [1.7.0] – thème sombre (F8)
 
 **Nouveau**

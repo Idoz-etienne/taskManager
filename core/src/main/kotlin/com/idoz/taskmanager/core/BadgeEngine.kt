@@ -186,6 +186,8 @@ object BadgeEngine {
             "R27" -> oldestTask(c.h)?.let { oldest -> rs.count { it.occ.taskId == oldest.id } } ?: 0
             "R28" -> rs.filter { it.task?.createdOn?.year == year }.groupingBy { it.occ.taskId }.eachCount().values.maxOrNull() ?: 0
             "R30" -> anniversary(c.h, year)?.let { day -> if (rs.any { !it.doneDay.isBefore(day) }) 1 else 0 } ?: 0
+            // Rattrapées (point du 22 déc.) : comptent au jour du rattrapage, comme partout.
+            "R31" -> rs.count { it.occ.caughtUp }
             "H01", "H03", "H05", "H06", "H08" -> c.all.count { !it.ideal }
             "H02", "H04", "H07" -> c.h.startedOn?.let { ChronoUnit.YEARS.between(it, c.asOf).toInt().coerceAtLeast(0) } ?: 0
             else -> 0
@@ -280,6 +282,10 @@ object BadgeEngine {
         }
     }
 
+    /** Au moins une tâche déjà rattrapée, toutes années confondues (R31). */
+    private fun caughtUpOnce(h: BadgeHistory): Boolean =
+        h.occurrences.any { it.status == OccurrenceStatus.DONE && it.caughtUp }
+
     /** Plus ancienne tâche active (R27). */
     private fun oldestTask(h: BadgeHistory): BadgeTask? =
         h.tasks.filter { it.active }.minWithOrNull(compareBy<BadgeTask>({ it.createdOn ?: LocalDate.MAX }, { it.id }))
@@ -354,6 +360,8 @@ object BadgeEngine {
             "R28" -> score >= target || daysLeft(year, today) >= 35
             // Tiré seulement si des absences ont déjà été déclarées ; d'autres peuvent l'être.
             "R29" -> h.absences.absences.isNotEmpty() && score + daysLeft(year, today) / 30 >= target
+            // Un rattrapage ne se prévoit pas : comme R29, environ un par mois restant.
+            "R31" -> score >= target || (caughtUpOnce(h) && score + daysLeft(year, today) / 30 >= target)
             else -> score >= target
         }
     }
@@ -397,6 +405,8 @@ object BadgeEngine {
             "R28" -> true
             // Tiré seulement si des absences ont déjà été déclarées.
             "R29" -> h.absences.absences.isNotEmpty()
+            // Tiré seulement si au moins une tâche a déjà été rattrapée (sinon, rien ne dit qu'il se gagne).
+            "R31" -> caughtUpOnce(h)
             else -> score(code, year, full.value) >= target
         }
     }
