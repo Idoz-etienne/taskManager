@@ -188,4 +188,48 @@
     <string name="stats_moment_known">C\'est %1$s que vous faites le plus de tâches.</string>
     <string name="stats_moment_wait_one">Encore %1$d tâche faite, et votre moment préféré s\'affichera ici.</string>
     <string name="stats_moment_wait_many">Encore %1$d tâches faites, et votre moment préféré s\'affichera ici.</string>
+
+    <!-- settings -->
+    <string name="settings_title">Réglages</string>
+    <string name="settings_first_name">Votre prénom</string>
+    <string name="settings_first_name_hint">Ex. Camille</string>
+    <string name="settings_first_name_saved">Prénom enregistré.</string>
+    <string name="settings_first_name_help">Affiché dans « Bonjour …, » sur l\'accueil. Laissez vide pour « Bonjour, ».</string>
+    <string name="settings_counter">%1$d/%2$d</string>
+    <string name="settings_first_name_save">Enregistrer le prénom</string>
+    <string name="settings_backup">Sauvegarde</string>
+    <string name="settings_backup_sub">Exporter ou importer vos données</string>
+    <string name="settings_eclat">Éclat</string>
+    <string name="settings_eclat_intro">Hokori prend un peu de couleur au fil de vos badges. Éteint : l\'apparence d\'origine, vos choix sont gardés.</string>
+    <string name="settings_greeting_sticker">Gommette de l\'accueil</string>
+    <string name="settings_shape">Forme</string>
+    <string name="settings_shape_named">Forme %1$s</string>
+    <string name="settings_color">Couleur</string>
+    <string name="settings_color_named">Couleur %1$s</string>
+    <string name="settings_background">Fond du bas de l\'accueil</string>
+    <string name="settings_background_hills">Collines</string>
+    <string name="settings_background_stickers">Gommettes</string>
+    <string name="settings_background_named">Fond %1$s</string>
+    <string name="settings_tint">Teinte de l\'en-tête</string>
+    <string name="settings_tint_named">Teinte %1$s</string>
+    <string name="settings_badge_one">%1$d badge</string>
+    <string name="settings_badge_many">%1$d badges</string>
+    <string name="settings_level_none">Pas encore d\'éclat · %1$s</string>
+    <string name="settings_level">Éclat %1$d · %2$s</string>
+
+    <!-- reminder -->
+    <string name="reminder_title">Rappel du jour</string>
+    <string name="reminder_sub">Une notification par jour s\'il y a des tâches</string>
+    <string name="reminder_when">Quand ?</string>
+    <string name="reminder_morning">Le matin</string>
+    <string name="reminder_morning_sub">À l\'heure de votre réveil, sinon 9 h 30</string>
+    <string name="reminder_moment">Avant mon moment habituel</string>
+    <string name="reminder_fixed">À heure fixe</string>
+    <string name="reminder_fixed_desc">Heure du rappel : %1$s</string>
+    <string name="reminder_time_error">La journée Hokori commence à 4 h : choisissez une heure à partir de 4 h.</string>
+    <string name="reminder_shift_title">Tâches décalées</string>
+    <string name="reminder_shift_sub">Prévenir quand une date flexible glisse au lendemain</string>
+    <string name="reminder_moment_unknown">Pas encore assez de tâches pour connaître votre moment : rappel du matin</string>
+    <string name="reminder_moment_morning">Vous faites surtout vos tâches le matin : rappel à l\'heure de votre réveil, sinon 9 h 30</string>
+    <string name="reminder_moment_other">Vous faites surtout vos tâches %1$s : rappel à %2$s</string>
 </resources>

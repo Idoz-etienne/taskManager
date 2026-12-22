@@ -1,6 +1,7 @@
 package com.idoz.taskmanager.ui.settings
 
 import android.app.TimePickerDialog
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.DayMoment
 import com.idoz.taskmanager.core.ReminderPolicy
 import com.idoz.taskmanager.data.ReminderWhen
@@ -64,10 +67,10 @@ fun hourLabel(time: LocalTime): String =
 private fun clockLabel(time: LocalTime): String = "%02d:%02d".format(time.hour, time.minute)
 
 /** Ligne d'explication sous « Avant mon moment habituel » (décisions du 18 déc.). */
-fun momentHint(moment: DayMoment?): String = when (moment) {
-    null -> "Pas encore assez de tâches pour connaître votre moment : rappel du matin"
-    DayMoment.MORNING -> "Vous faites surtout vos tâches le matin : rappel à l'heure de votre réveil, sinon 9 h 30"
-    else -> "Vous faites surtout vos tâches ${moment.label} : rappel à ${hourLabel(ReminderPolicy.beforeMoment(moment)!!)}"
+fun momentHint(context: Context, moment: DayMoment?): String = when (moment) {
+    null -> context.getString(R.string.reminder_moment_unknown)
+    DayMoment.MORNING -> context.getString(R.string.reminder_moment_morning)
+    else -> context.getString(R.string.reminder_moment_other, moment.label, hourLabel(ReminderPolicy.beforeMoment(moment)!!))
 }
 
 /**
@@ -89,14 +92,15 @@ fun NotificationSettingsSection(
     LaunchedEffect(Unit) { moment = loadMoment() }
     var timeError by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val fixedDescription = stringResource(R.string.reminder_fixed_desc, hourLabel(fixed))
 
     Column(
         Modifier.fillMaxWidth().clip(CardShape).background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         SwitchRow(
-            title = "Rappel du jour",
-            subtitle = "Une notification par jour s'il y a des tâches",
+            title = stringResource(R.string.reminder_title),
+            subtitle = stringResource(R.string.reminder_sub),
             checked = reminderOn,
             tag = TAG_REMINDER_SWITCH,
         ) {
@@ -104,14 +108,14 @@ fun NotificationSettingsSection(
             onChanged()
         }
         Column(Modifier.alpha(if (reminderOn) 1f else 0.4f)) {
-            Text("Quand ?", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(R.string.reminder_when), color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
             fun choose(value: ReminderWhen) {
                 settings.setReminderWhen(value)
                 onChanged()
             }
-            WhenOption(ReminderWhen.MORNING, whenValue, reminderOn, "Le matin", "À l'heure de votre réveil, sinon 9 h 30", ::choose)
-            WhenOption(ReminderWhen.MOMENT, whenValue, reminderOn, "Avant mon moment habituel", momentHint(moment), ::choose)
-            WhenOption(ReminderWhen.FIXED, whenValue, reminderOn, "À heure fixe", null, ::choose) {
+            WhenOption(ReminderWhen.MORNING, whenValue, reminderOn, stringResource(R.string.reminder_morning), stringResource(R.string.reminder_morning_sub), ::choose)
+            WhenOption(ReminderWhen.MOMENT, whenValue, reminderOn, stringResource(R.string.reminder_moment), momentHint(context, moment), ::choose)
+            WhenOption(ReminderWhen.FIXED, whenValue, reminderOn, stringResource(R.string.reminder_fixed), null, ::choose) {
                 // Sélecteur d'heure d'Android (24 h) : pas de saisie au clavier, donc pas de « : » à taper.
                 TextButton(
                     enabled = reminderOn,
@@ -122,12 +126,12 @@ fun NotificationSettingsSection(
                         }, fixed.hour, fixed.minute, true).show()
                     },
                     modifier = Modifier.testTag(TAG_REMINDER_FIXED_TIME)
-                        .semantics { contentDescription = "Heure du rappel : ${hourLabel(fixed)}" },
+                        .semantics { contentDescription = fixedDescription },
                 ) { Text(clockLabel(fixed), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Ink) }
             }
             if (timeError) {
                 Text(
-                    "La journée Hokori commence à 4 h : choisissez une heure à partir de 4 h.",
+                    stringResource(R.string.reminder_time_error),
                     color = ErrorRed,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(start = 36.dp).testTag(TAG_REMINDER_TIME_ERROR),
@@ -136,8 +140,8 @@ fun NotificationSettingsSection(
         }
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
         SwitchRow(
-            title = "Tâches décalées",
-            subtitle = "Prévenir quand une date flexible glisse au lendemain",
+            title = stringResource(R.string.reminder_shift_title),
+            subtitle = stringResource(R.string.reminder_shift_sub),
             checked = shiftOn,
             tag = TAG_SHIFT_SWITCH,
         ) { settings.setShiftNotices(it) }

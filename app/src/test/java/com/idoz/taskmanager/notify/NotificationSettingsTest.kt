@@ -167,9 +167,9 @@ class NotificationSettingsTest {
 
     @Test
     fun `phrase du moment habituel`() {
-        assertEquals("Pas encore assez de tâches pour connaître votre moment : rappel du matin", momentHint(null))
-        assertEquals("Vous faites surtout vos tâches le soir : rappel à 17 h 30", momentHint(DayMoment.EVENING))
-        assertEquals("Vous faites surtout vos tâches le midi : rappel à 11 h 30", momentHint(DayMoment.NOON))
-        assertTrue(momentHint(DayMoment.MORNING).contains("réveil"))
+        assertEquals("Pas encore assez de tâches pour connaître votre moment : rappel du matin", momentHint(context, null))
+        assertEquals("Vous faites surtout vos tâches le soir : rappel à 17 h 30", momentHint(context, DayMoment.EVENING))
+        assertEquals("Vous faites surtout vos tâches le midi : rappel à 11 h 30", momentHint(context, DayMoment.NOON))
+        assertTrue(momentHint(context, DayMoment.MORNING).contains("réveil"))
     }
 }
