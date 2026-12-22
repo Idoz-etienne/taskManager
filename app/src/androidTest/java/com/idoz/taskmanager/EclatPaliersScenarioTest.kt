@@ -26,6 +26,7 @@ import com.idoz.taskmanager.core.SparkShape
 import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
+import com.idoz.taskmanager.ui.badges.TAG_BADGE_POPIN
 import com.idoz.taskmanager.ui.home.TAG_ALL_DONE
 import com.idoz.taskmanager.ui.home.TAG_CALENDAR
 import com.idoz.taskmanager.ui.home.TAG_CALENDAR_GRADIENT
@@ -79,6 +80,7 @@ class EclatPaliersScenarioTest {
     @After fun tearDown() {
         scenario?.close()
         db.close()
+        app.badgePopins = false
         app.settings.setEclatForced(null)
     }
 
@@ -160,15 +162,22 @@ class EclatPaliersScenarioTest {
         waitForTag(TAG_ECLAT_SWITCH)
     }
 
-    /** Palier 8 : l'animation de fin de journée compte pour le jour dès la dernière coche, une fois. */
+    /**
+     * Palier 8 : l'animation de fin de journée compte pour le jour après la dernière coche, une fois.
+     * La 1re tâche de l'année donne aussi un badge : l'animation attend que sa popin soit fermée.
+     */
     @Test
     fun palier_8_fin_de_journee_une_fois_par_jour_puis_autre_choix() {
+        app.badgePopins = true
         runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
         launchAt(8)
         waitForText("Balai")
         assertNull(app.settings.finalePlayedOn.value)
         compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
         waitForTag(TAG_ALL_DONE)
+        waitForTag(TAG_BADGE_POPIN)
+        compose.onNodeWithText("Fermer").performScrollTo().performClick()
+        compose.waitUntilDoesNotExist(hasTestTag(TAG_BADGE_POPIN), timeoutMillis = 5_000)
         compose.waitUntil(5_000) { app.settings.finalePlayedOn.value == today }
         compose.onNodeWithTag(TAG_FINALE).assertDoesNotExist() // animations coupées sur l'émulateur
         openSettings()
