@@ -178,6 +178,9 @@ class CreateTaskViewModel(
     private var committed: EditSnapshot? = null
     private var pendingDate: Job? = null
     private var undoCounter = 0L
+
+    /** Nombre d'appuis sur « Annuler » : un enregistrement demandé avant un appui est périmé. */
+    private var undoneCount = 0
     private val saveLock = Mutex()
 
     private val _state = MutableStateFlow(CreateTaskUiState(today = repository.today()))
@@ -395,13 +398,14 @@ class CreateTaskViewModel(
         if (committed == null) return
         pendingDate?.cancel()
         pendingDate = null
+        val asked = undoneCount
         if (what == SavedWhat.DATE) {
             pendingDate = viewModelScope.launch {
                 delay(dateSaveDelayMs)
-                persist(what)
+                persist(what, asked)
             }
         } else {
-            viewModelScope.launch { persist(what) }
+            viewModelScope.launch { persist(what, asked) }
         }
     }
 
@@ -417,7 +421,8 @@ class CreateTaskViewModel(
             return
         }
         _state.update { it.copy(nameError = null) }
-        if (_state.value.name.trim() != base.name.trim()) viewModelScope.launch { persist(SavedWhat.NAME) }
+        val asked = undoneCount
+        if (_state.value.name.trim() != base.name.trim()) viewModelScope.launch { persist(SavedWhat.NAME, asked) }
     }
 
     /** En quittant l'écran : la date en attente est enregistrée tout de suite. */
@@ -426,7 +431,7 @@ class CreateTaskViewModel(
         if (!pending.isActive) return
         pending.cancel()
         pendingDate = null
-        viewModelScope.launch { persist(SavedWhat.DATE) }
+        viewModelScope.launch { persist(SavedWhat.DATE, undoneCount) }
     }
 
     /** « Annuler » : remet les valeurs d'avant le dernier enregistrement, et les enregistre. */
@@ -434,6 +439,7 @@ class CreateTaskViewModel(
         val notice = _state.value.undo ?: return
         pendingDate?.cancel()
         pendingDate = null
+        undoneCount++
         val previous = notice.previous
         _state.update {
             it.copy(
@@ -469,7 +475,9 @@ class CreateTaskViewModel(
     /** La barre « Annuler » a fini ses 5 s. */
     fun dismissUndo(id: Long) = _state.update { if (it.undo?.id == id) it.copy(undo = null) else it }
 
-    private suspend fun persist(what: SavedWhat) = saveLock.withLock {
+    /** [asked] : valeur de [undoneCount] au moment du changement. */
+    private suspend fun persist(what: SavedWhat, asked: Int) = saveLock.withLock {
+        if (asked != undoneCount) return@withLock // « Annuler » touché entre-temps : il remet tout
         val base = committed ?: return@withLock
         val s = _state.value
         val id = s.editingId ?: return@withLock
@@ -481,6 +489,8 @@ class CreateTaskViewModel(
         if (next == base) return@withLock
         write(id, next)
         committed = next
+        // « Annuler » touché pendant l'écriture : la barre ne doit pas revenir.
+        if (asked != undoneCount) return@withLock
         // Plusieurs changements du même réglage à la suite : « Annuler » revient avant le premier.
         val previous = _state.value.undo?.takeIf { it.what == what }?.previous ?: base
         _state.update { it.copy(undo = UndoNotice(++undoCounter, what, previous)) }
