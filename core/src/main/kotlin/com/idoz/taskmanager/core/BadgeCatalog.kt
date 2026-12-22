@@ -5,7 +5,7 @@ enum class BadgeFamily {
     /** Socle : 12 badges, les mêmes chaque année (S01–S12). */
     YEARLY,
 
-    /** Surprises : réserve de 30 (R01–R30), 12 tirées au sort chaque année. */
+    /** Surprises : réserve de 31 (R01–R31), 12 tirées au sort chaque année. */
     SURPRISE,
 
     /** Héritage : 8 paliers sur toute la vie de l'app (H01–H08). */
@@ -88,6 +88,8 @@ object BadgeCatalog {
         r("R28", "nouvelle-habitude", "Nouvelle habitude", "Une tâche créée cette année faite 5 fois.", "Une nouvelle tâche, déjà faite 5 fois. L'habitude est prise.", 5),
         r("R29", "toujours-de-retour", "Toujours de retour", "Une tâche faite au retour de 3 absences.", "Trois absences, et à chaque retour vous reprenez.", 3),
         r("R30", "joyeux-anniversaire", "Joyeux anniversaire", "Une tâche faite le jour anniversaire de vos débuts, ou après.", "Hokori fête un an de plus avec vous.", 1),
+        // Ajouté le 22 déc. (point « tâches rattrapées ») ; texte : clin d'œil à Retour vers le futur.
+        r("R31", "jamais-trop-tard", "Jamais trop tard", "5 tâches rattrapées dans l'année.", "Un petit retour vers le passé, et vous voilà de retour vers le futur.", 5),
     )
 
     val heritage: List<BadgeDef> = listOf(
