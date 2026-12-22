@@ -176,11 +176,12 @@ class Increment3ScenarioTest {
         launch()
         waitForStickers("Balai", "en retard", 1)
 
-        // Lundi suivant : nouvelle occurrence à faire, l'ancienne est manquée (rouge sur sa période).
+        // Lundi suivant : nouvelle occurrence à faire, l'ancienne est manquée : une seule gommette
+        // rouge, sur son dernier jour (finitions 1.1.0).
         reopenOn(day(21))
         waitForText("Il vous reste 3 j")
         compose.onNodeWithContentDescription("Semaine précédente").performClick()
-        waitForStickers("Balai", "manquée", 3)
+        waitForStickers("Balai", "manquée", 1)
     }
 
     @Test
