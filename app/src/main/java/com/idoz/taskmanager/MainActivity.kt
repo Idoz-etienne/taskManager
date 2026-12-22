@@ -171,7 +171,9 @@ class MainActivity : ComponentActivity() {
             // Réglages des notifications (inc.14 C4) : bandeau d'accueil et recalcul du rappel.
             val reminderOn by app.settings.reminderEnabled.collectAsState()
             val shiftNoticesOn by app.settings.shiftNotices.collectAsState()
-            TaskManagerTheme(eclat = eclatState.theme) {
+            // Thème sombre (F8) : branché écran par écran ; l'app reste claire tant que le réglage
+            // « Apparence » n'est pas proposé (dernière PR du F8).
+            TaskManagerTheme(eclat = eclatState.theme, dark = false) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     var stack by rememberSaveable { mutableStateOf(Nav.HOME) }
                     val screen = stack.substringAfterLast('/')

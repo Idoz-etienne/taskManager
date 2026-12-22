@@ -253,6 +253,20 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         _shiftNotices.value = on
     }
 
+    // ------------------------------------------------------------ Apparence (F8)
+
+    private val _appearance = MutableStateFlow(
+        prefs.getString(KEY_APPEARANCE, null)?.let { n -> Appearance.entries.firstOrNull { it.name == n } } ?: Appearance.SYSTEM,
+    )
+
+    /** Réglages › Apparence (F8) : « Comme le téléphone » par défaut. */
+    val appearance: StateFlow<Appearance> = _appearance.asStateFlow()
+
+    fun setAppearance(value: Appearance) {
+        prefs.edit().putString(KEY_APPEARANCE, value.name).apply()
+        _appearance.value = value
+    }
+
     /** Mode du rappel pour le moteur, avec le moment habituel connu ([moment], pour « avant mon moment »). */
     fun reminderMode(moment: DayMoment?): ReminderMode = when (reminderWhen.value) {
         ReminderWhen.MORNING -> ReminderMode.Morning
@@ -281,6 +295,7 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         private const val KEY_ECLAT_ANIMATED = "eclat_animated"
         private const val KEY_ECLAT_FORCED = "eclat_forced"
         private const val KEY_BACKGROUND = "eclat_background"
+        private const val KEY_APPEARANCE = "appearance"
 
         /** Prénom : 20 caractères au plus (FIN-03, incrément 13 ; 30 avant). */
         const val MAX_FIRST_NAME = 20
@@ -310,3 +325,6 @@ data class PreferencesBackup(
 
 /** Réglage « Quand ? » du rappel du jour (inc.14 C4). */
 enum class ReminderWhen { MORNING, MOMENT, FIXED }
+
+/** Apparence de l'app (F8, maquette validée le 18 déc.). */
+enum class Appearance { SYSTEM, LIGHT, DARK }
