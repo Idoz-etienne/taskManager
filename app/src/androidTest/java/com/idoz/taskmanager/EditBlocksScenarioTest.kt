@@ -62,8 +62,8 @@ class EditBlocksScenarioTest {
         db.close()
     }
 
-    private fun waitForText(text: String) =
-        compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = 5_000)
+    private fun waitForText(text: String, substring: Boolean = false) =
+        compose.waitUntilAtLeastOneExists(hasText(text, substring = substring), timeoutMillis = 5_000)
 
     private fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
 
@@ -141,5 +141,22 @@ class EditBlocksScenarioTest {
         assertEquals(0, count(hasText("Si elle n'est pas faite")))
         click("Date")
         waitForText("Effacer")
+    }
+
+    @Test
+    fun activite_saison_d_avril_a_septembre_puis_mes_taches_estompee() {
+        runBlocking { repository.createTask("Arroser le balcon", Schedule.Fixed(today, Recurrence.EveryWeeks(1))) }
+        openEdit("Arroser le balcon")
+        waitForText("Toute l'année") // valeur du bloc « Activité »
+        click("Activité")
+        click("Saison")
+        waitForText("Touchez au moins un mois.")
+        listOf("avr.", "mai", "juin", "juil.", "août", "sept.").forEach { click(it) }
+        waitForText("D'avril à septembre", substring = true)
+        waitForText("Activité enregistrée")
+        click("‹ Retour")
+        waitForText("Rechercher")
+        waitForText("Saison avr.–sept. · reprend le 1er avril")
+        assertEquals(0, runBlocking { repository.observeBetween(today, today.plusDays(60)).first() }.size)
     }
 }

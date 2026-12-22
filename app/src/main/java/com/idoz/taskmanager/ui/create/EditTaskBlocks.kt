@@ -33,18 +33,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.R
+import com.idoz.taskmanager.core.Activity
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.MonthMode
 import com.idoz.taskmanager.core.Repetition
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.TaskRules
+import com.idoz.taskmanager.ui.ActivityFormat
 import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 
 /** Blocs de « Modifier la tâche », dans l'ordre de la maquette validée le 22 déc. */
-internal enum class EditBlock { NAME, DATE, REPETITION, MISSED, CATEGORY }
+internal enum class EditBlock { NAME, DATE, REPETITION, MISSED, CATEGORY, ACTIVITY }
 
 /**
  * « Modifier la tâche » en blocs repliés (maquette validée le 22 déc.) : chaque réglage montre
@@ -173,6 +175,19 @@ internal fun EditTaskBlocks(
                 leading = { StickerView(shownSticker, size = 24.dp) },
                 onToggle = onPickSticker,
             ) {}
+        }
+
+        // Activité (F5) : seulement pour une tâche récurrente.
+        if (state.canHaveActivity) {
+            BlockCard(
+                title = stringResource(R.string.edit_block_activity),
+                value = ActivityFormat.block(state.activity ?: Activity.ALWAYS, state.today).let { v ->
+                    if (state.activity == null) stringResource(R.string.edit_activity_incomplete) else v
+                },
+                open = open == EditBlock.ACTIVITY,
+                error = state.activity == null,
+                onToggle = { toggle(EditBlock.ACTIVITY) },
+            ) { ActivityField(state, viewModel) }
         }
     }
 }

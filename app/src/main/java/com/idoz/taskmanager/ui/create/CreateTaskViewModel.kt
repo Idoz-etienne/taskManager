@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.Absence
+import com.idoz.taskmanager.core.Activity
 import com.idoz.taskmanager.core.AbsenceCalendar
 import com.idoz.taskmanager.core.DatePick
 import com.idoz.taskmanager.core.DateSpan
@@ -82,7 +83,24 @@ data class CreateTaskUiState(
     val finished: Boolean = false,
     /** Modification : dernier changement enregistré automatiquement, annulable 5 s (barre « Annuler »). */
     val undo: UndoNotice? = null,
+    /** Activité (F5, modification d'une tâche récurrente) : toute l'année, saison ou pause. */
+    val activityMode: ActivityMode = ActivityMode.ALWAYS,
+    /** Mois de la saison choisis (mode [ActivityMode.SEASON]). */
+    val seasonMonths: Set<java.time.Month> = emptySet(),
+    /** Date de reprise choisie (mode [ActivityMode.PAUSE]), obligatoire. */
+    val resumeOn: LocalDate? = null,
 ) {
+    /** Activité choisie, ou null tant qu'elle n'est pas valable (saison sans mois, pause sans date). */
+    val activity: Activity?
+        get() = when (activityMode) {
+            ActivityMode.ALWAYS -> Activity.ALWAYS
+            ActivityMode.SEASON -> if (seasonMonths.isEmpty()) null else Activity(seasonMonths = Activity.season(seasonMonths))
+            ActivityMode.PAUSE -> resumeOn?.takeIf { Activity.validResume(it, today) }?.let { Activity(resumeOn = it) }
+        }
+
+    /** Le bloc « Activité » n'existe que pour une tâche récurrente. */
+    val canHaveActivity: Boolean get() = repetition != Repetition.NONE
+
     val isEditing: Boolean get() = editingId != null
 
     val hasDate: Boolean get() = !pick.isEmpty
@@ -123,7 +141,10 @@ data class CreateTaskUiState(
 }
 
 /** Réglage enregistré automatiquement en modification (texte de la barre « … enregistré »). */
-enum class SavedWhat { NAME, DATE, REPETITION, FIRM, AWAY, CATEGORY, STICKER }
+enum class SavedWhat { NAME, DATE, REPETITION, FIRM, AWAY, CATEGORY, STICKER, ACTIVITY }
+
+/** Activité d'une tâche (F5) : les trois choix du bloc « Activité ». */
+enum class ActivityMode { ALWAYS, SEASON, PAUSE }
 
 /** Valeurs enregistrées d'une tâche modifiée : ce que « Annuler » remet. */
 data class EditSnapshot(
@@ -136,6 +157,7 @@ data class EditSnapshot(
     val awayOk: Boolean,
     val sticker: Sticker?,
     val categoryId: Long?,
+    val activity: Activity = Activity.ALWAYS,
 )
 
 /** Barre « … enregistrée · Annuler » : [id] change à chaque enregistrement (relance des 5 s). */
@@ -267,6 +289,13 @@ class CreateTaskViewModel(
             sticker = task.sticker,
             ownSticker = task.sticker,
             categoryId = task.categoryId,
+            activityMode = when {
+                task.activity.isPaused(today) -> ActivityMode.PAUSE
+                task.activity.seasonMonths != null -> ActivityMode.SEASON
+                else -> ActivityMode.ALWAYS
+            },
+            seasonMonths = task.activity.seasonMonths.orEmpty(),
+            resumeOn = task.activity.resumeOn?.takeIf { task.activity.isPaused(today) },
         )
     }
 
@@ -329,6 +358,24 @@ class CreateTaskViewModel(
     fun onWeeksChange(weeks: Int) {
         _state.update { it.copy(weeks = weeks.coerceIn(1, TaskRules.MAX_WEEKS)) }
         changed(SavedWhat.REPETITION)
+    }
+
+    /** Bloc « Activité » (F5) : toute l'année, saison ou pause. */
+    fun onActivityModeChange(mode: ActivityMode) {
+        _state.update { it.copy(activityMode = mode) }
+        changed(SavedWhat.ACTIVITY)
+    }
+
+    /** Mois touché dans la saison : ajouté ou retiré. */
+    fun onSeasonMonthToggle(month: java.time.Month) {
+        _state.update { s -> s.copy(seasonMonths = if (month in s.seasonMonths) s.seasonMonths - month else s.seasonMonths + month) }
+        changed(SavedWhat.ACTIVITY)
+    }
+
+    /** Date de reprise de la pause (après aujourd'hui). */
+    fun onResumeChange(day: LocalDate) {
+        _state.update { it.copy(resumeOn = day) }
+        changed(SavedWhat.ACTIVITY)
     }
 
     // ------------------------------------------------------------ Sauvegarde automatique (modification)
@@ -397,6 +444,13 @@ class CreateTaskViewModel(
                 awayOk = previous.awayOk,
                 sticker = previous.sticker,
                 categoryId = previous.categoryId,
+                activityMode = when {
+                    previous.activity.resumeOn != null -> ActivityMode.PAUSE
+                    previous.activity.seasonMonths != null -> ActivityMode.SEASON
+                    else -> ActivityMode.ALWAYS
+                },
+                seasonMonths = previous.activity.seasonMonths.orEmpty(),
+                resumeOn = previous.activity.resumeOn,
                 undo = null,
             )
         }
@@ -416,7 +470,7 @@ class CreateTaskViewModel(
         val base = committed ?: return@withLock
         val s = _state.value
         val id = s.editingId ?: return@withLock
-        if (s.schedule() == null || s.scheduleError != null) return@withLock
+        if (s.schedule() == null || s.scheduleError != null || s.activity == null) return@withLock
         // Le nom n'est repris que quand on l'enregistre lui-même (fermeture du clavier).
         val name = if (what == SavedWhat.NAME) s.name.trim() else base.name
         if (TaskRules.validateName(name) != null) return@withLock
@@ -440,6 +494,7 @@ class CreateTaskViewModel(
             awayOk = snap.awayOk || forced,
             sticker = snap.sticker,
             categoryId = snap.categoryId,
+            activity = snap.activity,
         )
     }
 
@@ -504,4 +559,5 @@ private fun CreateTaskUiState.snapshot() = EditSnapshot(
     awayOk = awayOk,
     sticker = sticker,
     categoryId = categoryId,
+    activity = if (repetition == Repetition.NONE) Activity.ALWAYS else activity ?: Activity.ALWAYS,
 )

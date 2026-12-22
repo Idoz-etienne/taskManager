@@ -277,3 +277,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - `core` `Activity` : saison (`seasonMonths`, mois entiers ; null = toute l'année ; masque de bits en base) et pause (`resumeOn`, premier jour actif, obligatoire). `allows(start)` : une période n'existe que si elle commence dans la saison et à partir de la reprise. `OccurrenceEngine.initialSpans` / `extensionSpans` / `reschedule` prennent l'activité (un créneau en cours en pause est supprimé, jamais manqué). Maquette validée le 22 déc. (https://claude.ai/artifact/8abnQTWaeAbGJQcVy617hk).
 - `app` : base v8 (`task.season_months`, `task.resume_on`, `MIGRATION_7_8`), `TaskRepository.createTask/updateTask(activity)`, `extendHorizon` suit l'activité ; sauvegarde format 7. Badges : rien à changer, l'année théorique du tirage part des occurrences à venir, donc une pause ne compte pas.
+
+## 1.5.0 : F5 tâche saisonnière ou en pause, écrans (PR 2 sur 2)
+
+- Bloc « Activité » (`ActivityField`) en modification d'une tâche récurrente : onglets Toute l'année / Saison / En pause, 12 mois à toucher, date de reprise par le sélecteur de date Android (à partir de demain). Saison sans mois ou pause sans date : bloc en rouge, rien d'enregistré. `CreateTaskViewModel` : `activityMode`, `seasonMonths`, `resumeOn`, `SavedWhat.ACTIVITY`.
+- Mes tâches : `ActivityFormat.list` / `dormant` (estompée à 55 %, à sa place, décision du 22 déc.). Textes en Kotlin dans `ui/ActivityFormat.kt`, comme `Format.kt`.
+- Pas de saison ni de pause à la création (la maquette ne montre que la modification).

@@ -376,3 +376,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `ActivityTest` | Masque des mois ; occurrences dans la saison seulement ; pause puis reprise selon la répétition ; créneau en cours supprimé ; prolongation ; prochain jour actif |
 | `app` `f5.ActivityRepositoryTest` | Création avec saison ; pause en modification (créneau en cours retiré, aucune manquée) et fin de pause ; ponctuelle sans activité ; sauvegarde format 7 et import format 6 |
 | `DatabaseSchemaTest.migration_7_8_saison_et_pause_vides` | Migration v7 → v8 |
+
+## F5 tâche saisonnière ou en pause, écrans (1.5.0)
+
+| Test | Couvre |
+|---|---|
+| `app` `f5.ActivityFormatTest` | Saison en clair (« D'avril à septembre », passage par janvier), bloc, ligne de Mes tâches, estompage |
+| `ui.TaskFormViewModelTest` (F5) | Pause enregistrée seulement avec sa date ; saison au toucher des mois ; « Annuler » |
+| `EditBlocksScenarioTest.activite_saison_d_avril_a_septembre_puis_mes_taches_estompee` | Bloc Activité, saison, barre, Mes tâches, plus d'occurrence hors saison |
+| M91 (manuel) | Sélecteur de date réel, pause, rendu estompé |
