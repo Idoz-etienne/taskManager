@@ -22,6 +22,7 @@ import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerOutline
 import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.ui.theme.CancelledGrey
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.DoneGreen
 import com.idoz.taskmanager.ui.theme.LocalEclat
 import com.idoz.taskmanager.ui.theme.MissedRed
@@ -52,7 +53,7 @@ fun StickerView(
         OccurrenceStatus.TODO -> sticker.color.toColor(saturated = LocalEclat.current.look.saturatedStickers)
         OccurrenceStatus.DONE -> DoneGreen
         OccurrenceStatus.MISSED -> MissedRed
-        OccurrenceStatus.CANCELLED -> CancelledGrey
+        OccurrenceStatus.CANCELLED -> palette.cancelled
     }
     val semantics = if (contentDescription != null) {
         Modifier.semantics {
@@ -62,6 +63,7 @@ fun StickerView(
     } else {
         Modifier
     }
+    val pinned = palette.outline
     Canvas(modifier.size(size).then(semantics)) {
         val path = shapePath(sticker.shape, this.size)
         if (outline == StickerOutline.LATE || outline == StickerOutline.GHOST) {
@@ -79,7 +81,7 @@ fun StickerView(
             }
             StickerOutline.PINNED -> {
                 drawPath(path, fill, style = Fill)
-                drawPath(path, Color.Black, style = Stroke(width = 2.dp.toPx()))
+                drawPath(path, pinned, style = Stroke(width = 2.dp.toPx()))
             }
             StickerOutline.LATE, StickerOutline.GHOST -> Unit // dessinés plus haut
         }

@@ -53,6 +53,7 @@ import com.idoz.taskmanager.core.Planner
 import com.idoz.taskmanager.ui.components.GreetingSticker
 import com.idoz.taskmanager.ui.monthTitle
 import com.idoz.taskmanager.ui.theme.LocalEclat
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 import com.idoz.taskmanager.ui.theme.tint
@@ -154,7 +155,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                val tint = eclat.headerTint.tint()
+                val tint = palette.tint(eclat.headerTint)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.onGloballyPositioned { headerBottom = it.boundsInWindow().bottom }.then(
@@ -199,7 +200,7 @@ fun HomeScreen(
                             )
                         }
                         // Message du jour (US-17).
-                        if (state.message.isNotEmpty()) Text(state.message, color = Muted, style = MaterialTheme.typography.bodyMedium)
+                        if (state.message.isNotEmpty()) Text(state.message, color = palette.muted, style = MaterialTheme.typography.bodyMedium)
                     }
                     MainMenu(
                         conflicts = state.pendingConflicts,
@@ -271,7 +272,7 @@ fun HomeScreen(
                 item {
                     Text(
                         stringResource(R.string.home_absent_today, state.absentToday.first().name),
-                        color = Muted,
+                        color = palette.muted,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -284,7 +285,7 @@ fun HomeScreen(
                         } else {
                             stringResource(R.string.home_nothing)
                         },
-                        color = Muted,
+                        color = palette.muted,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }

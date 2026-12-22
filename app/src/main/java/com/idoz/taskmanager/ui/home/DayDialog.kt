@@ -33,6 +33,7 @@ import com.idoz.taskmanager.ui.dayMonthLabel
 import com.idoz.taskmanager.ui.dayMonthShort
 import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.Muted
+import com.idoz.taskmanager.ui.theme.palette
 import java.time.LocalDate
 
 /**
@@ -60,10 +61,10 @@ internal fun DayDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         HatchSwatch(a.hatch)
                         Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.home_absence_named, a.name), color = Muted)
+                        Text(stringResource(R.string.home_absence_named, a.name), color = palette.muted)
                     }
                 }
-                if (day.entries.isEmpty() && day.ghosts.isEmpty()) Text(stringResource(R.string.home_day_empty), color = Muted)
+                if (day.entries.isEmpty() && day.ghosts.isEmpty()) Text(stringResource(R.string.home_day_empty), color = palette.muted)
                 day.entries.forEach { occ ->
                     // Nom et détail sur toute la largeur, actions dessous en colonnes fixes alignées à droite
                     // (inc.14 C3 ; 0.14.4 : les noms longs se coupaient lettre par lettre, variante A du 18 déc.).
@@ -78,7 +79,7 @@ internal fun DayDialog(
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(occ.taskName, style = MaterialTheme.typography.bodyLarge)
-                                occurrenceDetail(occ, today)?.let { Text(it, color = Muted, fontSize = 12.sp) }
+                                occurrenceDetail(occ, today)?.let { Text(it, color = palette.muted, fontSize = 12.sp) }
                                 if (occ.pendingConflict) Text(stringResource(R.string.home_conflict_pending), color = ConflictText, fontSize = 12.sp)
                             }
                         }
@@ -110,8 +111,8 @@ internal fun DayDialog(
                         StickerView(occ.sticker, size = 20.dp, outline = StickerOutline.GHOST)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(occ.taskName, style = MaterialTheme.typography.bodyLarge, color = Muted)
-                            Text(stringResource(R.string.home_shifted_to, occ.date.shortLabel()), color = Muted, fontSize = 12.sp)
+                            Text(occ.taskName, style = MaterialTheme.typography.bodyLarge, color = palette.muted)
+                            Text(stringResource(R.string.home_shifted_to, occ.date.shortLabel()), color = palette.muted, fontSize = 12.sp)
                         }
                     }
                 }

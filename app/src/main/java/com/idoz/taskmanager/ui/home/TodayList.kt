@@ -34,6 +34,7 @@ import com.idoz.taskmanager.core.StickerOutline
 import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.DoneGreen
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.Muted
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +64,7 @@ internal fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?
             ) { Text(stringResource(R.string.home_swipe_done), color = Color.White, fontWeight = FontWeight.Bold) }
         },
     ) {
-        Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp) {
+        Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -81,9 +82,9 @@ internal fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?
                         daysLeft != null -> if (daysLeft <= 1L) stringResource(R.string.home_slot_last_day) else stringResource(R.string.home_slot_days_left, daysLeft.toInt())
                         else -> null
                     }
-                    if (detail != null) Text(detail, color = Muted, fontSize = 12.sp)
+                    if (detail != null) Text(detail, color = palette.muted, fontSize = 12.sp)
                 }
-                Text(stringResource(R.string.home_swipe_hint), color = Muted, fontSize = 12.sp)
+                Text(stringResource(R.string.home_swipe_hint), color = palette.muted, fontSize = 12.sp)
             }
         }
     }

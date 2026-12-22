@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.PeriodKind
 import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 
@@ -51,7 +52,7 @@ internal fun MainMenu(
     val menuLabel = stringResource(R.string.home_menu)
     Box {
         TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = menuLabel }) {
-            Text("☰", fontSize = 22.sp, color = Ink)
+            Text("☰", fontSize = 22.sp, color = palette.ink)
             if (conflicts > 0) {
                 // Badge : conflits à arbitrer.
                 Box(
@@ -106,8 +107,8 @@ internal fun AddButton(onNewTask: () -> Unit, onNewAbsence: () -> Unit) {
     Box {
         FloatingActionButton(
             onClick = { open = true },
-            containerColor = Ink,
-            contentColor = Color.White,
+            containerColor = palette.button,
+            contentColor = palette.onButton,
             modifier = Modifier.semantics { contentDescription = addLabel },
         ) { Text("+", fontSize = 28.sp) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -127,7 +128,7 @@ internal fun AddButton(onNewTask: () -> Unit, onNewAbsence: () -> Unit) {
 @Composable
 internal fun ViewToggle(view: PeriodKind, onSelect: (PeriodKind) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF0F0EA)).padding(3.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(palette.chip).padding(3.dp),
     ) {
         listOf(PeriodKind.WEEK to stringResource(R.string.home_week), PeriodKind.MONTH to stringResource(R.string.home_month)).forEach { (kind, label) ->
             val selected = kind == view
@@ -136,11 +137,11 @@ internal fun ViewToggle(view: PeriodKind, onSelect: (PeriodKind) -> Unit, modifi
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (selected) Color.White else Color.Transparent)
+                    .background(if (selected) palette.card else Color.Transparent)
                     .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(kind) })
                     .padding(vertical = 8.dp),
             ) {
-                Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = if (selected) Ink else Muted)
+                Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = if (selected) palette.ink else palette.muted)
             }
         }
     }

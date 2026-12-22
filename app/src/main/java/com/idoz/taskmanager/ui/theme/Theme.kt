@@ -1,7 +1,10 @@
 package com.idoz.taskmanager.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -122,28 +125,121 @@ fun com.idoz.taskmanager.core.StickerShape.label(): String = when (this) {
 fun com.idoz.taskmanager.core.Sticker.label(): String =
     "${shape.label()} ${color.label()}".replaceFirstChar { it.titlecase() }
 
-private val Colors = lightColorScheme(
-    primary = Ink,
-    onPrimary = Color.White,
-    secondary = Muted,
+/**
+ * Couleurs de l'interface, claires ou sombres (F8, maquette validée le 18 déc. :
+ * https://claude.ai/artifact/XRencCEET2mieJBrndZr9W). Les pastels des gommettes, le vert « fait »
+ * et le rouge « manqué » ne changent pas ; les badges non plus.
+ */
+data class Palette(
+    val dark: Boolean,
+    val background: Color,
+    /** Fond un peu plus chaud (éclat 3, palier 4). */
+    val warmBackground: Color,
+    /** Cartes, dialogues, champs. */
+    val card: Color,
+    /** Puces et boutons secondaires (Fixer, Modifier, Historique…). */
+    val chip: Color,
+    val ink: Color,
+    val muted: Color,
+    /** Bouton principal et son texte. */
+    val button: Color,
+    val onButton: Color,
+    val cancelled: Color,
+    /** Contour du jour fixé, pointillés du retard. */
+    val outline: Color,
+    /** Liseré des gommettes : blanc en clair, sombre en sombre. */
+    val stickerEdge: Color,
+    /** Traits des hachures d'absence. */
+    val hatch: Color,
+) {
+    /** Teinte de la bande d'en-tête (éclat 2) : 30 % du pastel en clair, 16 % sur le fond sombre. */
+    fun tint(color: StickerColor): Color = if (dark) lerp(background, color.toColor(), 0.16f) else color.tint()
+
+    /** Collines (palier 3) : arrière, avant ; 12 % et 20 % du pastel sur le fond sombre. */
+    fun hills(saturated: Boolean): Pair<Color, Color> = if (!dark) {
+        hillColors(saturated)
+    } else {
+        lerp(background, StickerColor.LAVENDER.toColor(saturated), 0.12f) to lerp(background, StickerColor.PEACH.toColor(saturated), 0.20f)
+    }
+}
+
+val LightPalette = Palette(
+    dark = false,
     background = Background,
-    onBackground = Ink,
-    surface = Color.White,
-    onSurface = Ink,
-    surfaceVariant = Color(0xFFF0F0EA),
-    onSurfaceVariant = Muted,
+    warmBackground = WarmBackground,
+    card = Color.White,
+    chip = Color(0xFFF0F0EA),
+    ink = Ink,
+    muted = Muted,
+    button = Ink,
+    onButton = Color.White,
+    cancelled = CancelledGrey,
+    outline = Ink,
+    stickerEdge = Color.White,
+    hatch = Color(0x333C4048),
 )
 
+val DarkPalette = Palette(
+    dark = true,
+    background = Color(0xFF171B24),
+    warmBackground = Color(0xFF1E1B21),
+    card = Color(0xFF232835),
+    chip = Color(0xFF2E3442),
+    ink = Color(0xFFECEEF3),
+    muted = Color(0xFFA3AABA),
+    button = Color(0xFFC9CDD8),
+    onButton = Color(0xFF171B24),
+    cancelled = Color(0xFF5E6475),
+    outline = Color(0xFFECEEF3),
+    stickerEdge = Color(0xFF171B24),
+    hatch = Color.White.copy(alpha = 0.28f),
+)
+
+val LocalPalette = staticCompositionLocalOf { LightPalette }
+
+/** Couleurs du thème en cours (clair ou sombre). */
+val palette: Palette
+    @Composable @ReadOnlyComposable
+    get() = LocalPalette.current
+
+private fun Palette.colorScheme() = if (dark) {
+    darkColorScheme(
+        primary = button,
+        onPrimary = onButton,
+        secondary = muted,
+        background = background,
+        onBackground = ink,
+        surface = card,
+        onSurface = ink,
+        surfaceVariant = chip,
+        onSurfaceVariant = muted,
+        outline = muted,
+    )
+} else {
+    lightColorScheme(
+        primary = button,
+        onPrimary = onButton,
+        secondary = muted,
+        background = background,
+        onBackground = ink,
+        surface = card,
+        onSurface = ink,
+        surfaceVariant = chip,
+        onSurfaceVariant = muted,
+    )
+}
+
 @Composable
-fun TaskManagerTheme(eclat: EclatTheme = EclatTheme(), content: @Composable () -> Unit) {
+fun TaskManagerTheme(eclat: EclatTheme = EclatTheme(), dark: Boolean = false, content: @Composable () -> Unit) {
+    val p = if (dark) DarkPalette else LightPalette
     // Fondu doux du fond quand il devient plus chaud (« l'éclat qui arrive »).
     val background by animateColorAsState(
-        if (eclat.look.warmBackground) WarmBackground else Background,
+        if (eclat.look.warmBackground) p.warmBackground else p.background,
         animationSpec = tween(800),
         label = "fond",
     )
-    val colors = Colors.copy(background = background)
-    CompositionLocalProvider(LocalEclat provides eclat) {
+    val colors = p.colorScheme().copy(background = background)
+    CompositionLocalProvider(LocalEclat provides eclat, LocalPalette provides p) {
         MaterialTheme(colorScheme = colors, content = content)
     }
 }

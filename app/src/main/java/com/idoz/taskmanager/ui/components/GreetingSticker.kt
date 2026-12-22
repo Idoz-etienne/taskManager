@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.toColor
 
 /**
@@ -35,6 +36,7 @@ fun GreetingSticker(
     contentDescription: String? = null,
 ) {
     val fill = sticker.color.toColor(saturated)
+    val edge = palette.stickerEdge
     val semantics = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
     Canvas(modifier.size(size).rotate(-10f).then(semantics)) {
         val inset = this.size.minDimension * 0.12f
@@ -47,7 +49,7 @@ fun GreetingSticker(
                 drawPath(path, Ink.copy(alpha = 0.18f), style = Stroke(width = border, join = StrokeJoin.Round))
                 drawPath(path, Ink.copy(alpha = 0.18f), style = Fill)
             }
-            drawPath(path, Color.White, style = Stroke(width = border, join = StrokeJoin.Round))
+            drawPath(path, edge, style = Stroke(width = border, join = StrokeJoin.Round))
             drawPath(path, fill, style = Fill)
             drawPath(path, fill.copy(red = fill.red * 0.8f, green = fill.green * 0.8f, blue = fill.blue * 0.8f), style = Stroke(width = 0.8.dp.toPx()))
             val w = inner.width
