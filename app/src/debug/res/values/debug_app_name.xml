@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Variante debug (1.0.0) : nom distinct de la vraie app, installée à côté. -->
 <resources>
-    <string name="app_name">Hokori test</string>
+    <string name="app_name">Hokori-debug</string>
 </resources>

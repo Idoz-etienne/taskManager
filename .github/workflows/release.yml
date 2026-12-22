@@ -3,7 +3,7 @@ name: Release
 # Publie les APK en GitHub Release à chaque nouvelle version arrivée sur main (versionName de
 # app/build.gradle.kts). Une version déjà publiée (tag vX.Y.Z existant) n'est pas republiée.
 # Depuis la 1.0.0 : Hokori-X.Y.Z.apk (release, R8, signé avec la clé secrète HOKORI_*) et
-# Hokori-X.Y.Z-debug.apk (« Hokori test », avec les Outils de test, paquet .debug).
+# Hokori-X.Y.Z-debug.apk (« Hokori-debug », avec les Outils de test, paquet .debug).
 on:
   push:
     branches: [main]

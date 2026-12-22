@@ -29,7 +29,7 @@ Version actuelle : **1.0.0**. Historique des versions : [CHANGELOG.md](CHANGELOG
 
 ## Installer sur le téléphone
 
-**Version publiée** (recommandé) : GitHub › **Releases** › dernière version › `Hokori-X.Y.Z.apk` (la vraie app, signée, depuis la 1.0.0) ou `Hokori-X.Y.Z-debug.apk` (« Hokori test » : app séparée, avec les Outils de test et ses propres données). Le workflow **Release** la publie automatiquement à chaque nouvelle version arrivée sur `main` (notes tirées du [CHANGELOG](CHANGELOG.md)). La télécharger depuis le téléphone, l'ouvrir et autoriser l'installation depuis cette source si Android le demande.
+**Version publiée** (recommandé) : GitHub › **Releases** › dernière version › `Hokori-X.Y.Z.apk` (la vraie app, signée, depuis la 1.0.0) ou `Hokori-X.Y.Z-debug.apk` (« Hokori-debug » : app séparée, avec les Outils de test et ses propres données). Le workflow **Release** la publie automatiquement à chaque nouvelle version arrivée sur `main` (notes tirées du [CHANGELOG](CHANGELOG.md)). La télécharger depuis le téléphone, l'ouvrir et autoriser l'installation depuis cette source si Android le demande.
 
 **Version d'une branche en cours** :
 1. GitHub › onglet **Actions** › workflow **Android** › dernier run vert de la branche voulue.
@@ -39,7 +39,7 @@ Version actuelle : **1.0.0**. Historique des versions : [CHANGELOG.md](CHANGELOG
 
 **Signature** : depuis la 0.13.5, tous les APK debug (CI, Release, Android Studio) sont signés avec la même clé de debug, `keystore/debug.keystore` (publique par choix, mot de passe `android`). Les versions jusqu'à la 0.13.4 avaient chacune une clé différente : pour passer à la 0.13.5, exporter, désinstaller, installer, importer (une dernière fois).
 
-**1.0.0, APK release signé** : `Hokori-X.Y.Z.apk` est réduit par R8 et signé avec une clé de release secrète (secrets GitHub `HOKORI_KEYSTORE_BASE64`, `HOKORI_KEYSTORE_PASSWORD`, `HOKORI_KEY_ALIAS`, `HOKORI_KEY_PASSWORD`, jamais dans le dépôt). L'APK debug a désormais le paquet `com.idoz.taskmanager.debug` et s'appelle « Hokori test » : il s'installe à côté. Pour passer de la 0.14.x (debug) à la 1.0.0 (release) : exporter, désinstaller l'ancienne Hokori, installer `Hokori-1.0.0.apk`, importer (une dernière fois).
+**1.0.0, APK release signé** : `Hokori-X.Y.Z.apk` est réduit par R8 et signé avec une clé de release secrète (secrets GitHub `HOKORI_KEYSTORE_BASE64`, `HOKORI_KEYSTORE_PASSWORD`, `HOKORI_KEY_ALIAS`, `HOKORI_KEY_PASSWORD`, jamais dans le dépôt). L'APK debug a désormais le paquet `com.idoz.taskmanager.debug` et s'appelle « Hokori-debug » : il s'installe à côté. Pour passer de la 0.14.x (debug) à la 1.0.0 (release) : exporter, désinstaller l'ancienne Hokori, installer `Hokori-1.0.0.apk`, importer (une dernière fois).
 
 **Avec Android Studio ou le SDK** (JDK 17 + SDK Android 36) : brancher le téléphone en débogage USB, puis `./gradlew :app:installDebug`.
 

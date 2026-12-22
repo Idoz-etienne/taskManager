@@ -241,6 +241,6 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 ## 1.0.0 : première version signée (lot B, B11)
 
-- `app/build.gradle.kts` : `signingConfigs.release` créé seulement si `HOKORI_KEYSTORE_FILE` est défini (CI : secret `HOKORI_KEYSTORE_BASE64` décodé) ; release `isMinifyEnabled` + `isShrinkResources` (R8, `-dontobfuscate` dans `proguard-rules.pro` pour des traces lisibles) ; debug `applicationIdSuffix = ".debug"`, nom « Hokori test » (`src/debug/res/values/debug_app_name.xml`), raccourci Outils de test vers le paquet `.debug`.
+- `app/build.gradle.kts` : `signingConfigs.release` créé seulement si `HOKORI_KEYSTORE_FILE` est défini (CI : secret `HOKORI_KEYSTORE_BASE64` décodé) ; release `isMinifyEnabled` + `isShrinkResources` (R8, `-dontobfuscate` dans `proguard-rules.pro` pour des traces lisibles) ; debug `applicationIdSuffix = ".debug"`, nom « Hokori-debug » (`src/debug/res/values/debug_app_name.xml`), raccourci Outils de test vers le paquet `.debug`.
 - `release.yml` publie `Hokori-X.Y.Z.apk` (release signée) et `Hokori-X.Y.Z-debug.apk`, et échoue si la release n'est pas signée ou l'est avec la clé de debug.
 - `update_test.sh` : paquets précédent/nouveau en paramètres (changement de paquet = nouvelle app à côté, avertissement), variante non débogable sans inspection de la base ; le job installe aussi l'APK release signé (par-dessus la Release précédente quand elle en a un).

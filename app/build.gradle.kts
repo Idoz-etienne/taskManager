@@ -46,7 +46,7 @@ android {
 
     buildTypes {
         debug {
-            // 1.0.0 : l'APK debug (avec les Outils de test) devient une app à part, « Hokori test »,
+            // 1.0.0 : l'APK debug (avec les Outils de test) devient une app à part, « Hokori-debug »,
             // installable à côté de la vraie, avec ses propres données.
             applicationIdSuffix = ".debug"
         }
