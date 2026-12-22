@@ -3,6 +3,7 @@ package com.idoz.taskmanager.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.ui.backup.BackupViewModel
 import com.idoz.taskmanager.ui.backup.ExportResult
@@ -11,7 +12,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -29,16 +29,16 @@ import kotlin.test.assertTrue
 class BackupViewModelTest {
 
     private val env = TestEnv()
+    private val vms = ViewModels()
     private lateinit var vm: BackupViewModel
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = BackupViewModel(env.repository, "0.2.0")
+        vm = vms.track(BackupViewModel(env.repository, "0.2.0"))
     }
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun awaitResult() = runBlocking { withTimeout(5_000) { vm.state.first { it.result != null } }.result }

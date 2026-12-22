@@ -3,6 +3,7 @@ package com.idoz.taskmanager.increment10
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.DatePick
 import com.idoz.taskmanager.core.DateSpan
@@ -18,7 +19,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -41,17 +41,17 @@ import kotlin.test.assertTrue
 class TaskFormIncrement10Test {
 
     private val env = TestEnv()
+    private val vms = ViewModels()
     private lateinit var vm: CreateTaskViewModel
     private fun d(day: Int) = LocalDate.of(2026, 12, day)
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = CreateTaskViewModel(env.repository)
+        vm = vms.track(CreateTaskViewModel(env.repository))
     }
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun await(predicate: (CreateTaskUiState) -> Boolean) = runBlocking {
