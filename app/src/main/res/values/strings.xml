@@ -402,4 +402,9 @@
     <string name="history_show_all">Tout afficher</string>
     <string name="history_ahead">en avance</string>
     <string name="history_caught_up">rattrapée</string>
+    <!-- Apparence (F8) -->
+    <string name="settings_appearance">Apparence</string>
+    <string name="settings_appearance_system">Comme le téléphone</string>
+    <string name="settings_appearance_light">Clair</string>
+    <string name="settings_appearance_dark">Sombre</string>
 </resources>

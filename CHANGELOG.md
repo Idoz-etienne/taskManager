@@ -2,6 +2,14 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.7.0] – thème sombre (F8)
+
+**Nouveau**
+- **Réglages › Apparence** : « Comme le téléphone » (par défaut), « Clair » ou « Sombre ». Tous les écrans ont une version sombre : fond bleu nuit, cartes un peu plus claires, texte clair.
+- Les gommettes, les badges, le vert « fait » et le rouge « manqué » gardent leurs couleurs ; la gommette de l'accueil a un liseré sombre ; la bande d'en-tête et les collines de l'éclat sont assombries ; les hachures d'absence passent en blanc translucide.
+
+**Non exporté** : l'apparence n'est pas dans la sauvegarde JSON (comme les réglages de notification). **Base** : inchangée (v8). **Sauvegarde** : inchangée (format 7).
+
 ## [1.6.0] – historique d'une tâche (F3)
 
 **Nouveau**

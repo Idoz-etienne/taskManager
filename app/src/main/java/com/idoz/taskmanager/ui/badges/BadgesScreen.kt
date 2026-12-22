@@ -40,15 +40,21 @@ import com.idoz.taskmanager.core.BadgeCell
 import com.idoz.taskmanager.core.BadgeFamily
 import com.idoz.taskmanager.core.BadgeYear
 import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.palette
+import androidx.compose.runtime.ReadOnlyComposable
 
 const val TAG_BADGES_COUNT = "badges_count"
 const val TAG_BADGES_HERITAGE = "badges_heritage"
 const val TAG_BADGES_PAST = "badges_past"
 
-internal val BadgeMuted = Color(0xFF5B6273)
-internal val BadgeBorder = Color(0xFFE1E4EA)
-internal val BadgeChip = Color(0xFFEEF1F6)
-internal val ButtonBorder = Color(0xFFC9CDD6)
+internal val BadgeMuted: Color
+    @Composable @ReadOnlyComposable get() = palette.note
+internal val BadgeBorder: Color
+    @Composable @ReadOnlyComposable get() = if (palette.dark) palette.chip else Color(0xFFE1E4EA)
+internal val BadgeChip: Color
+    @Composable @ReadOnlyComposable get() = palette.field
+internal val ButtonBorder: Color
+    @Composable @ReadOnlyComposable get() = palette.border
 
 /** Tag d'une case de la galerie : « badge_S01_2027 » (année 0 = Héritage). */
 fun badgeTag(code: String, year: Int) = "badge_${code}_$year"
@@ -71,9 +77,9 @@ fun BadgesScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
-            Text(stringResource(R.string.common_back), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text(stringResource(R.string.common_back), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = palette.ink)
         }
-        Text(stringResource(R.string.badges_title), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+        Text(stringResource(R.string.badges_title), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = palette.ink)
         val g = gallery ?: return@Column
         val series = if (year == null) g.current else g.past.firstOrNull { it.year == year } ?: return@Column
         YearHeader(series)
@@ -101,7 +107,7 @@ private fun YearHeader(series: BadgeYear) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
-        Text("${series.year}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+        Text("${series.year}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = palette.ink)
         Text(
             stringResource(if (series.earnedCount > 1) R.string.badges_count_many else R.string.badges_count_one, series.earnedCount, series.total),
             fontSize = 15.sp,
@@ -169,7 +175,7 @@ private fun Grid(cells: List<BadgeCell>, dark: Boolean, onOpen: (BadgeCell) -> U
                                 lineHeight = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
-                                color = if (dark) Color.White else Ink,
+                                color = if (dark) Color.White else palette.ink,
                             )
                         }
                     }
@@ -192,7 +198,7 @@ private fun PastYear(series: BadgeYear, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
+        color = palette.card,
         border = BorderStroke(1.dp, BadgeBorder),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(TAG_BADGES_PAST),
     ) {
@@ -208,12 +214,13 @@ private fun PastYear(series: BadgeYear, onClick: () -> Unit) {
                     append(count)
                 },
                 fontSize = 15.sp,
-                color = Ink,
+                color = palette.ink,
             )
             Text("›", fontSize = 15.sp, color = BadgeMuted)
         }
     }
 }
 
+@Composable
 internal fun Modifier.card() =
-    background(Color.White, RoundedCornerShape(16.dp)).border(1.dp, BadgeBorder, RoundedCornerShape(16.dp))
+    background(palette.card, RoundedCornerShape(16.dp)).border(1.dp, BadgeBorder, RoundedCornerShape(16.dp))

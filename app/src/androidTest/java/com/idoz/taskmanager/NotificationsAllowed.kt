@@ -34,6 +34,8 @@ class NotificationsAllowed : TestRule {
             app.settings.setReminderWhen(com.idoz.taskmanager.data.ReminderWhen.MORNING)
             app.settings.setReminderFixed(java.time.LocalTime.of(9, 30))
             app.settings.setShiftNotices(true)
+            // F8 : scénarios en clair, quel que soit le mode du téléphone de test.
+            app.settings.setAppearance(com.idoz.taskmanager.data.Appearance.LIGHT)
             base.evaluate()
         }
     }
