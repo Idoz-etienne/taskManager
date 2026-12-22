@@ -28,10 +28,11 @@ import java.time.Instant
  * (même règle). Absents = rien de rattrapé, jour de manque déduit.
  * F5 (1.4.0) : `seasonMonths` (masque des mois, 0 = toute l'année) et `resumeOn` (tâche, pause) ;
  * version 7 (même règle). Absents = toute l'année, sans pause.
+ * Éclat, palier 7 (1.10.0) : `highest` peut dépasser 6 ; version 8 (même règle).
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 7
+    const val FORMAT_VERSION = 8
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 

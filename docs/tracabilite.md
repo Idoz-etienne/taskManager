@@ -419,3 +419,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `ui.HomeViewModelTest` (tout est fait) | Carte après la dernière coche seulement, tâches faites du jour, « Annuler » retire la carte |
 | `AllDoneScenarioTest` | Carte et « Faite à 9 h 12 » sur l'accueil ; créneau en cours proposé dessous |
 | M95 (manuel) | Rendu réel, clair et sombre |
+
+## Étincelles à la coche (éclat, palier 7) (1.10.0)
+
+| Test | Couvre |
+|---|---|
+| `core` `EclatTest` | Seuil 25, « Éclat 5 », pas d'étincelles avant |
+| `EclatPaliersScenarioTest` (palier 7) | Coche normale et aucune étincelle, animations coupées |
+| M96 (manuel) | Rendu réel, clair et sombre |

@@ -22,6 +22,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -102,6 +103,8 @@ fun HomeScreen(
     var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val sparks = rememberSparks()
+    val sparksOn = LocalEclat.current.look.sparks
     val cancelLabel = stringResource(R.string.common_cancel)
     val catchUpMessage = stringResource(R.string.home_catch_up_message)
 
@@ -245,10 +248,12 @@ fun HomeScreen(
             item {
                 // Glisser horizontalement sur le calendrier : période précédente / suivante (incrément 7).
                 Box(Modifier.testTag(TAG_CALENDAR).swipePeriod(onPrevious = viewModel::previous, onNext = viewModel::next)) {
-                    if (state.view == PeriodKind.MONTH) {
-                        MonthGridView(state.days, state.month, state.today, onDayClick = { selectedDay = it })
-                    } else {
-                        WeekStrip(state.days, state.today, onDayClick = { selectedDay = it })
+                    CompositionLocalProvider(LocalSparks provides sparks) {
+                        if (state.view == PeriodKind.MONTH) {
+                            MonthGridView(state.days, state.month, state.today, onDayClick = { selectedDay = it })
+                        } else {
+                            WeekStrip(state.days, state.today, onDayClick = { selectedDay = it })
+                        }
                     }
                 }
             }
@@ -304,7 +309,8 @@ fun HomeScreen(
                     item = item,
                     late = Planner.isLate(item, state.today),
                     daysLeft = Planner.daysLeft(item, state.today),
-                    onDone = {
+                    onDone = { center ->
+                        if (look.sparks) sparks.burst(center, SparkStyle.GOLD)
                         viewModel.markDone(item.occurrenceId)
                         scope.launch {
                             snackbar.currentSnackbarData?.dismiss()
@@ -326,6 +332,7 @@ fun HomeScreen(
                 items(state.doneToday, key = { "faite-${it.occurrenceId}" }) { DoneTodayRow(it) }
             }
         }
+        SparkOverlay(sparks)
         }
     }
 
@@ -339,6 +346,10 @@ fun HomeScreen(
             onMarkDone = { occ ->
                 selectedDay = null
                 viewModel.markDone(occ.occurrenceId, fromDay = day.date)
+                if (sparksOn) scope.launch {
+                    delay(150) // la gommette est passée au vert, à sa place définitive
+                    sparks.burstAt(occ.occurrenceId, SparkStyle.GOLD)
+                }
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
                     val result = snackbar.showSnackbar(

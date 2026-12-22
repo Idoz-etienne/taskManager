@@ -178,7 +178,7 @@ class Increment12ScenarioTest {
     @Test
     fun annonce_dans_la_popin_de_badge() {
         app.badgePopins = true
-        runBlocking { repository.badges.unlockAll() } // 24 badges et plus : palier 6
+        runBlocking { repository.badges.unlockAll() } // 24 badges et plus : palier 6 au moins
         launch()
         waitForTag(TAG_BADGE_POPIN)
         waitForTag(TAG_POPIN_ECLAT)
@@ -187,9 +187,10 @@ class Increment12ScenarioTest {
         waitGone(TAG_BADGE_POPIN)
         waitForTag(TAG_GREETING_STICKER)
         compose.onNodeWithTag(TAG_ECLAT_BANNER).assertDoesNotExist()
-        assertEquals(6, app.settings.eclatAnnounced.value)
-        assertEquals(6, app.settings.eclatHighest.value)
-        compose.waitUntil(5_000) { app.settings.eclatAnimated.value == 6 } // animation jouée une fois
+        val reached = app.settings.eclatHighest.value
+        assertTrue(reached >= 6, "palier $reached")
+        assertEquals(reached, app.settings.eclatAnnounced.value)
+        compose.waitUntil(5_000) { app.settings.eclatAnimated.value == reached } // animation jouée une fois
     }
 
     /** Sauvegarde : retirée du menu, ouverte depuis les Réglages. */

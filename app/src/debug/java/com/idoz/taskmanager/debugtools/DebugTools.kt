@@ -164,7 +164,7 @@ class DebugTools(
         userSettings?.resetEclat()
     }
 
-    /** Éclat (ECL-10) : force un palier de 0 à 6 pour voir chaque rendu, ou null pour le calcul normal. */
+    /** Éclat (ECL-10) : force un palier de 0 au dernier codé pour voir chaque rendu, ou null pour le calcul normal. */
     fun forceEclat(palier: Int?) {
         userSettings?.setEclatForced(palier?.coerceIn(0, com.idoz.taskmanager.core.Eclat.MAX_PALIER))
     }

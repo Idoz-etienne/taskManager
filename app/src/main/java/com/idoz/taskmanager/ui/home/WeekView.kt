@@ -181,6 +181,7 @@ private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClic
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StickerView(
                             entry.sticker,
+                            modifier = Modifier.sparkAnchor(entry.occurrenceId),
                             status = entry.status,
                             size = 16.dp,
                             contentDescription = entry.taskName,

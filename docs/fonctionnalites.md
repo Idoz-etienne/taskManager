@@ -305,3 +305,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - Première pièce des paliers 7 à 16 de l'éclat (maquette https://claude.ai/artifact/9HKhuNHwcQFFNDBSsZwuFz) : le message est pour tous, son animation viendra au palier 8.
 - `core` : `DayDone.isAllDone` (règle S08 des badges, plus : un créneau en retard ou à son dernier jour retient le message).
 - `app` : `TaskRepository.observeDoneOn` (faites entre 4 h et 4 h, rattrapages et prises d'avance compris) ; `HomeUiState.allDone` et `doneToday` ; `AllDoneCard`, `DoneTodayRow`.
+
+## 1.10.0 : étincelles à la coche (éclat, palier 7)
+
+- `core` : `Eclat.MAX_PALIER` suit le dernier palier codé (7 ici) ; un palier n'est annoncé que s'il montre quelque chose.
+- `app` : `Sparks.kt` ; un calque par-dessus l'accueil, car la ligne cochée peut disparaître avant la fin. Depuis la fenêtre du jour, elles partent de la gommette du calendrier (`sparkAnchor`).

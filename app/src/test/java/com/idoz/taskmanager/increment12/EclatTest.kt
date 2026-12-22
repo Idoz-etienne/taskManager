@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.core.Eclat
 import com.idoz.taskmanager.core.EclatElement
 import com.idoz.taskmanager.core.EclatLook
 import com.idoz.taskmanager.core.FixedClock
@@ -100,7 +101,7 @@ class EclatTest {
         settings.raiseEclatHighest(2)
         assertEquals(4, settings.eclatHighest.value)
         settings.raiseEclatHighest(99)
-        assertEquals(6, settings.eclatHighest.value)
+        assertEquals(Eclat.MAX_PALIER, settings.eclatHighest.value)
         settings.resetEclat()
         assertEquals(0, settings.eclatHighest.value)
         assertEquals(0, settings.eclatAnnounced.value)
@@ -196,7 +197,7 @@ class EclatTest {
         settings.raiseEclatHighest(5)
         val json = runBlocking { repo.exportJson("0.12.0", settings.preferences()) }
         val root = JSONObject(json)
-        assertEquals(7, root.getInt("formatVersion")) // version 7 depuis la 1.4.0 (saison et pause, F5)
+        assertEquals(com.idoz.taskmanager.data.BackupFormat.FORMAT_VERSION, root.getInt("formatVersion"))
         assertEquals("Camille", root.getJSONObject("preferences").getString("firstName"))
 
         val parsed = assertIs<ImportParse.Valid>(BackupFormat.parse(json)).data
@@ -233,7 +234,7 @@ class EclatTest {
         val repo = TaskRepository(env.db, FixedClock(DEMO_DAY), badgeRandom = Random(1))
         val json = runBlocking { repo.exportJson("0.11.0") } // sans réglages
         assertNull(assertIs<ImportParse.Valid>(BackupFormat.parse(json)).data.preferences)
-        val bad = JSONObject(json).put("preferences", JSONObject().put("eclat", JSONObject().put("highest", 9)))
+        val bad = JSONObject(json).put("preferences", JSONObject().put("eclat", JSONObject().put("highest", Eclat.MAX_PALIER + 1)))
         assertIs<ImportParse.Invalid>(BackupFormat.parse(bad.toString()))
         val unknown = JSONObject(json).put("preferences", JSONObject().put("eclat", JSONObject().put("headerTint", "VERT")))
         assertIs<ImportParse.Invalid>(BackupFormat.parse(unknown.toString()))

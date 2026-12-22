@@ -10,8 +10,8 @@ import kotlin.test.assertTrue
 class EclatTest {
 
     @Test
-    fun `ECL-01 seuils 2 5 8 12 16 20`() {
-        val expected = mapOf(0 to 0, 1 to 0, 2 to 1, 4 to 1, 5 to 2, 7 to 2, 8 to 3, 11 to 3, 12 to 4, 15 to 4, 16 to 5, 19 to 5, 20 to 6, 80 to 6)
+    fun `ECL-01 seuils de chaque palier`() {
+        val expected = mapOf(0 to 0, 1 to 0, 2 to 1, 4 to 1, 5 to 2, 7 to 2, 8 to 3, 11 to 3, 12 to 4, 15 to 4, 16 to 5, 19 to 5, 20 to 6, 24 to 6, 25 to 7, 200 to Eclat.MAX_PALIER)
         expected.forEach { (badges, palier) -> assertEquals(palier, Eclat.palierFor(badges), "$badges badges") }
     }
 
@@ -19,7 +19,8 @@ class EclatTest {
     fun `ECL-01 le palier ne redescend jamais`() {
         assertEquals(4, Eclat.reached(badges = 3, highest = 4), "import d'une sauvegarde plus ancienne")
         assertEquals(5, Eclat.reached(badges = 16, highest = 2))
-        assertEquals(6, Eclat.reached(badges = 0, highest = 9), "valeur hors bornes ramenée au palier 6")
+        assertEquals(Eclat.MAX_PALIER, Eclat.reached(badges = 0, highest = 99), "valeur hors bornes ramenée au dernier palier")
+        assertEquals(Eclat.MAX_PALIER, Eclat.THRESHOLDS.size)
         assertEquals(0, Eclat.reached(badges = 0, highest = -1))
     }
 
@@ -29,7 +30,7 @@ class EclatTest {
         assertEquals(0, Eclat.shown(enabled = false, reached = 5, forced = 3))
         assertEquals(5, Eclat.shown(enabled = true, reached = 5))
         assertEquals(2, Eclat.shown(enabled = true, reached = 5, forced = 2))
-        assertEquals(6, Eclat.shown(enabled = true, reached = 0, forced = 12))
+        assertEquals(Eclat.MAX_PALIER, Eclat.shown(enabled = true, reached = 0, forced = 99))
     }
 
     @Test
@@ -77,6 +78,14 @@ class EclatTest {
         assertEquals("Nouveau : vous pouvez choisir le fond du bas de l'accueil dans Réglages.", p5.detail)
         assertEquals(6, Eclat.announcedAfter(reached = 6, announced = 0))
         assertEquals(4, Eclat.announcedAfter(reached = 2, announced = 4))
+    }
+
+    @Test
+    fun `palier 7 - etincelles a la coche, eclat 5`() {
+        assertFalse(EclatLook(6).sparks)
+        assertTrue(EclatLook(7).sparks)
+        assertEquals(5, EclatLook(7).level)
+        assertNull(Eclat.announcement(enabled = true, reached = 7, announced = 6)!!.detail, "rien à choisir")
     }
 
     @Test
