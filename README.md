@@ -5,7 +5,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 *Hokori* (誇り / 埃) veut dire à la fois « fierté » et « poussière » en japonais : la poussière, c'est la tâche ; la fierté, c'est de l'avoir faite.
 ## En bref
 
-Version actuelle : **0.14.5**. Historique des versions : [CHANGELOG.md](CHANGELOG.md) ; détail incrément par incrément : [docs/fonctionnalites.md](docs/fonctionnalites.md).
+Version actuelle : **1.0.0**. Historique des versions : [CHANGELOG.md](CHANGELOG.md) ; détail incrément par incrément : [docs/fonctionnalites.md](docs/fonctionnalites.md).
 
 - **Tâches** : date fixe ou créneau, récurrence (semaines, mois), date ferme ou flexible, faisable hors domicile ou non, catégories, une gommette forme × couleur par tâche.
 - **Accueil** : semaine ou mois, liste « À faire aujourd'hui », cocher d'un geste, prendre de l'avance, rattraper une tâche manquée pendant 7 jours. La journée commence à 4 h.
@@ -29,7 +29,7 @@ Version actuelle : **0.14.5**. Historique des versions : [CHANGELOG.md](CHANGELO
 
 ## Installer sur le téléphone
 
-**Version publiée** (recommandé) : GitHub › **Releases** › dernière version › `Hokori-X.Y.Z-debug.apk`. Le workflow **Release** la publie automatiquement à chaque nouvelle version arrivée sur `main` (notes tirées du [CHANGELOG](CHANGELOG.md)). La télécharger depuis le téléphone, l'ouvrir et autoriser l'installation depuis cette source si Android le demande.
+**Version publiée** (recommandé) : GitHub › **Releases** › dernière version › `Hokori-X.Y.Z.apk` (la vraie app, signée, depuis la 1.0.0) ou `Hokori-X.Y.Z-debug.apk` (« Hokori-debug » : app séparée, avec les Outils de test et ses propres données). Le workflow **Release** la publie automatiquement à chaque nouvelle version arrivée sur `main` (notes tirées du [CHANGELOG](CHANGELOG.md)). La télécharger depuis le téléphone, l'ouvrir et autoriser l'installation depuis cette source si Android le demande.
 
 **Version d'une branche en cours** :
 1. GitHub › onglet **Actions** › workflow **Android** › dernier run vert de la branche voulue.
@@ -38,6 +38,8 @@ Version actuelle : **0.14.5**. Historique des versions : [CHANGELOG.md](CHANGELO
 4. Une nouvelle version s'installe **par-dessus** la précédente : les données sont conservées (migrations de base testées, et la CI installe chaque nouvel APK par-dessus la dernière Release). Ne pas désinstaller avant, sinon les données sont perdues (pensez à Réglages › Sauvegarde › Exporter).
 
 **Signature** : depuis la 0.13.5, tous les APK debug (CI, Release, Android Studio) sont signés avec la même clé de debug, `keystore/debug.keystore` (publique par choix, mot de passe `android`). Les versions jusqu'à la 0.13.4 avaient chacune une clé différente : pour passer à la 0.13.5, exporter, désinstaller, installer, importer (une dernière fois).
+
+**1.0.0, APK release signé** : `Hokori-X.Y.Z.apk` est réduit par R8 et signé avec une clé de release secrète (secrets GitHub `HOKORI_KEYSTORE_BASE64`, `HOKORI_KEYSTORE_PASSWORD`, `HOKORI_KEY_ALIAS`, `HOKORI_KEY_PASSWORD`, jamais dans le dépôt). L'APK debug a désormais le paquet `com.idoz.taskmanager.debug` et s'appelle « Hokori-debug » : il s'installe à côté. Pour passer de la 0.14.x (debug) à la 1.0.0 (release) : exporter, désinstaller l'ancienne Hokori, installer `Hokori-1.0.0.apk`, importer (une dernière fois).
 
 **Avec Android Studio ou le SDK** (JDK 17 + SDK Android 36) : brancher le téléphone en débogage USB, puis `./gradlew :app:installDebug`.
 
