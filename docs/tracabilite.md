@@ -482,3 +482,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `FinaleAfterDebugDayTest` | Palier 8 : fin de journée à chaque « +1 jour » des Outils de test |
 | `EclatPaliersScenarioTest` (palier 15) | Formulaire décoré |
 | M102 (manuel) | Rendu réel, clair et sombre |
+
+## Coche, soleil et vagues (1.15.0)
+
+| Test | Couvre |
+|---|---|
+| `EclatPaliersScenarioTest` (palier 7) | Coche au bout du glissement, squelette, « Annuler » pendant les étincelles |
+| `EclatPaliersScenarioTest` (palier 8) | Soleil et vagues joués jusqu'au bout |
+| `LeavingRowTest` | La tâche cochée garde sa place, une seule fois |
+| `DarkPaletteTest` | Vagues aux 8 couleurs de l'en-tête, textes lisibles |

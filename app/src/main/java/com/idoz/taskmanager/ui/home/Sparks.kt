@@ -59,8 +59,8 @@ data class SparkStyle(val shape: StickerShape?, val fill: Color, val edge: Color
 
 /**
  * Étincelles à la coche (éclat 5, palier 7, maquette validée le 21 déc.) : cinq petites étincelles
- * autour de la gommette, puis un fondu. Ligne glissée : dessinées par la ligne, au rythme du
- * glissement (voir SwipeToDoneRow). Fenêtre du jour : autour de la gommette du calendrier, en 0,8 s,
+ * autour de la gommette, puis un fondu. Ligne glissée : plus grandes, sur le squelette de la tâche
+ * une fois le glissement fini (voir SwipeToDoneRow). Fenêtre du jour : autour de la gommette du calendrier, en 0,8 s,
  * par-dessus l'accueil ([SparkOverlay]). Rien si les animations sont coupées.
  */
 class Sparks internal constructor(private val animated: () -> Boolean) {
@@ -123,7 +123,7 @@ fun SparkOverlay(sparks: Sparks, modifier: Modifier = Modifier) {
 private const val SPARKS_MILLIS = 800
 
 /** Étincelle : centre par rapport à celui de la gommette, et taille, en dp (maquette). */
-private data class Spark(val x: Float, val y: Float, val size: Float)
+internal data class Spark(val x: Float, val y: Float, val size: Float)
 
 private val SPARKS = listOf(
     Spark(-12f, -11f, 14f),
@@ -133,9 +133,18 @@ private val SPARKS = listOf(
     Spark(-1f, 20f, 8f),
 )
 
+/** Coche en glissant (maquette validée le 22 déc.) : environ une fois et demie plus grandes. */
+internal val ROW_SPARKS = listOf(
+    Spark(-15f, -14f, 21f),
+    Spark(17f, -22f, 15f),
+    Spark(25f, 11f, 18f),
+    Spark(-21f, 17f, 14f),
+    Spark(2f, 25f, 13f),
+)
+
 /** [progress] de 0 à 1 : elles jaillissent l'une après l'autre, s'écartent un peu, puis s'effacent. */
-internal fun DrawScope.drawSparks(center: Offset, style: SparkStyle, progress: Float) {
-    SPARKS.forEachIndexed { i, s ->
+internal fun DrawScope.drawSparks(center: Offset, style: SparkStyle, progress: Float, sparks: List<Spark> = SPARKS) {
+    sparks.forEachIndexed { i, s ->
         val p = ((progress - i * 0.05f) / 0.8f).coerceIn(0f, 1f)
         if (p <= 0f || p >= 1f) return@forEachIndexed
         val grow = (p / 0.3f).coerceAtMost(1f)

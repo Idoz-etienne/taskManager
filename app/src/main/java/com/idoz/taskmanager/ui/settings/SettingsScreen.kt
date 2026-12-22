@@ -300,7 +300,7 @@ private fun EclatSection(
                                 role = Role.RadioButton
                             },
                     ) {
-                        BackdropPreview(option, Modifier.fillMaxWidth().height(70.dp), vivid = look.vividDecor)
+                        BackdropPreview(option, com.idoz.taskmanager.ui.theme.LocalEclat.current.headerTint, Modifier.fillMaxWidth().height(70.dp), vivid = look.vividDecor)
                         Text(
                             label,
                             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,

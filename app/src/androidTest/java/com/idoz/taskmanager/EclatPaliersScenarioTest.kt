@@ -36,6 +36,7 @@ import com.idoz.taskmanager.ui.home.TAG_ALL_DONE
 import com.idoz.taskmanager.ui.home.TAG_CALENDAR
 import com.idoz.taskmanager.ui.home.TAG_CALENDAR_GRADIENT
 import com.idoz.taskmanager.ui.home.TAG_ECLAT_DECOR
+import com.idoz.taskmanager.ui.home.TAG_DONE_SKELETON
 import com.idoz.taskmanager.ui.home.TAG_FINALE
 import com.idoz.taskmanager.ui.home.TAG_SPARKS
 import com.idoz.taskmanager.ui.settings.TAG_ECLAT_LEVEL
@@ -88,6 +89,7 @@ class EclatPaliersScenarioTest {
         db.close()
         app.badgePopins = false
         app.settings.setEclatForced(null)
+        app.settings.setFinale(EclatFinale.STICKERS)
         setAnimations(on = false)
     }
 
@@ -156,7 +158,7 @@ class EclatPaliersScenarioTest {
 
     /**
      * Palier 7, retour de test du 22 déc. : la ligne glisse jusqu'au bout avant que la tâche soit
-     * cochée (les étincelles l'accompagnent) ; « Annuler » la remet à sa place, sans la recocher.
+     * cochée (son squelette reste ensuite) ; « Annuler » la remet à sa place, sans la recocher.
      */
     @Test
     fun palier_7_la_ligne_finit_de_glisser_avant_la_coche() {
@@ -169,7 +171,12 @@ class EclatPaliersScenarioTest {
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
         assertEquals(OccurrenceStatus.TODO, status(), "encore en train de glisser")
-        assertTrue(stepUntil(TAG_ALL_DONE), "cochée une fois au bout")
+        // Puis son squelette reste le temps des étincelles, avant la carte « Tout est fait ».
+        assertTrue(stepUntil(TAG_DONE_SKELETON), "squelette une fois au bout")
+        compose.onNodeWithTag(TAG_ALL_DONE).assertDoesNotExist()
+        compose.onNodeWithText("Balai").assertDoesNotExist()
+        assertTrue(stepUntil(TAG_ALL_DONE), "carte une fois les étincelles finies")
+        compose.onNodeWithTag(TAG_DONE_SKELETON).assertDoesNotExist()
         assertEquals(OccurrenceStatus.DONE, status())
         compose.mainClock.autoAdvance = true
         compose.onNodeWithText("Annuler").performClick()
@@ -177,6 +184,54 @@ class EclatPaliersScenarioTest {
         waitForText("Balai")
         compose.waitForIdle()
         assertEquals(OccurrenceStatus.TODO, status())
+    }
+
+    /** « Annuler » pendant les étincelles : la ligne revient entière, et se recoche. */
+    @Test
+    fun palier_7_annuler_pendant_les_etincelles() {
+        setAnimations(on = true)
+        fun status() = runBlocking { repository.observeBetween(today, today).first().single().status }
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
+        noMoreBadges()
+        launchAt(7)
+        waitForText("Balai")
+        compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
+        assertTrue(stepUntil(TAG_DONE_SKELETON), "squelette")
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("Annuler").performClick()
+        compose.mainClock.autoAdvance = true
+        waitForText("Balai")
+        compose.waitUntil(5_000) { status() == OccurrenceStatus.TODO }
+        compose.onNodeWithTag(TAG_DONE_SKELETON).assertDoesNotExist()
+        compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
+        waitForTag(TAG_ALL_DONE)
+        compose.waitUntil(5_000) { status() == OccurrenceStatus.DONE }
+    }
+
+    /** Palier 8 : le soleil et les vagues se jouent aussi du début à la fin (3,6 et 5,5 s). */
+    @Test
+    fun palier_8_soleil_jusqu_au_bout() = finaleToTheEnd(EclatFinale.SUN)
+
+    @Test
+    fun palier_8_vagues_jusqu_au_bout() {
+        setAnimations(on = true)
+        app.settings.setFinale(EclatFinale.HILLS)
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
+        noMoreBadges()
+        launchAt(8)
+        waitForText("Balai")
+        compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
+        waitForTag(TAG_ALL_DONE)
+        compose.waitUntil(15_000) { app.settings.finalePlayedOn.value == today }
+    }
+
+    private fun finaleToTheEnd(finale: EclatFinale) {
+        setAnimations(on = true)
+        app.settings.setFinale(finale)
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
+        noMoreBadges()
+        launchAt(8)
+        finishDayWith("Balai")
     }
 
     private fun openStats() {

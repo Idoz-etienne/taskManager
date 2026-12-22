@@ -74,10 +74,6 @@ fun StickerColor.tint(): Color = when (this) {
     StickerColor.MAUVE -> Color(0xFFF0E2EB)
 }
 
-/** Collines pastel du bas de l'accueil (palier 3) : arrière (lavande) et avant (pêche) ; un peu plus vives au palier 5. */
-fun hillColors(saturated: Boolean): Pair<Color, Color> =
-    if (saturated) Color(0xFFEFE7FA) to Color(0xFFFCE9DC) else Color(0xFFF1EDF7) to Color(0xFFFBEFE6)
-
 /**
  * Éclat affiché (incrément 12) : ce que montre le palier, la gommette de l'accueil et la teinte de
  * l'en-tête. Lu par la gommette ([com.idoz.taskmanager.ui.components.StickerView]) et l'accueil.
@@ -204,16 +200,18 @@ data class Palette(
         return if (dark) lerp(band, color.toColor(), 0.4f).copy(alpha = 0.4f) else band.shade(0.64f).copy(alpha = 0.4f)
     }
 
-    /** Collines (palier 3) : arrière, avant ; 12 % et 20 % du pastel sur le fond sombre. */
-    fun hills(saturated: Boolean, vivid: Boolean = false): Pair<Color, Color> = if (!dark) {
-        if (vivid) Color(0xFFDDCDF7) to Color(0xFFFAD2B8) else hillColors(saturated)
-    } else {
-        // Palier 10 : 20 % et 28 %.
-        if (vivid) {
-            background.mix(StickerColor.LAVENDER.toColor(saturated), 0.20f) to background.mix(StickerColor.PEACH.toColor(saturated), 0.28f)
-        } else {
-            lerp(background, StickerColor.LAVENDER.toColor(saturated), 0.12f) to lerp(background, StickerColor.PEACH.toColor(saturated), 0.20f)
+    /**
+     * Vagues du bas (palier 3) : deux tons de la couleur de l'en-tête, arrière puis avant (maquette validée
+     * le 22 déc.), plus soutenus au palier 5 puis au palier 10.
+     */
+    fun waves(color: StickerColor, saturated: Boolean, vivid: Boolean = false): Pair<Color, Color> {
+        val (back, front) = when {
+            vivid -> if (dark) 0.17f to 0.28f else 0.40f to 0.64f
+            saturated -> if (dark) 0.13f to 0.22f else 0.22f to 0.38f
+            else -> if (dark) 0.11f to 0.19f else 0.16f to 0.28f
         }
+        val pastel = color.toColor(saturated || vivid)
+        return background.mix(pastel, back) to background.mix(pastel, front)
     }
 }
 

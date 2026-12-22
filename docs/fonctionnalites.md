@@ -337,3 +337,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 ## 1.14.2 : retours de test sur l'éclat
 
 - `app` : `OpaqueControls.kt` (couleurs pleines des champs, boutons et puces), `Modifier.overDecor` (blocs de la création au palier 15), bande d'en-tête dessinée derrière la liste de l'accueil (`headerBand`).
+
+## 1.15.0 : coche, soleil et vagues
+
+- Coche en glissant : « Tâche terminée ! », puis squelette et étincelles (palier 7), la carte « Tout est fait » attend leur fin.
+- Fin de journée : soleil d'un bord à l'autre (3,6 s), vagues jusqu'à mi-écran (5,5 s).
+- Vagues du bas : deux tons de la couleur de l'en-tête.

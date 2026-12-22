@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -28,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -110,6 +113,10 @@ fun HomeScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val sparks = rememberSparks()
+    /** Tâches tout juste cochées, à leur place le temps de leurs étincelles (palier 7). */
+    val leaving = remember { mutableStateMapOf<Long, LeavingRow>() }
+    /** Nombre d'« Annuler » par tâche : la ligne repart de zéro, même annulée pendant ses étincelles. */
+    val undone = remember { mutableStateMapOf<Long, Int>() }
     val sparksOn = LocalEclat.current.look.sparks
     val sparkChoice = LocalEclat.current.sparks
     val cancelLabel = stringResource(R.string.common_cancel)
@@ -141,18 +148,21 @@ fun HomeScreen(
         val look = eclat.look
         val arrival = rememberEclatArrival(eclatArrivals, eclatBlocked, onEclatArrivalsPlayed)
         // Fin de journée (palier 8) : après une popin de badge et l'arrivée d'un nouvel éclat.
+        // La carte « Tout est fait » attend aussi la fin des étincelles de la dernière coche.
+        val allDone = state.allDone && leaving.isEmpty()
+        val rows = withLeaving(state.todayItems, leaving.values)
         val finale = rememberFinale(
             finale = eclat.finale,
-            due = state.loaded && state.allDone && finalePlayedOn != state.today && !eclatBlocked && eclatArrivals.isEmpty(),
+            due = state.loaded && allDone && finalePlayedOn != state.today && !eclatBlocked && eclatArrivals.isEmpty(),
             onPlayed = { onFinalePlayed(state.today) },
         )
         val top = padding.calculateTopPadding() + 16.dp
         Box(Modifier.fillMaxSize()) {
-        FinaleSun(finale)
-        // Fond du bas (palier 3 : collines ; palier 5 : collines ou gommettes, animé), fixe derrière le contenu.
+        // Fond du bas (palier 3 : vagues ; palier 5 : vagues ou gommettes, animé), fixe derrière le contenu.
         if (look.hills) {
             EclatBackdrop(
                 background = eclat.background,
+                color = eclat.headerTint,
                 saturated = look.saturatedStickers,
                 animated = look.animatedBackground,
                 arrival = arrival,
@@ -296,15 +306,15 @@ fun HomeScreen(
             }
             // « Tout est fait » (1.9.0) : la carte remplace la liste du jour ; un créneau en cours, qui
             // peut attendre, reste proposé dessous sans être présenté comme « à faire aujourd'hui ».
-            if (state.allDone) {
+            if (allDone) {
                 item {
                     Spacer(Modifier.height(8.dp))
                     AllDoneCard()
                 }
             }
-            if (!state.allDone || state.todayItems.isNotEmpty()) item {
+            if (!allDone || rows.isNotEmpty()) item {
                 Spacer(Modifier.height(8.dp))
-                val title = if (state.allDone) R.string.home_open_slots_title else R.string.home_today_title
+                val title = if (allDone) R.string.home_open_slots_title else R.string.home_today_title
                 Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             if (state.absentToday.isNotEmpty()) {
@@ -316,7 +326,7 @@ fun HomeScreen(
                     )
                 }
             }
-            if (state.loaded && state.todayItems.isEmpty() && !state.allDone) {
+            if (state.loaded && rows.isEmpty() && !allDone) {
                 item {
                     Text(
                         if (state.absentToday.isNotEmpty()) {
@@ -329,12 +339,14 @@ fun HomeScreen(
                     )
                 }
             }
-            items(state.todayItems, key = { it.occurrenceId }) { item ->
-                SwipeToDoneRow(
+            itemsIndexed(rows, key = { _, item -> item.occurrenceId }) { index, item ->
+                key(undone[item.occurrenceId] ?: 0) { SwipeToDoneRow(
                     item = item,
                     late = Planner.isLate(item, state.today),
                     daysLeft = Planner.daysLeft(item, state.today),
                     sparks = if (look.sparks && sparks.enabled) SparkStyle.of(eclat.sparks, item.sticker) else null,
+                    onLeaving = { leaving[item.occurrenceId] = LeavingRow(index, item) },
+                    onLeft = { leaving.remove(item.occurrenceId) },
                     onDone = {
                         viewModel.markDone(item.occurrenceId)
                         scope.launch {
@@ -344,12 +356,16 @@ fun HomeScreen(
                                 actionLabel = cancelLabel,
                                 duration = SnackbarDuration.Short,
                             )
-                            if (result == SnackbarResult.ActionPerformed) viewModel.undoDone(item.occurrenceId)
+                            if (result == SnackbarResult.ActionPerformed) {
+                                leaving.remove(item.occurrenceId)
+                                undone[item.occurrenceId] = (undone[item.occurrenceId] ?: 0) + 1
+                                viewModel.undoDone(item.occurrenceId)
+                            }
                         }
                     },
-                )
+                ) }
             }
-            if (state.allDone && state.doneToday.isNotEmpty()) {
+            if (allDone && state.doneToday.isNotEmpty()) {
                 item {
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.home_done_today_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -358,6 +374,7 @@ fun HomeScreen(
             }
         }
         FinaleRain(finale)
+        FinaleSun(finale)
         SparkOverlay(sparks)
         }
     }
