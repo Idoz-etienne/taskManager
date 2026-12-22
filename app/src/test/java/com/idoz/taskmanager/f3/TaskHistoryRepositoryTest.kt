@@ -19,7 +19,8 @@ import kotlin.test.assertNull
 class TaskHistoryRepositoryTest {
 
     private val env = TestEnv()
-    private val repo = env.repository
+    // Heure réelle de l'horloge (TestEnv fixe `now` en 1970) : la réalisation tombe le 15 déc.
+    private val repo = com.idoz.taskmanager.data.TaskRepository(env.db, env.clock)
 
     @After fun tearDown() = env.close()
 
