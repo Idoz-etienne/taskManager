@@ -146,7 +146,7 @@ class PastDateScenarioTest {
         // 1.3.0 : le nom est enregistré quand le clavier se ferme, puis on revient à la liste.
         compose.onNode(hasSetTextAction()).performImeAction()
         waitForText("Nom enregistré")
-        compose.onNodeWithText("‹ Retour").performClick()
+        click("‹ Retour")
         waitForText("Rechercher")
         waitForText("Sortir les poubelles")
         with(runBlocking { repository.observeTasks().first() }.single()) {

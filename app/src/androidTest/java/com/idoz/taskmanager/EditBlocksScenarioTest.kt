@@ -108,12 +108,12 @@ class EditBlocksScenarioTest {
         assertEquals(0, count(hasText("Enregistrer")))
 
         // « Annuler » remet la date flexible, en base aussi.
-        click("Annuler")
+        compose.onNodeWithText("Annuler").performClick() // barre posée sur l'écran, hors du défilement
         waitForText("Date flexible (décalée au lendemain)")
         compose.waitUntil(5_000) { !runBlocking { repository.observeTasks().first() }.single().firm }
 
         // Retour : la liste, sans rien d'autre à valider.
-        compose.onNodeWithText("‹ Retour").performClick()
+        click("‹ Retour")
         waitForText("Rechercher")
     }
 
