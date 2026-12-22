@@ -78,6 +78,7 @@ const val TAG_ECLAT_BANNER = "eclat_banner"
 const val TAG_ECLAT_HILLS = "eclat_hills"
 const val TAG_ECLAT_CONFETTI = "eclat_confetti"
 const val TAG_ECLAT_HEADER = "eclat_header"
+const val TAG_CALENDAR_GRADIENT = "eclat_calendar_gradient"
 const val TAG_GREETING_STICKER = "greeting_sticker"
 
 /**

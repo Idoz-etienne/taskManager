@@ -33,10 +33,11 @@ import java.time.Instant
  * de gommettes.
  * Éclat, palier 11 (1.13.0) : `sparks` dans `preferences.eclat` ; version 10 (même règle). Absent =
  * étoile dorée.
+ * Éclat, paliers 14 et 15 (1.14.0) : `highest` peut aller jusqu'à 15 ; version 11 (même règle).
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 10
+    const val FORMAT_VERSION = 11
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 

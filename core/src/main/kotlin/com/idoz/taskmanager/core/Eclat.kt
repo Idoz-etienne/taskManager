@@ -19,9 +19,12 @@ package com.idoz.taskmanager.core
  */
 object Eclat {
     /** Badges requis pour chaque palier, du palier 1 au palier [MAX_PALIER]. */
-    val THRESHOLDS: List<Int> = listOf(2, 5, 8, 12, 16, 20, 25, 30, 35, 40, 45, 51)
+    val THRESHOLDS: List<Int> = listOf(2, 5, 8, 12, 16, 20, 25, 30, 35, 40, 45, 51, 57, 63, 68)
 
-    const val MAX_PALIER = 12
+    const val MAX_PALIER = 15
+
+    /** Palier qui n'apporte rien pour l'instant (fonds Plage et Cerisier reportés) : franchi en silence. */
+    val SILENT_PALIERS = setOf(13)
 
     /** Palier qui ouvre l'écran Détail, tout en bas des Statistiques. */
     const val DETAIL_PALIER = 7
@@ -48,7 +51,7 @@ object Eclat {
      * comme annoncé, sans rattrapage au rallumage, voir [announcedAfter]).
      */
     fun announcement(enabled: Boolean, reached: Int, announced: Int): EclatAnnouncement? {
-        if (!enabled || reached <= announced) return null
+        if (!enabled || ((announced + 1)..reached).all { it in SILENT_PALIERS }) return null
         val persos = EclatPerso.entries.filter { it.palier in (announced + 1)..reached }
         return EclatAnnouncement(reached, persos)
     }
@@ -94,7 +97,7 @@ data class SparkChoice(
 
 /** Annonce d'un palier : une ligne dans la popin de badge, ou un bandeau sans popin. */
 data class EclatAnnouncement(val palier: Int, val persos: List<EclatPerso>) {
-    val title: String get() = TITLE
+    val title: String get() = if (palier >= 15) FULL_TITLE else TITLE
 
     /** « Nouveau : vous pouvez choisir … dans Réglages. », ou null s'il n'y a pas de personnalisation. */
     val detail: String?
@@ -105,6 +108,9 @@ data class EclatAnnouncement(val palier: Int, val persos: List<EclatPerso>) {
 
     companion object {
         const val TITLE = "Hokori s'illumine un peu."
+
+        /** Dernier niveau, « Éclat 10 » (texte validé le 21 déc.). */
+        const val FULL_TITLE = "Hokori a trouvé tout son éclat."
 
         /** « a », « a et b », « a, b et c ». */
         private fun frenchList(items: List<String>): String =
@@ -150,6 +156,12 @@ data class EclatLook(val palier: Int) {
     /** Reflet qui traverse la gommette de l'accueil (éclat 8, palier 12). */
     val stickerSheen: Boolean get() = palier >= 12
 
+    /** Calendrier sur un dégradé dans la teinte de l'en-tête (éclat 9, palier 14). */
+    val calendarGradient: Boolean get() = palier >= 14
+
+    /** Bande et fond du bas sur tous les écrans (éclat 10, palier 15). */
+    val everywhere: Boolean get() = palier >= 15
+
     /**
      * Niveau d'éclat affiché dans Réglages (« Éclat 4 ») : les paliers de [LEVEL_PALIERS]. Les
      * paliers 3, 6, 8 et 11 sont d'abord des personnalisations ; le palier 5 reste un niveau même avec le choix du fond.
@@ -175,7 +187,7 @@ data class EclatLook(val palier: Int) {
         val ORIGINAL = EclatLook(0)
 
         /** Paliers qui comptent comme un niveau d'éclat. */
-        val LEVEL_PALIERS = setOf(1, 2, 4, 5, 7, 9, 10, 12)
+        val LEVEL_PALIERS = setOf(1, 2, 4, 5, 7, 9, 10, 12, 14, 15)
     }
 }
 

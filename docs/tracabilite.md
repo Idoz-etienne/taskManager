@@ -455,3 +455,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `EclatTest` (sauvegarde) | Étincelles exportées puis réimportées |
 | `EclatPaliersScenarioTest` (paliers 10 et 12) | Choix des étincelles dans Réglages, coche normale |
 | M99 (manuel) | Rendu réel, clair et sombre |
+
+## Éclat, paliers 14 et 15 (1.14.0)
+
+| Test | Couvre |
+|---|---|
+| `core` `EclatTest` (paliers 13 à 15) | Seuils 57, 63 et 68, silence au palier 13, niveaux 9 et 10, texte final |
+| `EclatPaliersScenarioTest` (paliers 14 et 15) | Dégradé en semaine et en mois, décor des autres écrans, formulaire sans décor |
+| M100 (manuel) | Rendu réel, clair et sombre |
