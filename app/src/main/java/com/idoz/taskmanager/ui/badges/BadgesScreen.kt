@@ -26,14 +26,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.BadgeCell
 import com.idoz.taskmanager.core.BadgeFamily
 import com.idoz.taskmanager.core.BadgeYear
@@ -69,21 +71,21 @@ fun BadgesScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
-            Text("‹ Retour", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text(stringResource(R.string.common_back), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ink)
         }
-        Text("Badges", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+        Text(stringResource(R.string.badges_title), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         val g = gallery ?: return@Column
         val series = if (year == null) g.current else g.past.firstOrNull { it.year == year } ?: return@Column
         YearHeader(series)
-        Section("Chaque année", series.yearly, dark = false, onOpen = viewModel::openSheet)
+        Section(stringResource(R.string.badges_yearly), series.yearly, dark = false, onOpen = viewModel::openSheet)
         if (series.surprises.isNotEmpty()) {
-            Section("Surprises de l'année", series.surprises, dark = false, onOpen = viewModel::openSheet)
+            Section(stringResource(R.string.badges_surprises), series.surprises, dark = false, onOpen = viewModel::openSheet)
         }
         if (year == null) {
             if (g.showHeritage) Heritage(g.heritage, onOpen = viewModel::openSheet)
             if (g.past.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Label("Années passées")
+                    Label(stringResource(R.string.badges_past_years))
                     g.past.forEach { past -> PastYear(past) { onOpenYear(past.year) } }
                 }
             }
@@ -101,7 +103,7 @@ private fun YearHeader(series: BadgeYear) {
     ) {
         Text("${series.year}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         Text(
-            "${series.earnedCount} ${if (series.earnedCount > 1) "badges" else "badge"} sur ${series.total}",
+            stringResource(if (series.earnedCount > 1) R.string.badges_count_many else R.string.badges_count_one, series.earnedCount, series.total),
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             color = BadgeMuted,
@@ -134,8 +136,8 @@ private fun Heritage(cells: List<BadgeCell>, onOpen: (BadgeCell) -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom,
         ) {
-            Text("Héritage", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-            Text("depuis vos débuts", fontSize = 13.sp, color = Color(0xFFD5D9E3))
+            Text(stringResource(R.string.badges_heritage), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            Text(stringResource(R.string.badges_heritage_since), fontSize = 13.sp, color = Color(0xFFD5D9E3))
         }
         Grid(cells, dark = true, onOpen = onOpen)
     }
@@ -178,10 +180,11 @@ private fun Grid(cells: List<BadgeCell>, dark: Boolean, onOpen: (BadgeCell) -> U
     }
 }
 
+@Composable
 private fun lockedLabel(cell: BadgeCell) = when (cell.def.family) {
-    BadgeFamily.YEARLY -> "Badge encore secret"
-    BadgeFamily.SURPRISE -> "Surprise encore secrète"
-    BadgeFamily.HERITAGE -> "Badge Héritage encore secret"
+    BadgeFamily.YEARLY -> stringResource(R.string.badges_locked_yearly)
+    BadgeFamily.SURPRISE -> stringResource(R.string.badges_locked_surprise)
+    BadgeFamily.HERITAGE -> stringResource(R.string.badges_locked_heritage)
 }
 
 @Composable
@@ -198,10 +201,11 @@ private fun PastYear(series: BadgeYear, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val count = stringResource(if (series.earnedCount > 1) R.string.badges_past_many else R.string.badges_past_one, series.earnedCount)
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${series.year}") }
-                    append(" · ${series.earnedCount} ${if (series.earnedCount > 1) "badges" else "badge"}")
+                    append(count)
                 },
                 fontSize = 15.sp,
                 color = Ink,

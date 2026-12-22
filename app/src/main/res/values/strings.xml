@@ -131,4 +131,61 @@
     <string name="tasks_uncategorized">Sans catégorie</string>
     <string name="tasks_section">%1$s (%2$d)</string>
     <string name="tasks_firm_suffix">\u0020· date ferme</string>
+
+    <!-- badges -->
+    <string name="badges_title">Badges</string>
+    <string name="badges_yearly">Chaque année</string>
+    <string name="badges_surprises">Surprises de l\'année</string>
+    <string name="badges_past_years">Années passées</string>
+    <string name="badges_count_one">%1$d badge sur %2$d</string>
+    <string name="badges_count_many">%1$d badges sur %2$d</string>
+    <string name="badges_heritage">Héritage</string>
+    <string name="badges_heritage_since">depuis vos débuts</string>
+    <string name="badges_locked_yearly">Badge encore secret</string>
+    <string name="badges_locked_surprise">Surprise encore secrète</string>
+    <string name="badges_locked_heritage">Badge Héritage encore secret</string>
+    <string name="badges_past_one">\u0020· %1$d badge</string>
+    <string name="badges_past_many">\u0020· %1$d badges</string>
+
+    <!-- badge -->
+    <string name="badge_how">Comment :</string>
+    <string name="badge_earned_on">Gagné le %1$s</string>
+    <string name="badge_replay">Rejouer l\'animation</string>
+    <string name="badge_family_yearly">Chaque année · %1$d</string>
+    <string name="badge_family_surprise">Surprise · %1$d</string>
+    <string name="badge_popin_title_one">NOUVEAU BADGE</string>
+    <string name="badge_popin_title_many">%1$d NOUVEAUX BADGES</string>
+    <string name="badge_popin_desc_one">Nouveau badge</string>
+    <string name="badge_popin_desc_many">Nouveaux badges</string>
+    <string name="badge_popin_hint_big">Touchez un badge pour le voir en grand.</string>
+    <string name="badge_popin_hint_story">Touchez un badge pour lire son histoire.</string>
+    <string name="badge_see_all">Voir mes badges</string>
+    <string name="badge_more">Et %1$d autres badges : voir la galerie</string>
+    <string name="badge_named">Badge %1$s</string>
+
+    <!-- common -->
+    <string name="common_close">Fermer</string>
+
+    <!-- stats -->
+    <string name="stats_title">Statistiques</string>
+    <string name="stats_this_week">Cette semaine</string>
+    <string name="stats_this_month">Ce mois-ci</string>
+    <string name="stats_this_year">Cette année</string>
+    <string name="stats_last_weeks">Les %1$d dernières semaines</string>
+    <string name="stats_by_category">Par catégorie</string>
+    <string name="stats_top_tasks">Vos tâches les plus faites</string>
+    <string name="stats_moment">Votre moment préféré</string>
+    <string name="stats_total_none">Vos statistiques se rempliront au fil des tâches faites.</string>
+    <string name="stats_total_one">tâche faite depuis le début</string>
+    <string name="stats_total_many">tâches faites depuis le début</string>
+    <string name="stats_counter_desc">%1$s : %2$d</string>
+    <string name="stats_week_one">Semaine du %1$s : %2$d faite</string>
+    <string name="stats_week_many">Semaine du %1$s : %2$d faites</string>
+    <string name="stats_week_absence">, %1$d j d\'absence</string>
+    <string name="stats_current_week">cette sem.</string>
+    <string name="stats_absence_days">Jours d\'absence</string>
+    <string name="stats_times">%1$d fois</string>
+    <string name="stats_moment_known">C\'est %1$s que vous faites le plus de tâches.</string>
+    <string name="stats_moment_wait_one">Encore %1$d tâche faite, et votre moment préféré s\'affichera ici.</string>
+    <string name="stats_moment_wait_many">Encore %1$d tâches faites, et votre moment préféré s\'affichera ici.</string>
 </resources>

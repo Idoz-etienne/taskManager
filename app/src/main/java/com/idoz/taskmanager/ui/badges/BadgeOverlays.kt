@@ -1,8 +1,5 @@
 package com.idoz.taskmanager.ui.badges
 
-import com.idoz.taskmanager.core.EclatAnnouncement
-import com.idoz.taskmanager.ui.components.Sparkle
-import com.idoz.taskmanager.ui.theme.tint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -16,17 +13,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,17 +39,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.BadgeCell
 import com.idoz.taskmanager.core.BadgeFamily
+import com.idoz.taskmanager.core.EclatAnnouncement
+import com.idoz.taskmanager.ui.components.Sparkle
 import com.idoz.taskmanager.ui.fullDateLabel
-import androidx.compose.material3.MaterialTheme
 import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.tint
 
 const val TAG_BADGE_POPIN = "badge_popin"
 const val TAG_BADGE_SHEET = "badge_sheet"
@@ -68,6 +70,7 @@ private fun Modifier.swallowTouches() = pointerInput(Unit) { detectTapGestures {
 fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     var replay by remember(cell) { mutableIntStateOf(0) }
+    val closeLabel = stringResource(R.string.common_close)
     Box(
         // Toucher le voile ferme la fiche. Pas de `clickable` ici : il fusionnerait la sémantique
         // de toute la fiche (boutons, textes) dans le voile.
@@ -96,7 +99,7 @@ fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
                     modifier = Modifier.background(BadgeChip, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
                 )
                 Box(
-                    Modifier.size(44.dp).clickable(onClick = onClose).semantics { contentDescription = "Fermer" },
+                    Modifier.size(44.dp).clickable(onClick = onClose).semantics { contentDescription = closeLabel },
                     contentAlignment = Alignment.Center,
                 ) { Text("✕", fontSize = 22.sp, color = BadgeMuted) }
             }
@@ -108,10 +111,11 @@ fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
                     .border(1.dp, BadgeBorder, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                val how = stringResource(R.string.badge_how)
                 Text(
                     androidx.compose.ui.text.buildAnnotatedString {
                         pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold))
-                        append("Comment :")
+                        append(how)
                         pop()
                         append(" ${cell.def.how}")
                     },
@@ -119,7 +123,7 @@ fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
                     lineHeight = 20.sp,
                     color = Ink,
                 )
-                cell.earnedOn?.let { Text("Gagné le ${it.fullDateLabel()}", fontSize = 14.sp, color = BadgeMuted) }
+                cell.earnedOn?.let { Text(stringResource(R.string.badge_earned_on, it.fullDateLabel()), fontSize = 14.sp, color = BadgeMuted) }
             }
             OutlinedButton(
                 onClick = { replay++ },
@@ -127,15 +131,16 @@ fun BadgeSheet(cell: BadgeCell, onClose: () -> Unit) {
                 border = BorderStroke(1.dp, ButtonBorder),
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Ink),
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text("Rejouer l'animation", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.badge_replay), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
 
+@Composable
 private fun familyLabel(cell: BadgeCell) = when (cell.def.family) {
-    BadgeFamily.YEARLY -> "Chaque année · ${cell.year}"
-    BadgeFamily.SURPRISE -> "Surprise · ${cell.year}"
-    BadgeFamily.HERITAGE -> "Héritage"
+    BadgeFamily.YEARLY -> stringResource(R.string.badge_family_yearly, cell.year)
+    BadgeFamily.SURPRISE -> stringResource(R.string.badge_family_surprise, cell.year)
+    BadgeFamily.HERITAGE -> stringResource(R.string.badges_heritage)
 }
 
 /**
@@ -159,7 +164,8 @@ fun BadgePopin(
     val delays = remember(cells) {
         shown.runningFold(0) { acc, c -> acc + runCatching { BadgeAssets.anim(context, c.def.code).duration }.getOrDefault(1500) }
     }
-    val title = if (cells.size == 1) "NOUVEAU BADGE" else "${cells.size} NOUVEAUX BADGES"
+    val title = if (cells.size == 1) stringResource(R.string.badge_popin_title_one) else stringResource(R.string.badge_popin_title_many, cells.size)
+    val popinDescription = stringResource(if (cells.size == 1) R.string.badge_popin_desc_one else R.string.badge_popin_desc_many)
     Box(
         Modifier.fillMaxSize().background(Ink.copy(alpha = 0.55f)).swallowTouches().padding(24.dp),
         contentAlignment = Alignment.Center,
@@ -171,7 +177,7 @@ fun BadgePopin(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 20.dp)
                 .testTag(TAG_BADGE_POPIN)
-                .semantics { contentDescription = if (cells.size == 1) "Nouveau badge" else "Nouveaux badges" },
+                .semantics { contentDescription = popinDescription },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -197,7 +203,7 @@ fun BadgePopin(
                             }
                         }
                     }
-                    Hint("Touchez un badge pour le voir en grand.")
+                    Hint(stringResource(R.string.badge_popin_hint_big))
                 }
                 else -> {
                     val items: List<BadgeCell?> = if (cells.size > 4) shown + null else shown
@@ -224,7 +230,7 @@ fun BadgePopin(
                             }
                         }
                     }
-                    Hint("Touchez un badge pour lire son histoire.")
+                    Hint(stringResource(R.string.badge_popin_hint_story))
                 }
             }
             if (eclat != null) EclatLine(eclat)
@@ -235,13 +241,13 @@ fun BadgePopin(
                     border = BorderStroke(1.dp, ButtonBorder),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Ink),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) { Text("Voir mes badges", fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
+                ) { Text(stringResource(R.string.badge_see_all), fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
                 Button(
                     onClick = onClose,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Color.White),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) { Text("Fermer", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.common_close), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -272,9 +278,10 @@ private fun Hint(text: String) = Text(text, fontSize = 13.sp, color = BadgeMuted
 /** Case « +N » (5 badges et plus) : ouvre la galerie. */
 @Composable
 private fun More(count: Int, modifier: Modifier, onClick: () -> Unit) {
+    val moreLabel = stringResource(R.string.badge_more, count)
     Box(
         modifier.size(104.dp + 24.dp).clickable(onClick = onClick).testTag(TAG_BADGE_MORE)
-            .semantics { contentDescription = "Et $count autres badges : voir la galerie" },
+            .semantics { contentDescription = moreLabel },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(104.dp).background(BadgeChip, RoundedCornerShape(52.dp)), contentAlignment = Alignment.Center) {
