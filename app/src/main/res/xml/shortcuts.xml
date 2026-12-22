@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Raccourcis du lanceur (appui long sur l'icône, B12 validé le 22 déc.) : Mes tâches, Nouvelle tâche,
+     Nouvelle absence. La variante debug remplace ce fichier (src/debug/res/xml/shortcuts.xml). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="tasks"
+        android:shortcutShortLabel="@string/shortcut_tasks">
+        <intent
+            android:action="com.idoz.taskmanager.action.OPEN_TASKS"
+            android:targetClass="com.idoz.taskmanager.MainActivity"
+            android:targetPackage="com.idoz.taskmanager" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="new_task"
+        android:shortcutShortLabel="@string/shortcut_new_task">
+        <intent
+            android:action="com.idoz.taskmanager.action.NEW_TASK"
+            android:targetClass="com.idoz.taskmanager.MainActivity"
+            android:targetPackage="com.idoz.taskmanager" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="new_absence"
+        android:shortcutShortLabel="@string/shortcut_new_absence">
+        <intent
+            android:action="com.idoz.taskmanager.action.NEW_ABSENCE"
+            android:targetClass="com.idoz.taskmanager.MainActivity"
+            android:targetPackage="com.idoz.taskmanager" />
+    </shortcut>
+</shortcuts>

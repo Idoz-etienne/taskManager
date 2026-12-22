@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Variante debug uniquement : menu « Outils de test » (absent de l'APK release).
-     Accès : appui long sur l'icône Hokori › « Outils de test ». -->
+     Accès : appui long sur l'icône Hokori › « Outils de test » (res/xml/shortcuts.xml de la variante debug). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/debug_shortcuts" />
-        </activity>
-
         <activity
             android:name=".debugtools.DebugToolsActivity"
             android:exported="true"

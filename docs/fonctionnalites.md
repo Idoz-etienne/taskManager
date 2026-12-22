@@ -244,3 +244,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - `app/build.gradle.kts` : `signingConfigs.release` créé seulement si `HOKORI_KEYSTORE_FILE` est défini (CI : secret `HOKORI_KEYSTORE_BASE64` décodé) ; release `isMinifyEnabled` + `isShrinkResources` (R8, `-dontobfuscate` dans `proguard-rules.pro` pour des traces lisibles) ; debug `applicationIdSuffix = ".debug"`, nom « Hokori-debug » (`src/debug/res/values/debug_app_name.xml`), raccourci Outils de test vers le paquet `.debug`.
 - `release.yml` publie `Hokori-X.Y.Z.apk` (release signée) et `Hokori-X.Y.Z-debug.apk`, et échoue si la release n'est pas signée ou l'est avec la clé de debug.
 - `update_test.sh` : paquets précédent/nouveau en paramètres (changement de paquet = nouvelle app à côté, avertissement), variante non débogable sans inspection de la base ; le job installe aussi l'APK release signé (par-dessus la Release précédente quand elle en a un).
+
+## 1.0.1 : raccourcis de l'icône (lot B, B12)
+
+- `res/xml/shortcuts.xml` (raccourcis statiques, `meta-data` de MainActivity) : actions `OPEN_TASKS`, `NEW_TASK`, `NEW_ABSENCE` ; la variante debug remplace le fichier (paquet `.debug`, et « Outils de test » en 4e).
+- `MainActivity.handle` mémorise l'action ; un `LaunchedEffect` repart de l'accueil puis ouvre l'écran (pile : Retour ramène à l'accueil). Nouvelle absence : `shortcutAbsenceSpan` (aujourd'hui → dimanche).

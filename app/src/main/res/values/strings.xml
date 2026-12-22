@@ -346,4 +346,9 @@
     <string name="form_sticker_chosen">choisie</string>
     <string name="form_sticker_free">libre</string>
     <string name="form_sticker_taken">prise</string>
+
+    <!-- shortcut -->
+    <string name="shortcut_tasks">Mes tâches</string>
+    <string name="shortcut_new_task">Nouvelle tâche</string>
+    <string name="shortcut_new_absence">Nouvelle absence</string>
 </resources>

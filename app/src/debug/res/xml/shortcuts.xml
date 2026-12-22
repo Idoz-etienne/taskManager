@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Variante debug : remplace res/xml/shortcuts.xml (paquet .debug) et ajoute « Outils de test ». -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="tasks"
+        android:shortcutShortLabel="@string/shortcut_tasks">
+        <intent
+            android:action="com.idoz.taskmanager.action.OPEN_TASKS"
+            android:targetClass="com.idoz.taskmanager.MainActivity"
+            android:targetPackage="com.idoz.taskmanager.debug" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="new_task"
+        android:shortcutShortLabel="@string/shortcut_new_task">
+        <intent
+            android:action="com.idoz.taskmanager.action.NEW_TASK"
+            android:targetClass="com.idoz.taskmanager.MainActivity"
+            android:targetPackage="com.idoz.taskmanager.debug" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="new_absence"
+        android:shortcutShortLabel="@string/shortcut_new_absence">
+        <intent
+            android:action="com.idoz.taskmanager.action.NEW_ABSENCE"
+            android:targetClass="com.idoz.taskmanager.MainActivity"
+            android:targetPackage="com.idoz.taskmanager.debug" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="debug_tools"
+        android:shortcutShortLabel="@string/debug_tools_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.idoz.taskmanager.debugtools.DebugToolsActivity"
+            android:targetPackage="com.idoz.taskmanager" />
+    </shortcut>
+</shortcuts>
