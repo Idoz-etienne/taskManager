@@ -19,7 +19,11 @@ import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerAllocation
 import com.idoz.taskmanager.core.StickerChoice
 import com.idoz.taskmanager.core.StickerPicker
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.data.TaskRepository
@@ -76,6 +80,8 @@ data class CreateTaskUiState(
     val saved: StickerAllocation? = null,
     /** Enregistrement ou suppression terminé : signale la fin de l'écran. */
     val finished: Boolean = false,
+    /** Modification : dernier changement enregistré automatiquement, annulable 5 s (barre « Annuler »). */
+    val undo: UndoNotice? = null,
 ) {
     val isEditing: Boolean get() = editingId != null
 
@@ -116,7 +122,41 @@ data class CreateTaskUiState(
     val nextSpans: List<DateSpan> get() = TaskForm.nextSpans(schedule())
 }
 
-class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() {
+/** Réglage enregistré automatiquement en modification (texte de la barre « … enregistré »). */
+enum class SavedWhat { NAME, DATE, REPETITION, FIRM, AWAY, CATEGORY, STICKER }
+
+/** Valeurs enregistrées d'une tâche modifiée : ce que « Annuler » remet. */
+data class EditSnapshot(
+    val name: String,
+    val pick: DatePick,
+    val repetition: Repetition,
+    val weeks: Int,
+    val monthMode: MonthMode,
+    val firm: Boolean,
+    val awayOk: Boolean,
+    val sticker: Sticker?,
+    val categoryId: Long?,
+)
+
+/** Barre « … enregistrée · Annuler » : [id] change à chaque enregistrement (relance des 5 s). */
+data class UndoNotice(val id: Long, val what: SavedWhat, val previous: EditSnapshot)
+
+/**
+ * Formulaire de tâche. En modification (1.3.0, maquette du 22 déc.), chaque changement valable
+ * est enregistré aussitôt, sauf le nom (à la fermeture du clavier, [commitName]) et la date
+ * (après [dateSaveDelayMs] sans nouveau toucher, pour qu'un créneau en cours de sélection ne
+ * soit pas enregistré comme date fixe). Un réglage invalide n'est pas enregistré.
+ */
+class CreateTaskViewModel(
+    private val repository: TaskRepository,
+    private val dateSaveDelayMs: Long = 1_500L,
+) : ViewModel() {
+
+    /** Dernières valeurs enregistrées de la tâche modifiée. */
+    private var committed: EditSnapshot? = null
+    private var pendingDate: Job? = null
+    private var undoCounter = 0L
+    private val saveLock = Mutex()
 
     private val _state = MutableStateFlow(CreateTaskUiState(today = repository.today()))
     val state: StateFlow<CreateTaskUiState> = _state.asStateFlow()
@@ -150,7 +190,12 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
      */
     fun onCategoryChange(categoryId: Long?) = applyCategory(categoryId?.let { id -> categories.value.firstOrNull { it.id == id } })
 
-    private fun applyCategory(category: Category?) = _state.update { s ->
+    private fun applyCategory(category: Category?) {
+        updateCategory(category)
+        changed(SavedWhat.CATEGORY)
+    }
+
+    private fun updateCategory(category: Category?) = _state.update { s ->
         if (category == null) {
             s.copy(categoryId = null)
         } else {
@@ -176,15 +221,20 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
      * s'ouvre sur le mois de [date] (période affichée par le bouton +, US-18).
      */
     fun reset(date: LocalDate = repository.today()) {
+        clearAutosave()
         val today = repository.today()
         _state.value = CreateTaskUiState(today = today, month = YearMonth.from(maxOf(date, today)), absences = _state.value.absences)
     }
 
     /** Gommette choisie dans le sélecteur (US-07). */
-    fun onStickerChange(sticker: Sticker) = _state.update { it.copy(sticker = sticker) }
+    fun onStickerChange(sticker: Sticker) {
+        _state.update { it.copy(sticker = sticker) }
+        changed(SavedWhat.STICKER)
+    }
 
     /** Formulaire pré-rempli pour modifier une tâche existante (US-09). */
     fun startEdit(taskId: Long) {
+        clearAutosave()
         val today = repository.today()
         val absences = _state.value.absences
         _state.value = CreateTaskUiState(today = today, editingId = taskId, saving = true, absences = absences)
@@ -195,6 +245,7 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
             } else {
                 stateOf(task, today).copy(absences = _state.value.absences)
             }
+            committed = if (task == null) null else _state.value.snapshot()
         }
     }
 
@@ -231,33 +282,166 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
      * permis (début d'un créneau en cours), une date seule passée est refusée à l'enregistrement ;
      * les jours plus anciens sont ignorés, sauf les dates d'origine de la tâche modifiée.
      */
-    fun onDayTap(day: LocalDate) = _state.update {
-        if (!TaskForm.selectable(day, it.today, it.allowedPast)) it
-        else it.copy(pick = it.pick.tap(day), awayLockMessage = false)
+    fun onDayTap(day: LocalDate) {
+        _state.update {
+            if (!TaskForm.selectable(day, it.today, it.allowedPast)) it
+            else it.copy(pick = it.pick.tap(day), awayLockMessage = false)
+        }
+        changed(SavedWhat.DATE)
     }
 
-    /** Lien « Effacer » : plus aucun jour choisi. */
-    fun onClearDates() = _state.update { it.copy(pick = DatePick(), awayLockMessage = false) }
+    /** Lien « Effacer » : plus aucun jour choisi (rien n'est enregistré tant qu'il n'y a pas de date). */
+    fun onClearDates() {
+        _state.update { it.copy(pick = DatePick(), awayLockMessage = false) }
+        changed(SavedWhat.DATE)
+    }
 
     /** Mois affiché ; la sélection en cours est gardée (créneau sur deux mois). */
     fun onMonthChange(month: YearMonth) = _state.update { it.copy(month = month) }
 
-    fun onRepetitionChange(tab: Repetition) = _state.update { it.copy(repetition = tab) }
+    fun onRepetitionChange(tab: Repetition) {
+        _state.update { it.copy(repetition = tab) }
+        changed(SavedWhat.REPETITION)
+    }
 
-    fun onMonthModeChange(mode: MonthMode) = _state.update { it.copy(monthMode = mode) }
+    fun onMonthModeChange(mode: MonthMode) {
+        _state.update { it.copy(monthMode = mode) }
+        changed(SavedWhat.REPETITION)
+    }
 
-    fun onFirmChange(firm: Boolean) = _state.update { it.copy(firm = firm) }
+    fun onFirmChange(firm: Boolean) {
+        _state.update { it.copy(firm = firm) }
+        changed(SavedWhat.FIRM)
+    }
 
     /**
      * « Faisable hors domicile ». Verrouillé quand la date tombe pendant une absence : la case
      * reste cochée et le message « Impossible de décocher » s'affiche.
      */
-    fun onAwayOkChange(awayOk: Boolean) = _state.update {
-        if (it.awayForced) it.copy(awayLockMessage = true) else it.copy(awayOk = awayOk, awayLockMessage = false)
+    fun onAwayOkChange(awayOk: Boolean) {
+        _state.update {
+            if (it.awayForced) it.copy(awayLockMessage = true) else it.copy(awayOk = awayOk, awayLockMessage = false)
+        }
+        changed(SavedWhat.AWAY)
     }
 
     /** « Chaque semaine » (1) à « Toutes les 52 semaines ». */
-    fun onWeeksChange(weeks: Int) = _state.update { it.copy(weeks = weeks.coerceIn(1, TaskRules.MAX_WEEKS)) }
+    fun onWeeksChange(weeks: Int) {
+        _state.update { it.copy(weeks = weeks.coerceIn(1, TaskRules.MAX_WEEKS)) }
+        changed(SavedWhat.REPETITION)
+    }
+
+    // ------------------------------------------------------------ Sauvegarde automatique (modification)
+
+    private fun clearAutosave() {
+        pendingDate?.cancel()
+        pendingDate = null
+        committed = null
+        _state.update { it.copy(undo = null) }
+    }
+
+    /** Un réglage a changé : en modification, il est enregistré (la date, après un court délai). */
+    private fun changed(what: SavedWhat) {
+        if (committed == null) return
+        pendingDate?.cancel()
+        pendingDate = null
+        if (what == SavedWhat.DATE) {
+            pendingDate = viewModelScope.launch {
+                delay(dateSaveDelayMs)
+                persist(what)
+            }
+        } else {
+            viewModelScope.launch { persist(what) }
+        }
+    }
+
+    /**
+     * Nom : enregistré quand le clavier se ferme. Vide ou trop long : refusé (message sous le
+     * champ), l'ancien nom reste enregistré.
+     */
+    fun commitName() {
+        val base = committed ?: return
+        val error = TaskRules.validateName(_state.value.name)
+        if (error != null) {
+            _state.update { it.copy(nameError = error) }
+            return
+        }
+        _state.update { it.copy(nameError = null) }
+        if (_state.value.name.trim() != base.name.trim()) viewModelScope.launch { persist(SavedWhat.NAME) }
+    }
+
+    /** En quittant l'écran : la date en attente est enregistrée tout de suite. */
+    fun flush() {
+        val pending = pendingDate ?: return
+        if (!pending.isActive) return
+        pending.cancel()
+        pendingDate = null
+        viewModelScope.launch { persist(SavedWhat.DATE) }
+    }
+
+    /** « Annuler » : remet les valeurs d'avant le dernier enregistrement, et les enregistre. */
+    fun undo() {
+        val notice = _state.value.undo ?: return
+        pendingDate?.cancel()
+        pendingDate = null
+        val previous = notice.previous
+        _state.update {
+            it.copy(
+                name = previous.name,
+                nameError = null,
+                pick = previous.pick,
+                repetition = previous.repetition,
+                weeks = previous.weeks,
+                monthMode = previous.monthMode,
+                firm = previous.firm,
+                awayOk = previous.awayOk,
+                sticker = previous.sticker,
+                categoryId = previous.categoryId,
+                undo = null,
+            )
+        }
+        viewModelScope.launch {
+            saveLock.withLock {
+                val id = _state.value.editingId ?: return@withLock
+                write(id, previous)
+                committed = previous
+            }
+        }
+    }
+
+    /** La barre « Annuler » a fini ses 5 s. */
+    fun dismissUndo(id: Long) = _state.update { if (it.undo?.id == id) it.copy(undo = null) else it }
+
+    private suspend fun persist(what: SavedWhat) = saveLock.withLock {
+        val base = committed ?: return@withLock
+        val s = _state.value
+        val id = s.editingId ?: return@withLock
+        if (s.schedule() == null || s.scheduleError != null) return@withLock
+        // Le nom n'est repris que quand on l'enregistre lui-même (fermeture du clavier).
+        val name = if (what == SavedWhat.NAME) s.name.trim() else base.name
+        if (TaskRules.validateName(name) != null) return@withLock
+        val next = s.snapshot().copy(name = name)
+        if (next == base) return@withLock
+        write(id, next)
+        committed = next
+        // Plusieurs changements du même réglage à la suite : « Annuler » revient avant le premier.
+        val previous = _state.value.undo?.takeIf { it.what == what }?.previous ?: base
+        _state.update { it.copy(undo = UndoNotice(++undoCounter, what, previous)) }
+    }
+
+    private suspend fun write(id: Long, snap: EditSnapshot) {
+        val schedule = snap.pick.schedule(TaskForm.recurrence(snap.repetition, snap.weeks, snap.monthMode)) ?: return
+        val forced = TaskForm.awayForced(snap.pick, _state.value.calendar)
+        repository.updateTask(
+            id,
+            snap.name,
+            schedule,
+            snap.firm && snap.pick.isFixed,
+            awayOk = snap.awayOk || forced,
+            sticker = snap.sticker,
+            categoryId = snap.categoryId,
+        )
+    }
 
     fun save() {
         val current = _state.value
@@ -301,10 +485,23 @@ class CreateTaskViewModel(private val repository: TaskRepository) : ViewModel() 
     fun delete() {
         val id = _state.value.editingId ?: return
         if (_state.value.saving) return
-        _state.update { it.copy(saving = true) }
+        pendingDate?.cancel()
+        _state.update { it.copy(saving = true, undo = null) }
         viewModelScope.launch {
             repository.deleteTask(id)
             _state.update { it.copy(saving = false, finished = true) }
         }
     }
 }
+
+private fun CreateTaskUiState.snapshot() = EditSnapshot(
+    name = name.trim(),
+    pick = pick,
+    repetition = repetition,
+    weeks = weeks,
+    monthMode = monthMode,
+    firm = firm,
+    awayOk = awayOk,
+    sticker = sticker,
+    categoryId = categoryId,
+)

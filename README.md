@@ -5,7 +5,7 @@ Application Android hors ligne pour suivre des tâches récurrentes (ménage, ad
 *Hokori* (誇り / 埃) veut dire à la fois « fierté » et « poussière » en japonais : la poussière, c'est la tâche ; la fierté, c'est de l'avoir faite.
 ## En bref
 
-Version actuelle : **1.2.0**. Historique des versions : [CHANGELOG.md](CHANGELOG.md) ; détail incrément par incrément : [docs/fonctionnalites.md](docs/fonctionnalites.md).
+Version actuelle : **1.3.0**. Historique des versions : [CHANGELOG.md](CHANGELOG.md) ; détail incrément par incrément : [docs/fonctionnalites.md](docs/fonctionnalites.md).
 
 - **Tâches** : date fixe ou créneau, récurrence (semaines, mois), date ferme ou flexible, faisable hors domicile ou non, catégories, une gommette forme × couleur par tâche.
 - **Accueil** : semaine ou mois, liste « À faire aujourd'hui », cocher d'un geste, prendre de l'avance, rattraper une tâche manquée pendant 7 jours. La journée commence à 4 h.

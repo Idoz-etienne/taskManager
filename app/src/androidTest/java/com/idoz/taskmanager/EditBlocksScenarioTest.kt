@@ -8,7 +8,10 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -27,11 +30,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * « Modifier la tâche » en blocs repliés (1.2.0, maquette validée le 22 déc.) : tout replié à
- * l'ouverture avec la valeur actuelle, un seul bloc ouvert à la fois. Aujourd'hui : mardi 15 déc.
+ * l'ouverture avec la valeur actuelle, un seul bloc ouvert à la fois ; enregistrement automatique
+ * et « Annuler » (1.3.0). Aujourd'hui : mardi 15 déc.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -97,13 +100,37 @@ class EditBlocksScenarioTest {
         waitForText("Date ferme")
         assertEquals(0, count(hasContentDescription("Plus de semaines")))
 
-        // Passer en date ferme : la valeur du bloc suit ; on enregistre comme avant (PR 2 : automatique).
+        // Passer en date ferme : la valeur du bloc suit, c'est enregistré tout de suite (1.3.0).
         click("Date ferme")
         waitForText("Date ferme (manquée le lendemain)")
-        click("Enregistrer")
+        waitForText("Date ferme enregistrée")
+        compose.waitUntil(5_000) { runBlocking { repository.observeTasks().first() }.single().firm }
+        assertEquals(0, count(hasText("Enregistrer")))
+
+        // « Annuler » remet la date flexible, en base aussi.
+        compose.onNodeWithText("Annuler").performClick() // barre posée sur l'écran, hors du défilement
+        waitForText("Date flexible (décalée au lendemain)")
+        compose.waitUntil(5_000) { !runBlocking { repository.observeTasks().first() }.single().firm }
+
+        // Retour : la liste, sans rien d'autre à valider.
+        click("‹ Retour")
         waitForText("Rechercher")
-        val task = runBlocking { repository.observeTasks().first() }.single()
-        assertTrue(task.firm)
+    }
+
+    @Test
+    fun nom_enregistre_a_la_fermeture_du_clavier_nom_vide_refuse() {
+        runBlocking { repository.createTask("Arroser", Schedule.Fixed(today)) }
+        openEdit("Arroser")
+        click("Nom")
+        compose.onNode(hasSetTextAction()).performTextClearance()
+        compose.onNode(hasSetTextAction()).performImeAction()
+        waitForText("Donnez un nom à la tâche.")
+        assertEquals("Arroser", runBlocking { repository.observeTasks().first() }.single().name)
+
+        compose.onNode(hasSetTextAction()).performTextInput("Arroser les plantes")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        waitForText("Nom enregistré")
+        compose.waitUntil(5_000) { runBlocking { repository.observeTasks().first() }.single().name == "Arroser les plantes" }
     }
 
     @Test

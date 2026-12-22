@@ -65,6 +65,8 @@ internal fun EditTaskBlocks(
 ) {
     var open by rememberSaveable { mutableStateOf<EditBlock?>(null) }
     fun toggle(block: EditBlock) {
+        // Le bloc « Nom » qui se referme enregistre le nom (comme la fermeture du clavier).
+        if (open == EditBlock.NAME) viewModel.commitName()
         open = if (open == block) null else block
     }
 
