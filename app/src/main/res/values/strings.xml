@@ -361,4 +361,13 @@
     <string name="edit_sticker_of_category">%1$s (celle de « %2$s »)</string>
     <string name="edit_block_open">ouvert</string>
     <string name="edit_block_closed">replié</string>
+    <string name="edit_autosave_note">Chaque changement est enregistré tout de suite.</string>
+    <string name="edit_saved_name">Nom enregistré</string>
+    <string name="edit_saved_date">Date enregistrée</string>
+    <string name="edit_saved_repetition">Répétition enregistrée</string>
+    <string name="edit_saved_firm">Date ferme enregistrée</string>
+    <string name="edit_saved_flexible">Date flexible enregistrée</string>
+    <string name="edit_saved_away">« Hors domicile » enregistré</string>
+    <string name="edit_saved_category">Catégorie enregistrée</string>
+    <string name="edit_saved_sticker">Gommette enregistrée</string>
 </resources>

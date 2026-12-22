@@ -351,3 +351,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `EditBlocksScenarioTest.creneau_pas_de_bloc_si_pas_faite` | Créneau : pas de bloc « Si elle n'est pas faite » ; bloc « Date » ouvre le calendrier |
 | `Increment2ScenarioTest`, `PastDateScenarioTest` | Modification d'une tâche en passant par les blocs « Nom » et « Répétition » |
 | M88 (manuel) | Rendu, TalkBack, clavier |
+
+## « Modifier la tâche », sauvegarde automatique (1.3.0)
+
+| Test | Couvre |
+|---|---|
+| `ui.TaskFormViewModelTest` (3 cas 1-3-0) | Enregistrement à chaque changement, nom à la fermeture du clavier ; « Annuler » revient avant une série du même réglage ; nom vide ou sans date : rien d'enregistré |
+| `EditBlocksScenarioTest` | Date ferme enregistrée + barre, « Annuler » ; nom vide refusé puis nom enregistré ; plus d'« Enregistrer » |
+| `Increment2ScenarioTest`, `PastDateScenarioTest` | Modification sans « Enregistrer » (barre puis Retour) |
+| M89 (manuel) | Clavier réel, barre 5 s, Retour système |

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -142,7 +143,10 @@ class PastDateScenarioTest {
         click("Nom") // blocs repliés (1.2.0) : ouvrir le bloc « Nom »
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("Sortir les poubelles")
-        click("Enregistrer")
+        // 1.3.0 : le nom est enregistré quand le clavier se ferme, puis on revient à la liste.
+        compose.onNode(hasSetTextAction()).performImeAction()
+        waitForText("Nom enregistré")
+        compose.onNodeWithText("‹ Retour").performClick()
         waitForText("Rechercher")
         waitForText("Sortir les poubelles")
         with(runBlocking { repository.observeTasks().first() }.single()) {

@@ -1,5 +1,6 @@
 package com.idoz.taskmanager.ui
 
+import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
@@ -12,6 +13,7 @@ import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.create.CreateTaskUiState
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -40,12 +42,13 @@ class TaskFormViewModelTest {
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = CreateTaskViewModel(env.repository)
+        vm = CreateTaskViewModel(env.repository, dateSaveDelayMs = 0)
     }
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
+        vm.viewModelScope.cancel() // sauvegardes automatiques en cours : avant de fermer la base
         env.close()
+        Dispatchers.resetMain()
     }
 
     private fun await(predicate: (CreateTaskUiState) -> Boolean) = runBlocking {
@@ -143,6 +146,66 @@ class TaskFormViewModelTest {
         assertTrue(vm.state.value.canSave)
     }
 
+    private fun awaitTask(predicate: (com.idoz.taskmanager.core.Task) -> Boolean) = runBlocking {
+        withTimeout(5_000) { env.repository.observeTasks().first { list -> list.singleOrNull()?.let(predicate) == true } }.single()
+    }
+
+    private fun editPoubelles(): Long {
+        runBlocking { env.repository.createTask("Poubelles", Schedule.Fixed(DEMO_DAY, Recurrence.EveryWeeks(3))) }
+        val id = tasks().single().id
+        vm.startEdit(id)
+        await { it.editingId == id && !it.saving }
+        return id
+    }
+
+    @Test
+    fun `1-3-0 - modification enregistree a chaque changement, nom a la fermeture du clavier`() {
+        editPoubelles()
+        vm.onNameChange("Sortir les poubelles")
+        vm.onRepetitionChange(Repetition.MONTH)
+        // Le nom tapé n'est pas encore enregistré ; la répétition, si.
+        awaitTask { it.schedule.recurrence == Recurrence.MonthlySameDate && it.name == "Poubelles" }
+        assertEquals(com.idoz.taskmanager.ui.create.SavedWhat.REPETITION, await { it.undo != null }.undo?.what)
+        vm.commitName()
+        awaitTask { it.name == "Sortir les poubelles" }
+        vm.onMonthModeChange(MonthMode.SAME_WEEKDAY)
+        awaitTask { it.schedule == Schedule.Fixed(DEMO_DAY, Recurrence.MonthlySameWeekday) && it.name == "Sortir les poubelles" }
+        assertFalse(vm.state.value.finished, "l'écran reste ouvert")
+    }
+
+    @Test
+    fun `1-3-0 - Annuler remet le reglage d'avant`() {
+        editPoubelles()
+        vm.onWeeksChange(4)
+        vm.onWeeksChange(5)
+        awaitTask { it.schedule.recurrence == Recurrence.EveryWeeks(5) }
+        await { it.undo != null }
+        vm.undo()
+        // Deux changements de suite du même réglage : « Annuler » revient avant le premier.
+        awaitTask { it.schedule.recurrence == Recurrence.EveryWeeks(3) }
+        assertEquals(3, vm.state.value.weeks)
+        assertNull(vm.state.value.undo)
+    }
+
+    @Test
+    fun `1-3-0 - reglage invalide ou nom vide non enregistres`() {
+        editPoubelles()
+        vm.onNameChange("  ")
+        vm.commitName()
+        assertEquals(TaskRules.NameError.EMPTY, vm.state.value.nameError)
+        vm.onClearDates() // plus de date : rien n'est enregistré
+        vm.onFirmChange(true)
+        runBlocking { kotlinx.coroutines.delay(200) }
+        with(tasks().single()) {
+            assertEquals("Poubelles", name)
+            assertEquals(Schedule.Fixed(DEMO_DAY, Recurrence.EveryWeeks(3)), schedule)
+            assertFalse(firm)
+        }
+        // Une nouvelle date valable : enregistrée avec l'ancien nom, et la date ferme demandée.
+        vm.onDayTap(DEMO_DAY.plusDays(1))
+        awaitTask { it.schedule.start == DEMO_DAY.plusDays(1) && it.firm && it.name == "Poubelles" }
+    }
+
     @Test
     fun `modifier - formulaire pre-rempli puis enregistrement`() {
         runBlocking {
@@ -157,14 +220,13 @@ class TaskFormViewModelTest {
             assertEquals(3, weeks)
             assertEquals(DatePick(DEMO_DAY), pick)
         }
+        // save() reste possible en modification (l'écran ne l'appelle plus depuis la 1.3.0).
         vm.onNameChange("Sortir les poubelles")
-        vm.onRepetitionChange(Repetition.MONTH)
-        vm.onMonthModeChange(MonthMode.SAME_WEEKDAY)
         vm.save()
         await { it.finished }
         with(tasks().single()) {
             assertEquals("Sortir les poubelles", name)
-            assertEquals(Schedule.Fixed(DEMO_DAY, Recurrence.MonthlySameWeekday), schedule)
+            assertEquals(Schedule.Fixed(DEMO_DAY, Recurrence.EveryWeeks(3)), schedule)
         }
         assertNull(vm.state.value.saved, "pas de nouvelle gommette en modification")
     }

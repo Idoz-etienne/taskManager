@@ -2,6 +2,14 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.3.0] – « Modifier la tâche » : sauvegarde automatique
+
+**Changé**
+- **Modifier la tâche** : plus de bouton « Enregistrer ». Chaque changement est enregistré tout de suite, avec une barre « … enregistrée · Annuler » pendant 5 secondes. Le nom est enregistré quand le clavier se ferme ; un nom vide est refusé et l'ancien reste. La date est enregistrée un instant après le dernier toucher (le temps de choisir le 2e jour d'un créneau). Un réglage impossible n'est pas enregistré.
+- Plusieurs changements du même réglage à la suite (ex. + + sur les semaines) : « Annuler » revient avant le premier.
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
 ## [1.2.0] – « Modifier la tâche » en blocs
 
 **Changé**

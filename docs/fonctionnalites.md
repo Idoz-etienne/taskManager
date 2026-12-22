@@ -260,3 +260,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - `ui/create/EditTaskBlocks.kt` : blocs repliés (`BlockCard` : titre, valeur, chevron, état « ouvert / replié » pour TalkBack), un seul ouvert (`EditBlock`, `rememberSaveable`). Le nom en erreur garde son bloc ouvert ; une erreur de date ouvre le bloc « Date » quand aucun autre n'est ouvert. Maquette validée le 22 déc. (https://claude.ai/artifact/K7B9LWg2tkwtNcA6VTqTWL).
 - `CreateTaskScreen` : le champ du nom et la section date deviennent des contenus partagés entre la création (inchangée) et les blocs. `RepetitionField(showLabel)`.
 - Pas encore de sauvegarde automatique : « Enregistrer » reste (PR 2).
+
+## 1.3.0 : « Modifier la tâche », sauvegarde automatique (PR 2 sur 2)
+
+- `CreateTaskViewModel` : `committed` (dernières valeurs enregistrées, `EditSnapshot`), `changed(SavedWhat)` après chaque réglage ; la date attend `dateSaveDelayMs` (1,5 s) sans nouveau toucher ; `commitName` (perte du focus, Terminé, bloc « Nom » refermé, Retour) ; `flush` en quittant ; `undo` remet l'instantané d'avant et l'enregistre ; un `Mutex` garde l'ordre des écritures. Rien n'est écrit sans date, avec une erreur de planification ou un nom invalide.
+- `CreateTaskScreen` : en modification, plus d'« Enregistrer » ; phrase « Chaque changement est enregistré tout de suite. » ; barre `UndoBar` 5 s ; `BackHandler` qui enregistre ce qui attend.
+- Écart avec la maquette : un nom « déjà pris » n'est pas refusé, car Hokori n'a pas de règle de nom unique pour les tâches (la création accepte deux tâches du même nom).

@@ -195,7 +195,9 @@ class Increment2ScenarioTest {
         click("Répétition")
         compose.onNodeWithContentDescription("Plus de semaines").performScrollTo().performClick()
         waitForText("Toutes les 2 semaines")
-        click("Enregistrer")
+        // 1.3.0 : enregistré tout de suite (plus de bouton « Enregistrer » en modification).
+        waitForText("Répétition enregistrée")
+        compose.onNodeWithText("‹ Retour").performClick()
 
         // Retour à la liste, renommée (attendre la liste : le champ du formulaire contient aussi le nom).
         waitForText("Rechercher")
