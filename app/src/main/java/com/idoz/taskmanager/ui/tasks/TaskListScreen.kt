@@ -1,6 +1,7 @@
 package com.idoz.taskmanager.ui.tasks
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
@@ -28,15 +28,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Task
-import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.components.CategoryShapeView
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.summary
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
@@ -53,22 +55,22 @@ fun TaskListScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp)) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text("‹ Retour") }
+        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.common_back)) }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
-                "Mes tâches",
+                stringResource(R.string.tasks_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
             // Second point d'entrée vers la création, là où on parcourt ses tâches.
-            TextButton(onClick = onCreateTask) { Text("+ Nouvelle tâche", color = Ink, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onCreateTask) { Text(stringResource(R.string.tasks_new), color = Ink, fontWeight = FontWeight.Bold) }
         }
         Spacer(Modifier.width(8.dp))
         OutlinedTextField(
             value = state.query,
             onValueChange = viewModel::onQueryChange,
-            label = { Text("Rechercher") },
+            label = { Text(stringResource(R.string.tasks_search)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
@@ -93,7 +95,7 @@ fun TaskListScreen(
                 FilterChip(
                     selected = state.categoryFilter == CategoryFilter.All,
                     onClick = { viewModel.onCategoryFilterChange(CategoryFilter.All) },
-                    label = { Text("Toutes catégories") },
+                    label = { Text(stringResource(R.string.tasks_all_categories)) },
                 )
                 state.categories.forEach { c ->
                     FilterChip(
@@ -106,13 +108,13 @@ fun TaskListScreen(
                 FilterChip(
                     selected = state.categoryFilter == CategoryFilter.Uncategorized,
                     onClick = { viewModel.onCategoryFilterChange(CategoryFilter.Uncategorized) },
-                    label = { Text(UNCATEGORIZED) },
+                    label = { Text(stringResource(R.string.tasks_uncategorized)) },
                 )
             }
         }
         if (state.loaded && state.tasks.isEmpty()) {
             Text(
-                if (state.total == 0) "Aucune tâche pour l'instant." else "Aucune tâche ne correspond.",
+                stringResource(if (state.total == 0) R.string.tasks_none else R.string.tasks_no_match),
                 color = Muted,
                 modifier = Modifier.padding(vertical = 16.dp),
             )
@@ -126,7 +128,7 @@ fun TaskListScreen(
             state.groups.forEach { group ->
                 if (sections) {
                     item(key = "section-${group.category?.id ?: 0}") {
-                        SectionHeader(group.category?.name ?: UNCATEGORIZED, group.tasks.size)
+                        SectionHeader(group.category?.name ?: stringResource(R.string.tasks_uncategorized), group.tasks.size)
                     }
                 }
                 items(group.tasks, key = { it.id }) { task -> TaskRow(task) { onOpenTask(task.id) } }
@@ -135,12 +137,10 @@ fun TaskListScreen(
     }
 }
 
-private const val UNCATEGORIZED = "Sans catégorie"
-
 @Composable
 private fun SectionHeader(title: String, count: Int) {
     Text(
-        "$title ($count)",
+        stringResource(R.string.tasks_section, title, count),
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
         color = Muted,
@@ -162,7 +162,7 @@ private fun TaskRow(task: Task, onClick: () -> Unit) {
             Column {
                 Text(task.name, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    task.schedule.summary() + if (task.firm) " · date ferme" else "",
+                    task.schedule.summary() + if (task.firm) stringResource(R.string.tasks_firm_suffix) else "",
                     color = Muted,
                     fontSize = 12.sp,
                 )
