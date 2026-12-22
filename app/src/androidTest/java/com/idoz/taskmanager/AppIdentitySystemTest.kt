@@ -32,7 +32,9 @@ class AppIdentitySystemTest {
 
     @Test
     fun le_lanceur_affiche_l_application_sous_le_nom_hokori() {
-        assertEquals("Hokori", launcherEntry().loadLabel(pm).toString())
+        // APK debug : « Hokori-debug », à côté de la vraie app « Hokori » (1.0.0), paquet .debug.
+        assertEquals("Hokori-debug", launcherEntry().loadLabel(pm).toString())
+        assertEquals("com.idoz.taskmanager.debug", context.packageName)
     }
 
     @Test

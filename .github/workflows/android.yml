@@ -108,19 +108,62 @@ jobs:
           tag=$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name)
           mkdir -p previous
           gh release download "$tag" --repo ${{ github.repository }} --pattern '*.apk' --dir previous
-          echo "apk=$(ls previous/*.apk | head -1)" >> "$GITHUB_OUTPUT"
+          ls -l previous
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-      - name: Nouvel APK debug
-        run: ./gradlew :app:assembleDebug --stacktrace
-      - name: Signatures comparées
+          echo "debug=$(ls previous/*-debug.apk | head -1)" >> "$GITHUB_OUTPUT"
+          # APK release signé (depuis la 1.0.0) : celui qui ne finit pas par -debug.apk.
+          release=$(ls previous/*.apk | grep -v -- '-debug\.apk$' | head -1 || true)
+          echo "release=${release:--}" >> "$GITHUB_OUTPUT"
+      - name: Clé de release (secrets)
+        id: key
+        env:
+          HOKORI_KEYSTORE_BASE64: ${{ secrets.HOKORI_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$HOKORI_KEYSTORE_BASE64" ]; then
+            echo "::notice::Secrets de signature absents : pas de test de l'APK release."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$HOKORI_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/hokori-release.jks"
+            echo "HOKORI_KEYSTORE_FILE=$RUNNER_TEMP/hokori-release.jks" >> "$GITHUB_ENV"
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Nouveaux APK (debug, et release signé si la clé est là)
+        env:
+          HOKORI_KEYSTORE_PASSWORD: ${{ secrets.HOKORI_KEYSTORE_PASSWORD }}
+          HOKORI_KEY_ALIAS: ${{ secrets.HOKORI_KEY_ALIAS }}
+          HOKORI_KEY_PASSWORD: ${{ secrets.HOKORI_KEY_PASSWORD }}
+        run: |
+          if [ "${{ steps.key.outputs.present }}" = true ]; then
+            ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
+          else
+            ./gradlew :app:assembleDebug --stacktrace
+          fi
+      - name: Paquets et signatures comparés
         id: signatures
         run: |
-          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-          old=$("$apksigner" verify --print-certs "${{ steps.previous.outputs.apk }}" | grep 'SHA-256' | head -1)
-          new=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep 'SHA-256' | head -1)
-          echo "Release ${{ steps.previous.outputs.version }} : $old"
-          echo "Nouvel APK : $new"
-          if [ "$old" = "$new" ]; then echo "same=true" >> "$GITHUB_OUTPUT"; else echo "same=false" >> "$GITHUB_OUTPUT"; fi
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          cert() { "${tools}apksigner" verify --print-certs "$1" | grep 'SHA-256' | head -1; }
+          pkg() { "${tools}aapt2" dump packagename "$1"; }
+          old="${{ steps.previous.outputs.debug }}"; new=app/build/outputs/apk/debug/app-debug.apk
+          echo "Debug : Release ${{ steps.previous.outputs.version }} $(pkg "$old") $(cert "$old") / nouvel APK $(pkg "$new") $(cert "$new")"
+          echo "debug_old_pkg=$(pkg "$old")" >> "$GITHUB_OUTPUT"
+          echo "debug_new_pkg=$(pkg "$new")" >> "$GITHUB_OUTPUT"
+          [ "$(cert "$old")" = "$(cert "$new")" ] && echo "debug_same=true" >> "$GITHUB_OUTPUT" || echo "debug_same=false" >> "$GITHUB_OUTPUT"
+          if [ "${{ steps.key.outputs.present }}" = true ]; then
+            rel=app/build/outputs/apk/release/app-release.apk
+            if [ "$(cert "$rel")" = "$(cert "$new")" ]; then
+              echo "::error::L'APK release est signé avec la clé de debug"; exit 1
+            fi
+            echo "release_new_pkg=$(pkg "$rel")" >> "$GITHUB_OUTPUT"
+            oldrel="${{ steps.previous.outputs.release }}"
+            if [ "$oldrel" != "-" ]; then
+              echo "release_old_pkg=$(pkg "$oldrel")" >> "$GITHUB_OUTPUT"
+              [ "$(cert "$oldrel")" = "$(cert "$rel")" ] && echo "release_same=true" >> "$GITHUB_OUTPUT" || echo "release_same=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "release_old_pkg=$(pkg "$rel")" >> "$GITHUB_OUTPUT"
+              echo "release_same=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
       - name: Activer KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -132,4 +175,6 @@ jobs:
           api-level: 34
           arch: x86_64
           disable-animations: true
-          script: .github/scripts/update_test.sh "${{ steps.previous.outputs.apk }}" app/build/outputs/apk/debug/app-debug.apk "${{ steps.signatures.outputs.same }}" "${{ steps.previous.outputs.version }}"
+          script: |
+            .github/scripts/update_test.sh "${{ steps.previous.outputs.debug }}" app/build/outputs/apk/debug/app-debug.apk "${{ steps.signatures.outputs.debug_same }}" "${{ steps.previous.outputs.version }}" "${{ steps.signatures.outputs.debug_old_pkg }}" "${{ steps.signatures.outputs.debug_new_pkg }}"
+            if [ "${{ steps.key.outputs.present }}" = true ]; then .github/scripts/update_test.sh "${{ steps.previous.outputs.release }}" app/build/outputs/apk/release/app-release.apk "${{ steps.signatures.outputs.release_same }}" "${{ steps.previous.outputs.version }}" "${{ steps.signatures.outputs.release_old_pkg }}" "${{ steps.signatures.outputs.release_new_pkg }}" false; fi

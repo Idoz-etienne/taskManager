@@ -1,7 +1,9 @@
 name: Release
 
-# Publie l'APK en GitHub Release à chaque nouvelle version arrivée sur main (versionName de
+# Publie les APK en GitHub Release à chaque nouvelle version arrivée sur main (versionName de
 # app/build.gradle.kts). Une version déjà publiée (tag vX.Y.Z existant) n'est pas republiée.
+# Depuis la 1.0.0 : Hokori-X.Y.Z.apk (release, R8, signé avec la clé secrète HOKORI_*) et
+# Hokori-X.Y.Z-debug.apk (« Hokori-debug », avec les Outils de test, paquet .debug).
 on:
   push:
     branches: [main]
@@ -36,11 +38,30 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
         if: steps.version.outputs.publish == 'true'
-      - name: Construire l'APK
+      - name: Clé de release
         if: steps.version.outputs.publish == 'true'
+        env:
+          HOKORI_KEYSTORE_BASE64: ${{ secrets.HOKORI_KEYSTORE_BASE64 }}
         run: |
-          ./gradlew :app:assembleDebug --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk "Hokori-${{ steps.version.outputs.version }}-debug.apk"
+          [ -n "$HOKORI_KEYSTORE_BASE64" ] || { echo "::error::Secret HOKORI_KEYSTORE_BASE64 absent : impossible de signer la release"; exit 1; }
+          echo "$HOKORI_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/hokori-release.jks"
+          echo "HOKORI_KEYSTORE_FILE=$RUNNER_TEMP/hokori-release.jks" >> "$GITHUB_ENV"
+      - name: Construire les APK
+        if: steps.version.outputs.publish == 'true'
+        env:
+          HOKORI_KEYSTORE_PASSWORD: ${{ secrets.HOKORI_KEYSTORE_PASSWORD }}
+          HOKORI_KEY_ALIAS: ${{ secrets.HOKORI_KEY_ALIAS }}
+          HOKORI_KEY_PASSWORD: ${{ secrets.HOKORI_KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
+          v="${{ steps.version.outputs.version }}"
+          cp app/build/outputs/apk/debug/app-debug.apk "Hokori-$v-debug.apk"
+          cp app/build/outputs/apk/release/app-release.apk "Hokori-$v.apk"
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$apksigner" verify --print-certs "Hokori-$v.apk" | grep -E 'Signer|SHA-256'
+          if [ "$("$apksigner" verify --print-certs "Hokori-$v.apk" | grep SHA-256 | head -1)" = "$("$apksigner" verify --print-certs "Hokori-$v-debug.apk" | grep SHA-256 | head -1)" ]; then
+            echo "::error::L'APK release est signé avec la clé de debug"; exit 1
+          fi
       - name: Notes de version (CHANGELOG.md)
         if: steps.version.outputs.publish == 'true'
         run: |
@@ -57,5 +78,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ steps.version.outputs.version }}"
-          gh release create "v$v" "Hokori-$v-debug.apk" \
+          gh release create "v$v" "Hokori-$v.apk" "Hokori-$v-debug.apk" \
             --title "Hokori $v" --notes-file notes.md --target "${{ github.sha }}"
