@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.Eclat
 import com.idoz.taskmanager.core.EclatElement
 import com.idoz.taskmanager.core.EclatLook
@@ -32,7 +33,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -61,6 +61,7 @@ import kotlin.test.assertTrue
 class EclatTest {
 
     private val env = TestEnv()
+    private val vms = ViewModels()
     private val prefs = ApplicationProvider.getApplicationContext<Context>()
         .getSharedPreferences("test_eclat", Context.MODE_PRIVATE).also { it.edit().clear().commit() }
     private val settings = UserSettings(prefs)
@@ -69,8 +70,7 @@ class EclatTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun EclatViewModel.await(p: (EclatUiState) -> Boolean) = runBlocking {
@@ -112,7 +112,7 @@ class EclatTest {
 
     @Test
     fun `ECL-01 a ECL-08 palier calcule depuis les badges, annonce et animation une seule fois`() {
-        val vm = EclatViewModel(settings, count)
+        val vm = vms.track(EclatViewModel(settings, count))
         assertEquals(0, vm.state.value.look.palier)
         assertNull(vm.state.value.announcement)
 
@@ -140,7 +140,7 @@ class EclatTest {
     fun `ECL-06 ECL-07 personnalisations prises en compte seulement une fois debloquees`() {
         settings.setGreetingSticker(Sticker(StickerShape.HEXAGON, StickerColor.AQUA))
         settings.setHeaderTint(StickerColor.PEACH)
-        val vm = EclatViewModel(settings, count)
+        val vm = vms.track(EclatViewModel(settings, count))
         count.value = 5 // palier 2 : ni l'une ni l'autre
         val p2 = vm.await { it.reached == 2 }
         assertEquals(Sticker(StickerShape.CIRCLE, StickerColor.PINK), p2.theme.greetingSticker)
@@ -153,7 +153,7 @@ class EclatTest {
 
     @Test
     fun `ECL-09 eteint = design d'origine, rien d'annonce ni d'anime au rallumage`() {
-        val vm = EclatViewModel(settings, count)
+        val vm = vms.track(EclatViewModel(settings, count))
         vm.setEnabled(false)
         count.value = 12
         val off = vm.await { it.reached == 4 && !it.enabled }
@@ -169,7 +169,7 @@ class EclatTest {
 
     @Test
     fun `ECL-10 palier force par les outils de test`() {
-        val vm = EclatViewModel(settings, count)
+        val vm = vms.track(EclatViewModel(settings, count))
         settings.setEclatForced(5)
         val forced = vm.await { it.forced == 5 }
         assertEquals(5, forced.look.palier)
@@ -213,7 +213,7 @@ class EclatTest {
         other.raiseEclatHighest(6)
         val target = TestEnv()
         try {
-            val vm = BackupViewModel(target.repository, "0.12.0", preferences = other::preferences, restorePreferences = other::restore)
+            val vm = vms.track(BackupViewModel(target.repository, "0.12.0", preferences = other::preferences, restorePreferences = other::restore))
             vm.readImport { ByteArrayInputStream(json.toByteArray()) }
             runBlocking { withTimeout(5_000) { vm.state.first { it.pendingImport != null } } }
             vm.confirmImport()
