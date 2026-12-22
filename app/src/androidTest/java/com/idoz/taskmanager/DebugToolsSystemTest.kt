@@ -221,6 +221,9 @@ class DebugToolsSystemTest {
         val shortcut = shortcuts.manifestShortcuts.single { it.id == "debug_tools" }
         assertEquals("Outils de test", shortcut.shortLabel.toString())
         assertEquals(DebugToolsActivity::class.java.name, shortcut.intent!!.component!!.className)
+        // Paquet .debug depuis la 1.0.0 : un raccourci vers l'ancien paquet n'ouvrait plus rien.
+        assertEquals(app.packageName, shortcut.intent!!.component!!.packageName)
+        assertNotNull(app.packageManager.resolveActivity(shortcut.intent!!, 0), "raccourci ouvrable")
         // Une seule icône Hokori dans le lanceur.
         val launchers = app.packageManager.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.packageName),

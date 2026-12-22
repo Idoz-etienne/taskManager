@@ -39,6 +39,6 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="com.idoz.taskmanager.debugtools.DebugToolsActivity"
-            android:targetPackage="com.idoz.taskmanager" />
+            android:targetPackage="com.idoz.taskmanager.debug" />
     </shortcut>
 </shortcuts>

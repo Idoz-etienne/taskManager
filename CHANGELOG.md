@@ -11,6 +11,9 @@ Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée
 - **Mes tâches** : le filtre « Ponctuelles » s'appelle « Sans répétition ».
 - Légende des absences : le contour a la couleur des hachures.
 
+**Corrigé**
+- Hokori-debug : le raccourci « Outils de test » (appui long sur l'icône) s'ouvre de nouveau. Il visait encore l'ancien nom de paquet.
+
 **Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
 
 ## [1.14.0] – éclat, paliers 14 et 15
