@@ -196,7 +196,7 @@ class EclatTest {
         settings.raiseEclatHighest(5)
         val json = runBlocking { repo.exportJson("0.12.0", settings.preferences()) }
         val root = JSONObject(json)
-        assertEquals(6, root.getInt("formatVersion")) // version 6 depuis la 0.13.2 (rattrapage)
+        assertEquals(7, root.getInt("formatVersion")) // version 7 depuis la 1.4.0 (saison et pause, F5)
         assertEquals("Camille", root.getJSONObject("preferences").getString("firstName"))
 
         val parsed = assertIs<ImportParse.Valid>(BackupFormat.parse(json)).data

@@ -159,7 +159,7 @@ class CategoryRepositoryTest {
         repo.createTask("Loyer", once)
         val json = repo.exportJson("0.8.0")
         val root = JSONObject(json)
-        assertEquals(6, root.getInt("formatVersion")) // version 6 depuis la 0.13.2 (rattrapage)
+        assertEquals(7, root.getInt("formatVersion")) // version 7 depuis la 1.4.0 (saison et pause, F5)
         assertEquals("Cuisine", root.getJSONArray("categories").getJSONObject(0).getString("name"))
 
         val other = TestEnv()

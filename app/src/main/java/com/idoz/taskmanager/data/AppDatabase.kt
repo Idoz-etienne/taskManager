@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TaskEntity::class, OccurrenceEntity::class, AbsenceEntity::class, CategoryEntity::class,
         BadgeEntity::class, BadgeDrawEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .addMigrations(*MIGRATIONS)
                 .build()
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
     }
 }
 
@@ -94,6 +94,17 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
             "CREATE TABLE IF NOT EXISTS `category` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                 "`name` TEXT NOT NULL, `shape` TEXT NOT NULL, `created_at` INTEGER NOT NULL)",
         )
+    }
+}
+
+/**
+ * v7 → v8 (F5) : saison (mois actifs) et pause (jour de reprise) d'une tâche. Les tâches
+ * existantes restent actives toute l'année, sans pause.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE task ADD COLUMN season_months INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE task ADD COLUMN resume_on INTEGER")
     }
 }
 

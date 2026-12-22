@@ -19,6 +19,8 @@ import com.idoz.taskmanager.core.StickerPicker
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.core.Absence
+import com.idoz.taskmanager.core.Activity
+import com.idoz.taskmanager.core.isRecurring
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.StickerShape
@@ -124,8 +126,10 @@ class TaskRepository(
         awayOk: Boolean = false,
         sticker: com.idoz.taskmanager.core.Sticker? = null,
         categoryId: Long? = null,
+        activity: Activity = Activity.ALWAYS,
     ): StickerAllocation {
         validate(rawName, schedule)
+        val act = if (schedule.isRecurring) activity else Activity.ALWAYS
         val changes = reconciler.ConflictChanges()
         val result = db.withTransaction {
             changes.reset()
@@ -147,10 +151,10 @@ class TaskRepository(
                     createdAt = now(),
                     categoryId = category?.id,
                     shapeCustom = category != null && allocation.sticker.shape != category.shape,
-                ).withSchedule(schedule),
+                ).withSchedule(schedule).withActivity(act),
             )
             occurrenceDao.insertAll(
-                OccurrenceEngine.initialSpans(schedule, today()).map { it.toEntity(taskId, schedule) },
+                OccurrenceEngine.initialSpans(schedule, today(), act).map { it.toEntity(taskId, schedule) },
             )
             reconciler.reconcile(changes) { it.taskId == taskId } // conflits détectés à la création (US-31)
             allocation
@@ -174,6 +178,9 @@ class TaskRepository(
      * [categoryId] : nouvelle catégorie (null = aucune), ou [KEEP_CATEGORY] pour ne pas y toucher.
      * Sans gommette choisie, une tâche qui change de catégorie en prend la forme. La forme est
      * « changée à la main » si elle diffère de celle de la catégorie.
+     * [activity] : saison et pause (F5), null pour ne pas y toucher ; ignorée pour une tâche
+     * ponctuelle. Les occurrences à venir hors activité disparaissent (un créneau en cours aussi,
+     * sans être compté manqué).
      */
     suspend fun updateTask(
         id: Long,
@@ -183,6 +190,7 @@ class TaskRepository(
         awayOk: Boolean? = null,
         sticker: com.idoz.taskmanager.core.Sticker? = null,
         categoryId: Long? = KEEP_CATEGORY,
+        activity: Activity? = null,
     ) {
         validate(rawName, schedule)
         val changes = reconciler.ConflictChanges()
@@ -190,6 +198,8 @@ class TaskRepository(
             changes.reset()
             val entity = taskDao.byId(id)?.takeIf { it.active } ?: return@withTransaction
             val oldSchedule = entity.schedule()
+            val oldActivity = entity.activity()
+            val newActivity = if (!schedule.isRecurring) Activity.ALWAYS else activity ?: oldActivity
             val newFirm = firm && schedule is Schedule.Fixed
             val newAwayOk = awayOk ?: entity.awayOk
             // Nouvelle gommette (US-07) seulement si elle est libre ; sinon la gommette actuelle reste.
@@ -213,15 +223,16 @@ class TaskRepository(
                     color = newSticker.color.name,
                     categoryId = category?.id,
                     shapeCustom = category != null && newSticker.shape != category.shape,
-                ).withSchedule(schedule),
+                ).withSchedule(schedule).withActivity(newActivity),
             )
             val rulesChanged = newFirm != entity.firm || newAwayOk != entity.awayOk
-            if (oldSchedule == schedule && !rulesChanged) return@withTransaction
+            val activityChanged = newActivity != oldActivity
+            if (oldSchedule == schedule && !rulesChanged && !activityChanged) return@withTransaction
             // Les adaptations aux absences sont défaites puis recalculées avec la nouvelle tâche.
             reconciler.revertTask(id)
-            if (oldSchedule != schedule) {
+            if (oldSchedule != schedule || activityChanged) {
                 val existing = occurrenceDao.forTask(id).map { it.toOccurrence() }
-                val plan = OccurrenceEngine.reschedule(existing, oldSchedule, schedule, today())
+                val plan = OccurrenceEngine.reschedule(existing, oldSchedule, schedule, today(), newActivity)
                 if (plan.deleteIds.isNotEmpty()) occurrenceDao.deleteAll(plan.deleteIds)
                 occurrenceDao.insertAll(plan.create.map { it.toEntity(id, schedule) })
             }
@@ -259,7 +270,7 @@ class TaskRepository(
             taskDao.activeRecurring().forEach { task ->
                 val schedule = task.schedule()
                 val last = occurrenceDao.lastStart(task.id)?.toDate()
-                val spans = OccurrenceEngine.extensionSpans(schedule, last, today)
+                val spans = OccurrenceEngine.extensionSpans(schedule, last, today, task.activity())
                 if (spans.isNotEmpty()) {
                     occurrenceDao.insertAll(spans.map { it.toEntity(task.id, schedule) })
                     extended += task.id

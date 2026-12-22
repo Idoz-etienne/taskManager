@@ -26,10 +26,12 @@ import java.time.Instant
  * version 5 (même règle). Absente (version 4) = collines.
  * Incrément 13 (0.13.2) : `missedOn` et `caughtUp` (occurrence, rattrapage RAT-04) ; version 6
  * (même règle). Absents = rien de rattrapé, jour de manque déduit.
+ * F5 (1.4.0) : `seasonMonths` (masque des mois, 0 = toute l'année) et `resumeOn` (tâche, pause) ;
+ * version 7 (même règle). Absents = toute l'année, sans pause.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 6
+    const val FORMAT_VERSION = 7
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 
@@ -74,6 +76,8 @@ object BackupFormat {
         put("createdAt", Instant.ofEpochMilli(createdAt).toString())
         put("categoryId", categoryId ?: JSONObject.NULL)
         put("shapeCustom", shapeCustom)
+        put("seasonMonths", seasonMonths)
+        put("resumeOn", date(resumeOn))
     }
 
     private fun BadgeBackup.toJson() = JSONObject().apply {
@@ -273,6 +277,9 @@ object BackupFormat {
             createdAt = o.instant("createdAt") ?: 0L,
             categoryId = if (o.has("categoryId") && !o.isNull("categoryId")) o.getLong("categoryId") else null,
             shapeCustom = o.optBoolean("shapeCustom", false) && o.has("categoryId") && !o.isNull("categoryId"),
+            // Version 7 (F5) : saison et pause ; absentes = toute l'année, sans pause.
+            seasonMonths = o.optInt("seasonMonths", 0).takeIf { it in 0 until (1 shl 12) } ?: invalid("saison invalide"),
+            resumeOn = o.day("resumeOn", required = false),
         )
     }
 

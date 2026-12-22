@@ -41,6 +41,10 @@ data class TaskEntity(
     @ColumnInfo(name = "category_id") val categoryId: Long? = null,
     /** Forme changée à la main : ne suit plus la forme de sa catégorie (incrément 8). */
     @ColumnInfo(name = "shape_custom", defaultValue = "0") val shapeCustom: Boolean = false,
+    /** Saison (F5) : mois actifs, bit 0 = janvier ; 0 = toute l'année. */
+    @ColumnInfo(name = "season_months", defaultValue = "0") val seasonMonths: Int = 0,
+    /** Pause (F5) : jour de reprise (jour epoch) ; null = pas de pause. */
+    @ColumnInfo(name = "resume_on") val resumeOn: Long? = null,
 )
 
 /** Catégorie de tâches (incrément 8). [shape] : nom d'une StickerShape. */

@@ -69,6 +69,8 @@ data class Task(
      * quand celle-ci change.
      */
     val shapeCustom: Boolean = false,
+    /** Saison et pause (F5) ; seulement pour une tâche récurrente. */
+    val activity: Activity = Activity.ALWAYS,
 )
 
 /**

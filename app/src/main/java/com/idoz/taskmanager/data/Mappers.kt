@@ -1,6 +1,7 @@
 package com.idoz.taskmanager.data
 
 import com.idoz.taskmanager.core.Absence
+import com.idoz.taskmanager.core.Activity
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.Occurrence
@@ -65,6 +66,17 @@ internal fun TaskEntity.toTask() = Task(
     awayOk = awayOk,
     categoryId = categoryId,
     shapeCustom = shapeCustom,
+    activity = activity(),
+)
+
+/** Saison et pause (F5) ; une tâche ponctuelle est toujours « toute l'année ». */
+internal fun TaskEntity.activity(): Activity =
+    if (recurrence == "NONE") Activity.ALWAYS else Activity(Activity.seasonOf(seasonMonths), resumeOn?.toDate())
+
+/** Copie de [this] avec les colonnes de saison et de pause de [activity]. */
+internal fun TaskEntity.withActivity(activity: Activity): TaskEntity = copy(
+    seasonMonths = Activity.seasonMask(activity.seasonMonths),
+    resumeOn = activity.resumeOn?.toEpochDay(),
 )
 
 internal fun CategoryEntity.toCategory() = Category(id, name, StickerShape.valueOf(shape))

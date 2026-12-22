@@ -368,3 +368,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `BadgeEngineTest` (R05, S12) | R05 tirable sans date flexible ; S12 sur les dates de bascule des saisons |
 | `app` `BadgeRepositoryTest.coche_depuis_un_jour_passe_compte_pour_deja_fait_R05` | Coche d'un jour passé : `already_done`, compte pour R05 ; coche du jour : non |
 | M90 (manuel) | Coche depuis un jour passé sur le téléphone |
+
+## F5 tâche saisonnière ou en pause, données (1.4.0)
+
+| Test | Couvre |
+|---|---|
+| `core` `ActivityTest` | Masque des mois ; occurrences dans la saison seulement ; pause puis reprise selon la répétition ; créneau en cours supprimé ; prolongation ; prochain jour actif |
+| `app` `f5.ActivityRepositoryTest` | Création avec saison ; pause en modification (créneau en cours retiré, aucune manquée) et fin de pause ; ponctuelle sans activité ; sauvegarde format 7 et import format 6 |
+| `DatabaseSchemaTest.migration_7_8_saison_et_pause_vides` | Migration v7 → v8 |
