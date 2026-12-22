@@ -187,6 +187,21 @@ class TaskFormViewModelTest {
         assertNull(vm.state.value.undo)
     }
 
+    /** « Annuler » touché pendant qu'un second changement s'enregistre : tout revient, sans nouvelle barre. */
+    @Test
+    fun `1-3-0 - Annuler pendant un enregistrement`() {
+        editPoubelles()
+        vm.onWeeksChange(4)
+        await { it.undo != null }
+        vm.onWeeksChange(5)
+        vm.undo()
+        awaitTask { it.schedule.recurrence == Recurrence.EveryWeeks(3) }
+        runBlocking { kotlinx.coroutines.delay(200) }
+        assertEquals(Recurrence.EveryWeeks(3), tasks().single().schedule.recurrence)
+        assertEquals(3, vm.state.value.weeks)
+        assertNull(vm.state.value.undo)
+    }
+
     @Test
     fun `1-3-0 - reglage invalide ou nom vide non enregistres`() {
         editPoubelles()

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.UserSettings
 import com.idoz.taskmanager.ui.absences.AbsencesViewModel
@@ -14,7 +15,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -33,13 +33,13 @@ import kotlin.test.assertTrue
 class ErgonomieViewModelTest {
 
     private val env = TestEnv() // mardi 15 décembre 2026
+    private val vms = ViewModels()
     private val repo = env.repository
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun day(n: Int) = LocalDate.of(2026, 12, n)
@@ -53,14 +53,14 @@ class ErgonomieViewModelTest {
         repo.createTask("Arroser", Schedule.Fixed(day(15)))
         repo.createTask("Balai", Schedule.Fixed(day(15)))
         repo.markDone(repo.todayItems().first { it.taskName == "Arroser" }.occurrenceId)
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         val today = vm.await { s -> s.days.any { d -> d.entries.size == 2 } }.days.single { it.date == day(15) }
         assertEquals(listOf("Balai", "Arroser"), today.entries.map { it.taskName })
     }
 
     @Test
     fun `accueil a 1 h du matin - aujourd'hui est encore la veille, puis 4 h fait passer au jour suivant`() {
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         env.clock.date = day(16)
         env.clock.time = LocalTime.of(1, 0)
         vm.onTick()
@@ -73,7 +73,7 @@ class ErgonomieViewModelTest {
     @Test
     fun `lundi 1 h - la semaine affichee reste celle de dimanche`() {
         env.clock.date = day(20) // dimanche
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         env.clock.date = day(21)
         env.clock.time = LocalTime.of(1, 0)
         vm.onTick()
@@ -87,7 +87,7 @@ class ErgonomieViewModelTest {
     fun `legende - absences de la periode affichee seulement`() = runBlocking<Unit> {
         repo.addAbsence("Lyon", day(18), day(20))
         repo.addAbsence("Bretagne", day(28), day(31))
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         val week = vm.await { s -> s.days.any { it.absences.isNotEmpty() } }
         assertEquals(listOf("Lyon"), week.periodAbsences.map { it.name })
         vm.showView(com.idoz.taskmanager.core.PeriodKind.MONTH)
@@ -109,7 +109,7 @@ class ErgonomieViewModelTest {
 
     @Test
     fun `absences - liste repliee pendant la saisie, redepliee a l'enregistrement`() = runBlocking<Unit> {
-        val vm = AbsencesViewModel(repo)
+        val vm = vms.track(AbsencesViewModel(repo))
         assertFalse(vm.entering.value)
         vm.onNameChange("Lyon")
         assertTrue(vm.entering.value)
@@ -122,7 +122,7 @@ class ErgonomieViewModelTest {
     @Test
     fun `absences - repliee aussi en modification et depuis le bouton +, redepliee a l'annulation`() = runBlocking<Unit> {
         repo.addAbsence("Lyon", day(18), day(20))
-        val vm = AbsencesViewModel(repo)
+        val vm = vms.track(AbsencesViewModel(repo))
         val lyon = withTimeout(5_000) { vm.state.first { it.shown.isNotEmpty() } }.shown.single().absence
         vm.startEdit(lyon)
         assertTrue(vm.entering.value)
@@ -138,7 +138,7 @@ class ErgonomieViewModelTest {
 
     @Test
     fun `saisie invalide - la liste reste repliee`() {
-        val vm = AbsencesViewModel(repo)
+        val vm = vms.track(AbsencesViewModel(repo))
         vm.onRangeChange(day(10), day(12)) // passée
         vm.save()
         assertTrue(vm.entering.value)

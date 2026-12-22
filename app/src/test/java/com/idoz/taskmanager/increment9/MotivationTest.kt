@@ -3,6 +3,7 @@ package com.idoz.taskmanager.increment9
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.DayMoment
 import com.idoz.taskmanager.core.Encouragements
 import com.idoz.taskmanager.core.Greetings
@@ -22,7 +23,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -47,6 +47,7 @@ import kotlin.test.assertTrue
 class MotivationTest {
 
     private val env = TestEnv()
+    private val vms = ViewModels()
 
     /** Heure de réalisation = heure de l'app (l'environnement commun fige « maintenant » en 1970). */
     private val repo = TaskRepository(env.db, env.clock)
@@ -54,8 +55,7 @@ class MotivationTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun stats(vm: StatsViewModel, predicate: (StatsUiState) -> Boolean) = runBlocking {
@@ -76,7 +76,7 @@ class MotivationTest {
 
     @Test
     fun `aucune tache faite, ecran a zero`() {
-        val s = stats(StatsViewModel(repo)) { true }.summary!!
+        val s = stats(vms.track(StatsViewModel(repo))) { true }.summary!!
         assertEquals(0, s.total)
         assertEquals(8, s.weeks.size)
         assertNull(s.favoriteMoment)
@@ -85,7 +85,7 @@ class MotivationTest {
 
     @Test
     fun `cocher une tache met a jour les compteurs, annuler les remet`() {
-        val vm = StatsViewModel(repo)
+        val vm = vms.track(StatsViewModel(repo))
         stats(vm) { it.summary!!.total == 0 }
         createAndDo("Balai")
         val s = stats(vm) { it.summary!!.total == 1 }.summary!!
@@ -105,7 +105,7 @@ class MotivationTest {
         createAndDo("Vitres")
         val vitres = runBlocking { repo.observeTasks().first().first { it.name == "Vitres" } }
         runBlocking { repo.deleteTask(vitres.id) }
-        val s = stats(StatsViewModel(repo)) { it.summary!!.total == 2 }.summary!!
+        val s = stats(vms.track(StatsViewModel(repo))) { it.summary!!.total == 2 }.summary!!
         assertEquals(listOf("Balai"), s.topTasks.map { it.name })
     }
 
@@ -114,14 +114,14 @@ class MotivationTest {
         val cuisine = runBlocking { assertIs<CategoryResult.Saved>(repo.createCategory("Cuisine", StickerShape.HEART)).category }
         createAndDo("Vaisselle", categoryId = cuisine.id)
         createAndDo("Courses")
-        val s = stats(StatsViewModel(repo)) { it.summary!!.total == 2 }.summary!!
+        val s = stats(vms.track(StatsViewModel(repo))) { it.summary!!.total == 2 }.summary!!
         assertEquals(listOf(cuisine, null), s.categories.map { it.category })
     }
 
     @Test
     fun `absences de la semaine dans les barres (variante A gardee)`() {
         runBlocking { repo.addAbsence("Lyon", DEMO_DAY.minusDays(1), DEMO_DAY) } // lundi et mardi
-        val a = stats(StatsViewModel(repo)) { true }
+        val a = stats(vms.track(StatsViewModel(repo))) { true }
         assertEquals(2, a.summary!!.weeks.last().absentDays)
     }
 
@@ -129,7 +129,7 @@ class MotivationTest {
     fun `inc10 - historique fictif a 100 taches - seules les 70 faites comptent, 5 en retard aujourd hui`() = runBlocking<Unit> {
         val entries = HistorySample.generate(env.clock.now(), kotlin.random.Random(3))
         entries.groupBy { it.task }.forEach { (i, list) -> repo.addHistory("T$i (test)", null, list) }
-        val s = stats(StatsViewModel(repo)) { it.summary!!.total == 70 }.summary!!
+        val s = stats(vms.track(StatsViewModel(repo))) { it.summary!!.total == 70 }.summary!!
         assertNotNull(s.favoriteMoment)
         val done = entries.filter { it.status == OccurrenceStatus.DONE }
         assertEquals(done.count { it.date >= LocalDate.of(2026, 12, 14) }, s.thisWeek)
@@ -147,14 +147,14 @@ class MotivationTest {
     fun `heure de realisation relue en heure de l app - moment prefere`() {
         env.clock.time = LocalTime.of(20, 15)
         repeat(20) { createAndDo("Tâche $it") }
-        assertEquals(DayMoment.EVENING, stats(StatsViewModel(repo)) { it.summary!!.total == 20 }.summary!!.favoriteMoment)
+        assertEquals(DayMoment.EVENING, stats(vms.track(StatsViewModel(repo))) { it.summary!!.total == 20 }.summary!!.favoriteMoment)
     }
 
     // ------------------------------------------------------------------ messages
 
     @Test
     fun `accueil un mardi ordinaire, puis en retard`() {
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         val s = home(vm) { true }
         assertTrue(s.message in Greetings.DEFAULT.messages)
         // Date flexible d'hier non faite : décalée à aujourd'hui, donc en retard.
@@ -172,7 +172,7 @@ class MotivationTest {
     @Test
     fun `accueil le lundi et au retour d absence`() {
         env.clock.date = LocalDate.of(2026, 12, 14) // lundi
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         assertTrue(home(vm) { true }.message in Encouragements.MONDAY.messages)
         runBlocking { repo.addAbsence("Lyon", LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 14)) }
         env.clock.date = DEMO_DAY
@@ -186,14 +186,14 @@ class MotivationTest {
         val store = InMemoryReturnGreetingStore()
         env.clock.date = LocalDate.of(2026, 12, 1)
         runBlocking { repo.addAbsence("Lyon", LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 9)) }
-        assertFalse(home(HomeViewModel(repo, returnGreetings = store)) { true }.message in Encouragements.ABSENCE_RETURN.messages)
+        assertFalse(home(vms.track(HomeViewModel(repo, returnGreetings = store))) { true }.message in Encouragements.ABSENCE_RETURN.messages)
         env.clock.date = DEMO_DAY // mardi 15, 6 jours après la fin
-        val back = home(HomeViewModel(repo, returnGreetings = store)) { it.today == DEMO_DAY }
+        val back = home(vms.track(HomeViewModel(repo, returnGreetings = store))) { it.today == DEMO_DAY }
         assertTrue(back.message in Encouragements.ABSENCE_RETURN.messages, back.message)
         // Rouverte le même jour : toujours le message de retour.
-        assertTrue(home(HomeViewModel(repo, returnGreetings = store)) { true }.message in Encouragements.ABSENCE_RETURN.messages)
+        assertTrue(home(vms.track(HomeViewModel(repo, returnGreetings = store))) { true }.message in Encouragements.ABSENCE_RETURN.messages)
         env.clock.date = DEMO_DAY.plusDays(1)
-        val next = home(HomeViewModel(repo, returnGreetings = store)) { it.today == DEMO_DAY.plusDays(1) }
+        val next = home(vms.track(HomeViewModel(repo, returnGreetings = store))) { it.today == DEMO_DAY.plusDays(1) }
         assertFalse(next.message in Encouragements.ABSENCE_RETURN.messages, next.message)
     }
 
@@ -205,20 +205,20 @@ class MotivationTest {
             env.clock.date = LocalDate.of(2026, 12, 14) // lundi : le balai d'hier est décalé, en retard
             repo.refreshDay()
         }
-        val s = home(HomeViewModel(repo)) { it.todayItems.isNotEmpty() }
+        val s = home(vms.track(HomeViewModel(repo))) { it.todayItems.isNotEmpty() }
         assertTrue(s.message in Encouragements.MONDAY.messages, s.message)
     }
 
     @Test
     fun `message apres une tache faite, different a chaque fois`() {
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         val first = vm.doneMessage("Balai")
         val second = vm.doneMessage("Balai")
         assertTrue(first.startsWith("« Balai » faite. "))
         assertTrue(first.removePrefix("« Balai » faite. ") in Encouragements.DONE)
         assertTrue(first != second)
         // Inc.10 : tiré au hasard (graine fixée ici), général, sans le nom de la tâche.
-        val seeded = HomeViewModel(repo, random = kotlin.random.Random(1))
+        val seeded = vms.track(HomeViewModel(repo, random = kotlin.random.Random(1)))
         val messages = List(30) { seeded.doneMessage("Vitres").removePrefix("« Vitres » faite. ") }
         assertTrue(messages.none { "Vitres" in it })
         assertTrue(messages.zipWithNext().none { (x, y) -> x == y })

@@ -3,6 +3,7 @@ package com.idoz.taskmanager.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.ui.tasks.TaskFilter
@@ -13,7 +14,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -28,6 +28,7 @@ import kotlin.test.assertEquals
 class TaskListViewModelTest {
 
     private val env = TestEnv()
+    private val vms = ViewModels()
     private lateinit var vm: TaskListViewModel
 
     @Before fun setUp() {
@@ -38,12 +39,11 @@ class TaskListViewModelTest {
             env.repository.createTask("Rendez-vous dentiste", Schedule.Fixed(DEMO_DAY.plusDays(3)))
             env.repository.createTask("Vider le grenier", Schedule.Slot(DEMO_DAY, DEMO_DAY.plusDays(30)))
         }
-        vm = TaskListViewModel(env.repository)
+        vm = vms.track(TaskListViewModel(env.repository))
     }
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun names(predicate: (TaskListUiState) -> Boolean = { true }) = runBlocking {

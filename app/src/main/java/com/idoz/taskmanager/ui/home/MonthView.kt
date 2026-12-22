@@ -124,6 +124,7 @@ private fun MonthCell(day: DayPlan, inMonth: Boolean, today: LocalDate, modifier
             stickers.take(MAX_STICKERS_PER_CELL).forEach { (entry, outline) ->
                 StickerView(
                     entry.sticker,
+                    modifier = Modifier.sparkAnchor(entry.occurrenceId),
                     status = entry.status,
                     size = 10.dp,
                     contentDescription = entry.taskName,

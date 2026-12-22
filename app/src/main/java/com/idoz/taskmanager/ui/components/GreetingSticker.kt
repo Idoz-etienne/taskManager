@@ -64,20 +64,25 @@ fun GreetingSticker(
     }
 }
 
+/** Étoile à 4 branches inscrite dans un carré de côté [side]. */
+internal fun sparklePath(side: Float): Path {
+    val r = side / 2
+    val c = Offset(r, r)
+    return Path().apply {
+        moveTo(c.x, c.y - r)
+        quadraticTo(c.x + r * 0.15f, c.y - r * 0.15f, c.x + r, c.y)
+        quadraticTo(c.x + r * 0.15f, c.y + r * 0.15f, c.x, c.y + r)
+        quadraticTo(c.x - r * 0.15f, c.y + r * 0.15f, c.x - r, c.y)
+        quadraticTo(c.x - r * 0.15f, c.y - r * 0.15f, c.x, c.y - r)
+        close()
+    }
+}
+
 /** Petite étincelle qui accompagne le « plop » de la gommette. */
 @Composable
 fun Sparkle(modifier: Modifier = Modifier, size: Dp = 14.dp) {
     Canvas(modifier.size(size)) {
-        val c = Offset(this.size.width / 2, this.size.height / 2)
-        val r = this.size.minDimension / 2
-        val path = Path().apply {
-            moveTo(c.x, c.y - r)
-            quadraticTo(c.x + r * 0.15f, c.y - r * 0.15f, c.x + r, c.y)
-            quadraticTo(c.x + r * 0.15f, c.y + r * 0.15f, c.x, c.y + r)
-            quadraticTo(c.x - r * 0.15f, c.y + r * 0.15f, c.x - r, c.y)
-            quadraticTo(c.x - r * 0.15f, c.y - r * 0.15f, c.x, c.y - r)
-            close()
-        }
+        val path = sparklePath(this.size.minDimension)
         drawPath(path, Color(0xFFFFE59A), style = Fill)
         drawPath(path, Color(0xFFC9B26A), style = Stroke(width = 1.dp.toPx()))
     }

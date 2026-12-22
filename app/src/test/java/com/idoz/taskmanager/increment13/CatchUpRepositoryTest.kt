@@ -99,7 +99,7 @@ class CatchUpRepositoryTest {
         repo.catchUp(view().occurrenceId)
         val json = repo.exportJson("0.13.2")
         val root = JSONObject(json)
-        assertEquals(7, root.getInt("formatVersion"))
+        assertEquals(com.idoz.taskmanager.data.BackupFormat.FORMAT_VERSION, root.getInt("formatVersion"))
         val occ = root.getJSONArray("occurrences").getJSONObject(0)
         assertTrue(occ.getBoolean("caughtUp"))
         val parsed = assertIs<ImportParse.Valid>(BackupFormat.parse(json)).data.occurrences.single()

@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.Greetings
 import com.idoz.taskmanager.core.PeriodKind
@@ -27,7 +28,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -53,13 +53,13 @@ import kotlin.test.assertTrue
 class ComfortViewModelTest {
 
     private val env = TestEnv()
+    private val vms = ViewModels()
     private val repo = env.repository
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun day(n: Int) = LocalDate.of(2026, 12, n)
@@ -73,7 +73,7 @@ class ComfortViewModelTest {
     @Test
     fun `bascule en vue mois - grille de 5 semaines, gommettes et retour en semaine`() {
         runBlocking { repo.createTask("Loyer", Schedule.Fixed(day(18), Recurrence.MonthlySameDate)) }
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         vm.await { it.view == PeriodKind.WEEK }
         vm.showView(PeriodKind.MONTH)
         val month = vm.await { it.view == PeriodKind.MONTH }
@@ -99,7 +99,7 @@ class ComfortViewModelTest {
 
     @Test
     fun `vue mois depuis une semaine lointaine - le mois de cette semaine`() {
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         vm.await { true }
         repeat(3) { vm.next() } // semaine du 4 janvier 2027
         vm.showView(PeriodKind.MONTH)
@@ -113,7 +113,7 @@ class ComfortViewModelTest {
     @Test
     fun `bonjour avec le prenom et message du jour`() {
         val name = MutableStateFlow("")
-        val vm = HomeViewModel(repo, name)
+        val vm = vms.track(HomeViewModel(repo, name))
         val s = vm.await { true }
         assertEquals("Bonjour,", s.greeting)
         assertEquals(Greetings.DEFAULT.messageFor(DEMO_DAY), s.message)
@@ -143,7 +143,7 @@ class ComfortViewModelTest {
 
     @Test
     fun `bouton plus - dates proposees selon la periode affichee`() {
-        val vm = HomeViewModel(repo)
+        val vm = vms.track(HomeViewModel(repo))
         var s = vm.await { true }
         assertEquals(DEMO_DAY, s.newTaskDate)
         assertEquals(DateSpan(DEMO_DAY, day(20)), s.newAbsence)
@@ -159,7 +159,7 @@ class ComfortViewModelTest {
 
     @Test
     fun `nouvelle tache pre-remplie a la date proposee`() {
-        val form = CreateTaskViewModel(repo)
+        val form = vms.track(CreateTaskViewModel(repo))
         form.reset(day(21))
         assertFalse(form.state.value.hasDate) // inc.10 : sans date, le calendrier montre le mois
         form.onDayTap(day(21))
@@ -171,7 +171,7 @@ class ComfortViewModelTest {
 
     @Test
     fun `nouvelle absence pre-remplie`() {
-        val vm = AbsencesViewModel(repo)
+        val vm = vms.track(AbsencesViewModel(repo))
         vm.prefill(day(21), day(27))
         assertEquals(day(21), vm.form.value.start)
         assertEquals(day(27), vm.form.value.end)
@@ -188,7 +188,7 @@ class ComfortViewModelTest {
     fun `selecteur - couples libres, gommette choisie a la creation et en modification`() {
         runBlocking { repo.createTask("Balai", Schedule.Fixed(DEMO_DAY)) }
         val balai = runBlocking { repo.observeTasks().first() }.single()
-        val form = CreateTaskViewModel(repo)
+        val form = vms.track(CreateTaskViewModel(repo))
         val choices = runBlocking { withTimeout(5_000) { form.stickerChoices.first { it.isNotEmpty() } } }
         assertEquals(63, choices.count { it.free })
         assertFalse(choices.first { it.sticker == balai.sticker }.free)
@@ -226,7 +226,7 @@ class ComfortViewModelTest {
         try {
             var synced = 0
             runBlocking { other.repository.createTask("Ancienne", Schedule.Fixed(DEMO_DAY)) }
-            val vm = BackupViewModel(other.repository, "0.6.0", onImported = { synced++ })
+            val vm = vms.track(BackupViewModel(other.repository, "0.6.0", onImported = { synced++ }))
             vm.readImport { ByteArrayInputStream(json.toByteArray()) }
             val pending = vm.await { it.pendingImport != null }.pendingImport!!
             assertEquals(1, pending.activeTasks)
@@ -246,7 +246,7 @@ class ComfortViewModelTest {
     @Test
     fun `import - annulation et fichier invalide ne changent rien`() {
         runBlocking { repo.createTask("Balai", Schedule.Fixed(DEMO_DAY)) }
-        val vm = BackupViewModel(repo, "0.6.0")
+        val vm = vms.track(BackupViewModel(repo, "0.6.0"))
         vm.readImport { ByteArrayInputStream(runBlocking { repo.exportJson("0.6.0") }.toByteArray()) }
         assertNotNull(vm.await { it.pendingImport != null }.pendingImport)
         vm.cancelImport()

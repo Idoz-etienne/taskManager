@@ -3,6 +3,7 @@ package com.idoz.taskmanager.increment8
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
@@ -19,7 +20,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -38,14 +38,14 @@ import kotlin.test.assertTrue
 class CategoryViewModelTest {
 
     private val env = TestEnv()
+    private val vms = ViewModels()
     private val repo = env.repository
     private val once = Schedule.Fixed(DEMO_DAY)
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun category(name: String, shape: StickerShape) = runBlocking {
@@ -63,7 +63,7 @@ class CategoryViewModelTest {
     @Test
     fun `choisir une categorie donne sa forme a la gommette, et on enregistre la categorie`() {
         val cuisine = category("Cuisine", StickerShape.HEART)
-        val vm = CreateTaskViewModel(repo)
+        val vm = vms.track(CreateTaskViewModel(repo))
         await(vm.categories) { it.isNotEmpty() }
         vm.onNameChange("Vaisselle")
         vm.onDayTap(repo.today())
@@ -81,7 +81,7 @@ class CategoryViewModelTest {
     @Test
     fun `changer la gommette apres la categorie, forme changee a la main`() {
         val cuisine = category("Cuisine", StickerShape.HEART)
-        val vm = CreateTaskViewModel(repo)
+        val vm = vms.track(CreateTaskViewModel(repo))
         await(vm.categories) { it.isNotEmpty() }
         vm.onNameChange("Four")
         vm.onDayTap(repo.today())
@@ -94,7 +94,7 @@ class CategoryViewModelTest {
 
     @Test
     fun `creer une categorie depuis le formulaire la choisit aussitot`() {
-        val vm = CreateTaskViewModel(repo)
+        val vm = vms.track(CreateTaskViewModel(repo))
         vm.createCategory("Salle de bain", StickerShape.DROP)
         val s = await(vm.state) { it.categoryId != null }
         assertEquals(StickerShape.DROP, s.sticker?.shape)
@@ -106,7 +106,7 @@ class CategoryViewModelTest {
         val cuisine = category("Cuisine", StickerShape.HEART)
         runBlocking { repo.createTask("Vaisselle", once, categoryId = cuisine) }
         val id = tasks().single().id
-        val vm = CreateTaskViewModel(repo)
+        val vm = vms.track(CreateTaskViewModel(repo))
         await(vm.categories) { it.isNotEmpty() }
         vm.startEdit(id)
         await(vm.state) { it.editingId == id && !it.saving }
@@ -130,7 +130,7 @@ class CategoryViewModelTest {
             repo.createTask("Four", once, categoryId = cuisine)
             repo.createTask("Loyer", once)
         }
-        val vm = TaskListViewModel(repo)
+        val vm = vms.track(TaskListViewModel(repo))
         val s = await(vm.state) { it.loaded && it.categories.size == 2 && it.total == 4 }
         assertEquals(listOf("Cuisine", "Salon", null), s.groups.map { it.category?.name })
         assertEquals(listOf("Four", "Vaisselle"), s.groups[0].tasks.map { it.name })
@@ -146,7 +146,7 @@ class CategoryViewModelTest {
     fun `categorie filtree supprimee, retour a toutes`() {
         val cuisine = category("Cuisine", StickerShape.HEART)
         runBlocking { repo.createTask("Vaisselle", once, categoryId = cuisine) }
-        val vm = TaskListViewModel(repo)
+        val vm = vms.track(TaskListViewModel(repo))
         await(vm.state) { it.loaded && it.categories.isNotEmpty() }
         vm.onCategoryFilterChange(CategoryFilter.Of(cuisine))
         runBlocking { repo.deleteCategory(cuisine) }
@@ -162,7 +162,7 @@ class CategoryViewModelTest {
 
     @Test
     fun `gestion, forme proposee et nombre de taches par categorie`() {
-        val vm = CategoriesViewModel(repo)
+        val vm = vms.track(CategoriesViewModel(repo))
         await(vm.state) { it.loaded }
         assertEquals(StickerShape.CIRCLE, vm.state.value.nextShape)
         vm.create("Cuisine", StickerShape.CIRCLE)

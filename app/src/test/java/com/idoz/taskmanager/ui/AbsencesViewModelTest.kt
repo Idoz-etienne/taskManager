@@ -2,6 +2,7 @@ package com.idoz.taskmanager.ui
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.AbsenceRules
 import com.idoz.taskmanager.core.ConflictOption
 import com.idoz.taskmanager.core.Schedule
@@ -15,7 +16,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -33,13 +33,13 @@ import kotlin.test.assertTrue
 class AbsencesViewModelTest {
 
     private val env = TestEnv() // mardi 15 décembre 2026
+    private val vms = ViewModels()
     private val repo = env.repository
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun day(n: Int) = LocalDate.of(2026, 12, n)
@@ -54,7 +54,7 @@ class AbsencesViewModelTest {
 
     @Test
     fun `ajouter une absence - listee avec ses dates, formulaire remis a zero`() {
-        val vm = AbsencesViewModel(repo)
+        val vm = vms.track(AbsencesViewModel(repo))
         vm.onNameChange("Lyon")
         vm.onRangeChange(day(18), day(20))
         vm.save()
@@ -71,13 +71,13 @@ class AbsencesViewModelTest {
     @Test
     fun `absence lointaine - rangee dans plus tard`() {
         runBlocking { repo.addAbsence("Été", LocalDate.of(2027, 7, 1), LocalDate.of(2027, 7, 15)) }
-        val s = AbsencesViewModel(repo).await { it.later.isNotEmpty() }
+        val s = vms.track(AbsencesViewModel(repo)).await { it.later.isNotEmpty() }
         assertTrue(s.shown.isEmpty())
     }
 
     @Test
     fun `dates invalides - erreur, rien n est enregistre`() {
-        val vm = AbsencesViewModel(repo)
+        val vm = vms.track(AbsencesViewModel(repo))
         vm.onRangeChange(day(10), day(12))
         vm.save()
         assertEquals(AbsenceRules.Error.IN_THE_PAST, vm.form.value.error)
@@ -87,7 +87,7 @@ class AbsencesViewModelTest {
     @Test
     fun `une absence qui cree des conflits le signale (ouverture de l ecran des conflits)`() {
         runBlocking { repo.createTask("Relevé", Schedule.Fixed(day(22)), firm = true) }
-        val vm = AbsencesViewModel(repo)
+        val vm = vms.track(AbsencesViewModel(repo))
         vm.onRangeChange(day(21), day(27))
         vm.save()
         runBlocking { withTimeout(5_000) { vm.conflictsCreated.first { it == 1 } } }
@@ -96,7 +96,7 @@ class AbsencesViewModelTest {
 
     @Test
     fun `modifier puis supprimer une absence`() {
-        val vm = AbsencesViewModel(repo)
+        val vm = vms.track(AbsencesViewModel(repo))
         vm.onRangeChange(day(18), day(20))
         vm.save()
         val absence = vm.await { it.shown.isNotEmpty() }.shown.single().absence
@@ -117,7 +117,7 @@ class AbsencesViewModelTest {
             repo.createTask("Poubelles", Schedule.Fixed(day(14), com.idoz.taskmanager.core.Recurrence.EveryWeeks(1)), firm = true)
             repo.addAbsence("Vacances", day(21), day(27))
         }
-        val vm = ConflictsViewModel(repo)
+        val vm = vms.track(ConflictsViewModel(repo))
         val s = vm.await { it.rows.size == 2 }
         val byName = s.rows.associateBy { it.item.occurrence.taskName }
         assertEquals(ConflictOption.BEFORE, byName.getValue("Relevé").selected)
@@ -141,7 +141,7 @@ class AbsencesViewModelTest {
 
     @Test
     fun `formulaire de tache - hors domicile et periode choisie sur le calendrier`() {
-        val vm = CreateTaskViewModel(repo)
+        val vm = vms.track(CreateTaskViewModel(repo))
         vm.onNameChange("Plantes")
         vm.onDayTap(day(18))
         vm.onDayTap(day(20))

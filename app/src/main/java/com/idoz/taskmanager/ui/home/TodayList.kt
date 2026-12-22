@@ -20,11 +20,19 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -87,13 +95,19 @@ internal fun DoneTodayRow(item: OccurrenceView) {
     }
 }
 
+private val ROW_PADDING = 16.dp
+private val STICKER_SIZE = 22.dp
+
+/** [onDone] reçoit le centre de la gommette dans la fenêtre : les étincelles partent de là (palier 7). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?, onDone: () -> Unit) {
+internal fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?, onDone: (stickerCenter: Offset) -> Unit) {
+    var stickerCenter by remember { mutableStateOf(Offset.Zero) }
+    val toSticker = with(LocalDensity.current) { (ROW_PADDING + STICKER_SIZE / 2).toPx() }
     val state = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.StartToEnd) {
-                onDone()
+                onDone(stickerCenter)
                 true
             } else {
                 false
@@ -114,14 +128,20 @@ internal fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?
             ) { Text(stringResource(R.string.home_swipe_done), color = Color.White, fontWeight = FontWeight.Bold) }
         },
     ) {
-        Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = palette.card,
+            shadowElevation = 1.dp,
+            // Suit la ligne qui glisse : les étincelles partent de la gommette là où elle est.
+            modifier = Modifier.onGloballyPositioned { stickerCenter = it.positionInWindow() + Offset(toSticker, it.size.height / 2f) },
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = ROW_PADDING, vertical = 14.dp),
             ) {
-                StickerView(item.sticker, size = 22.dp, outline = if (late) StickerOutline.LATE else StickerOutline.PLAIN)
+                StickerView(item.sticker, size = STICKER_SIZE, outline = if (late) StickerOutline.LATE else StickerOutline.PLAIN)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(item.taskName, style = MaterialTheme.typography.bodyLarge)

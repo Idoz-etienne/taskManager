@@ -2,6 +2,16 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.10.0] – étincelles à la coche (éclat, palier 7)
+
+**Nouveau**
+- **Palier 7 de l'éclat** (25 badges, « Éclat 5 ») : cinq petites étincelles dorées jaillissent autour de la gommette quand vous cochez une tâche, d'un geste ou depuis la fenêtre du jour. Moins d'une seconde ; rien si les animations du téléphone sont coupées.
+
+**Corrigé**
+- « Modifier la tâche » : toucher « Annuler » pendant qu'un changement s'enregistre ne fait plus réapparaître la barre « Annuler ».
+
+**Base** : inchangée (v8). **Sauvegarde** : format 8 (le palier exporté peut dépasser 6 ; une version plus ancienne refuse le fichier). Les anciennes sauvegardes restent importables.
+
 ## [1.9.0] – « Tout est fait pour aujourd'hui »
 
 **Nouveau**

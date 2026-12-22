@@ -2,7 +2,8 @@ package com.idoz.taskmanager.core
 
 /**
  * Éclat (incrément 12) : Hokori prend un peu de couleur au fil des badges gagnés (toutes années et
- * Héritage confondus). Seuls les paliers 1 à 6 existent pour l'instant (décision du 17 déc.) :
+ * Héritage confondus). Seize paliers sont prévus ; [Eclat.MAX_PALIER] est
+ * le dernier codé (paliers 7 et suivants : maquette validée le 21 déc.) :
  *
  * | Palier | Badges | Ce qui change                                                   |
  * |--------|--------|-----------------------------------------------------------------|
@@ -12,14 +13,15 @@ package com.idoz.taskmanager.core
  * | 4      | 12     | fond un peu plus chaud                                          |
  * | 5      | 16     | pastels plus saturés + choix et animation du fond (inc.13)     |
  * | 6      | 20     | personnalisation de la teinte de l'en-tête                      |
+ * | 7      | 25     | étincelles à la coche                                           |
  *
  * Le palier ne redescend jamais : on retient le plus haut atteint (et on l'exporte).
  */
 object Eclat {
     /** Badges requis pour chaque palier, du palier 1 au palier [MAX_PALIER]. */
-    val THRESHOLDS: List<Int> = listOf(2, 5, 8, 12, 16, 20)
+    val THRESHOLDS: List<Int> = listOf(2, 5, 8, 12, 16, 20, 25)
 
-    const val MAX_PALIER = 6
+    const val MAX_PALIER = 7
 
     /** Palier correspondant à un nombre de badges gagnés. */
     fun palierFor(badges: Int): Int = THRESHOLDS.count { badges >= it }
@@ -102,8 +104,11 @@ data class EclatLook(val palier: Int) {
     /** Fond du bas de l'accueil animé en continu, très lentement (ECL-12, palier 5). */
     val animatedBackground: Boolean get() = palier >= 5
 
+    /** Étincelles autour de la gommette cochée (éclat 5, palier 7). */
+    val sparks: Boolean get() = palier >= 7
+
     /**
-     * Niveau d'éclat affiché dans Réglages (« Éclat 4 ») : les paliers 1, 2, 4 et 5. Les paliers 3
+     * Niveau d'éclat affiché dans Réglages (« Éclat 4 ») : les paliers 1, 2, 4, 5 et 7. Les paliers 3
      * et 6 sont d'abord des personnalisations ; le palier 5 reste un niveau même avec le choix du fond.
      */
     val level: Int get() = (1..palier).count { it in LEVEL_PALIERS }
@@ -126,7 +131,7 @@ data class EclatLook(val palier: Int) {
         val ORIGINAL = EclatLook(0)
 
         /** Paliers qui comptent comme un niveau d'éclat. */
-        val LEVEL_PALIERS = setOf(1, 2, 4, 5)
+        val LEVEL_PALIERS = setOf(1, 2, 4, 5, 7)
     }
 }
 
