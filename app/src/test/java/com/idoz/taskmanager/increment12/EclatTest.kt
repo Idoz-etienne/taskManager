@@ -9,6 +9,7 @@ import com.idoz.taskmanager.TestEnv
 import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.Eclat
 import com.idoz.taskmanager.core.EclatElement
+import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.EclatLook
 import com.idoz.taskmanager.core.FixedClock
 import com.idoz.taskmanager.core.Schedule
@@ -194,6 +195,7 @@ class EclatTest {
         settings.setFirstName("Camille")
         settings.setGreetingSticker(Sticker(StickerShape.DROP, StickerColor.BLUE))
         settings.setHeaderTint(StickerColor.AQUA)
+        settings.setFinale(EclatFinale.SUN)
         settings.raiseEclatHighest(5)
         val json = runBlocking { repo.exportJson("0.12.0", settings.preferences()) }
         val root = JSONObject(json)
@@ -202,7 +204,7 @@ class EclatTest {
 
         val parsed = assertIs<ImportParse.Valid>(BackupFormat.parse(json)).data
         assertEquals(
-            PreferencesBackup("Camille", true, Sticker(StickerShape.DROP, StickerColor.BLUE), StickerColor.AQUA, 5),
+            PreferencesBackup("Camille", true, Sticker(StickerShape.DROP, StickerColor.BLUE), StickerColor.AQUA, 5, finale = EclatFinale.SUN),
             parsed.preferences,
         )
 
@@ -225,6 +227,7 @@ class EclatTest {
         assertEquals("Camille", other.firstName.value)
         assertEquals(Sticker(StickerShape.DROP, StickerColor.BLUE), other.greetingSticker.value)
         assertEquals(StickerColor.AQUA, other.headerTint.value)
+        assertEquals(EclatFinale.SUN, other.finale.value)
         assertEquals(6, other.eclatHighest.value)
         assertEquals(6, other.eclatAnnounced.value, "rien n'est ré-annoncé après un import")
     }

@@ -28,6 +28,8 @@ class NotificationsAllowed : TestRule {
             val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as TaskManagerApp
             app.settings.resetEclat()
             app.settings.setEclatForced(null)
+            app.settings.setFinale(com.idoz.taskmanager.core.EclatFinale.STICKERS)
+            app.settings.setFinalePlayedOn(null)
             app.settings.setEclatEnabled(true, reached = 0)
             // Inc.14 C4 : réglages des notifications par défaut avant chaque scénario.
             app.settings.setReminderEnabled(true)

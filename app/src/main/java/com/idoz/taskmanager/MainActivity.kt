@@ -277,6 +277,7 @@ class MainActivity : ComponentActivity() {
                         if (screen != Nav.BADGES) push(Nav.BADGES)
                     }
                     val legendHidden by app.settings.absenceLegendHidden.collectAsState()
+                    val finalePlayedOn by app.settings.finalePlayedOn.collectAsState()
                     Box(Modifier.fillMaxSize()) {
                     when {
                         screen == Nav.HOME -> HomeScreen(
@@ -321,6 +322,8 @@ class MainActivity : ComponentActivity() {
                             eclatArrivals = eclatState.arrivals,
                             eclatBlocked = popinPending,
                             onEclatArrivalsPlayed = eclat::arrivalsPlayed,
+                            finalePlayedOn = finalePlayedOn,
+                            onFinalePlayed = app.settings::setFinalePlayedOn,
                         )
                         screen == Nav.CREATE || screen.startsWith("EDIT:") -> CreateTaskScreen(
                             viewModel = form,

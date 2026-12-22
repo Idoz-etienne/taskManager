@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.idoz.taskmanager.core.Eclat
 import com.idoz.taskmanager.core.EclatBackground
+import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.ReturnGreeting
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
@@ -74,6 +75,33 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
     fun setBackground(value: EclatBackground) {
         prefs.edit().putString(KEY_BACKGROUND, value.name).apply()
         _background.value = value
+    }
+
+    private val _finale = MutableStateFlow(
+        prefs.getString(KEY_FINALE, null)?.let { n -> EclatFinale.entries.firstOrNull { it.name == n } } ?: EclatFinale.STICKERS,
+    )
+
+    /** Animation de fin de journée (palier 8) ; par défaut la pluie de gommettes. */
+    val finale: StateFlow<EclatFinale> = _finale.asStateFlow()
+
+    /** Un nouveau choix se voit tout de suite : l'animation du jour peut être rejouée. */
+    fun setFinale(value: EclatFinale) {
+        if (value == _finale.value) return
+        prefs.edit().putString(KEY_FINALE, value.name).apply()
+        _finale.value = value
+        setFinalePlayedOn(null)
+    }
+
+    private val _finalePlayedOn = MutableStateFlow(
+        if (prefs.contains(KEY_FINALE_DAY)) LocalDate.ofEpochDay(prefs.getLong(KEY_FINALE_DAY, 0)) else null,
+    )
+
+    /** Dernier jour où l'animation de fin de journée a été jouée (une fois par jour). */
+    val finalePlayedOn: StateFlow<LocalDate?> = _finalePlayedOn.asStateFlow()
+
+    fun setFinalePlayedOn(day: LocalDate?) {
+        prefs.edit().apply { if (day == null) remove(KEY_FINALE_DAY) else putLong(KEY_FINALE_DAY, day.toEpochDay()) }.apply()
+        _finalePlayedOn.value = day
     }
 
     private val _eclatHighest = MutableStateFlow(prefs.getInt(KEY_ECLAT_HIGHEST, 0))
@@ -161,6 +189,7 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         headerTint = _headerTint.value,
         eclatHighest = _eclatHighest.value,
         background = _background.value,
+        finale = _finale.value,
     )
 
     /**
@@ -172,6 +201,7 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         setGreetingSticker(p.greetingSticker)
         setHeaderTint(p.headerTint)
         setBackground(p.background)
+        setFinale(p.finale)
         raiseEclatHighest(p.eclatHighest)
         setEclatEnabled(p.eclatEnabled, _eclatHighest.value)
         setEclatAnnounced(maxOf(_eclatAnnounced.value, _eclatHighest.value))
@@ -295,6 +325,8 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         private const val KEY_ECLAT_ANIMATED = "eclat_animated"
         private const val KEY_ECLAT_FORCED = "eclat_forced"
         private const val KEY_BACKGROUND = "eclat_background"
+        private const val KEY_FINALE = "eclat_finale"
+        private const val KEY_FINALE_DAY = "eclat_finale_day"
         private const val KEY_APPEARANCE = "appearance"
 
         /** Prénom : 20 caractères au plus (FIN-03, incrément 13 ; 30 avant). */
@@ -321,6 +353,8 @@ data class PreferencesBackup(
     val eclatHighest: Int = 0,
     /** Fond du bas de l'accueil (format 5, incrément 13) ; collines pour les sauvegardes plus anciennes. */
     val background: EclatBackground = EclatBackground.HILLS,
+    /** Animation de fin de journée (format 9, palier 8) ; pluie de gommettes pour les plus anciennes. */
+    val finale: EclatFinale = EclatFinale.STICKERS,
 )
 
 /** Réglage « Quand ? » du rappel du jour (inc.14 C4). */

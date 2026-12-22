@@ -315,3 +315,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - `core` : `Detail.kt` ; une occurrence manquée compte à sa date (dernier jour d'un créneau), une faite au même jour que dans les Statistiques.
 - `app` : `DetailScreen`, `DetailViewModel` ; le lien ne dépend que du palier atteint, pas de l'interrupteur « Éclat ».
+
+## 1.12.0 : animation de fin de journée (éclat, palier 8)
+
+- `core` : `EclatFinale` ; `app` : `Finale.kt`. Le jour joué est retenu dans les réglages (non exporté) ; l'animation attend 0,9 s, la fermeture d'une popin de badge et l'arrivée d'un nouvel éclat.

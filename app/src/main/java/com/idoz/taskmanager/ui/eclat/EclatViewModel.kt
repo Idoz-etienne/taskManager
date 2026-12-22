@@ -6,6 +6,7 @@ import com.idoz.taskmanager.core.Eclat
 import com.idoz.taskmanager.core.EclatAnnouncement
 import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatElement
+import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.EclatLook
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
@@ -55,8 +56,8 @@ class EclatViewModel(
         settings.eclatForced,
     ) { count, enabled, highest, forced -> Base(count, Eclat.reached(count, highest), enabled, forced) }
 
-    private val choices = combine(settings.greetingSticker, settings.headerTint, settings.background) { sticker, tint, bg ->
-        Choices(sticker, tint, bg)
+    private val choices = combine(settings.greetingSticker, settings.headerTint, settings.background, settings.finale) { sticker, tint, bg, finale ->
+        Choices(sticker, tint, bg, finale)
     }
 
     val state: StateFlow<EclatUiState> = combine(
@@ -78,7 +79,7 @@ class EclatViewModel(
         enabled = settings.eclatEnabled.value,
         forced = settings.eclatForced.value,
     ).toState(
-        Choices(settings.greetingSticker.value, settings.headerTint.value, settings.background.value),
+        Choices(settings.greetingSticker.value, settings.headerTint.value, settings.background.value, settings.finale.value),
         settings.eclatAnnounced.value,
         settings.eclatAnimated.value,
     )
@@ -102,7 +103,9 @@ class EclatViewModel(
 
     fun setBackground(background: EclatBackground) = settings.setBackground(background)
 
-    private data class Choices(val sticker: Sticker, val tint: StickerColor, val background: EclatBackground)
+    fun setFinale(finale: EclatFinale) = settings.setFinale(finale)
+
+    private data class Choices(val sticker: Sticker, val tint: StickerColor, val background: EclatBackground, val finale: EclatFinale)
 
     private data class Base(val count: Int, val reached: Int, val enabled: Boolean, val forced: Int?) {
         fun toState(c: Choices, announced: Int, animated: Int): EclatUiState {
@@ -113,7 +116,7 @@ class EclatViewModel(
                 reached = reached,
                 enabled = enabled,
                 forced = forced,
-                theme = EclatTheme(look, c.sticker, c.tint, c.background),
+                theme = EclatTheme(look, c.sticker, c.tint, c.background, c.finale),
                 announcement = Eclat.announcement(enabled, forced ?: reached, announced),
                 arrivals = if (enabled && shown > animated) look.arrivalsSince(animated) else emptySet(),
             )

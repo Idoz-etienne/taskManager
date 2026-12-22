@@ -19,9 +19,9 @@ package com.idoz.taskmanager.core
  */
 object Eclat {
     /** Badges requis pour chaque palier, du palier 1 au palier [MAX_PALIER]. */
-    val THRESHOLDS: List<Int> = listOf(2, 5, 8, 12, 16, 20, 25)
+    val THRESHOLDS: List<Int> = listOf(2, 5, 8, 12, 16, 20, 25, 30)
 
-    const val MAX_PALIER = 7
+    const val MAX_PALIER = 8
 
     /** Palier qui ouvre l'écran Détail, tout en bas des Statistiques. */
     const val DETAIL_PALIER = 7
@@ -62,10 +62,14 @@ enum class EclatPerso(val palier: Int, val label: String) {
     GREETING_STICKER(3, "la gommette de l'accueil"),
     BACKGROUND(5, "le fond du bas de l'accueil"),
     HEADER_TINT(6, "la teinte de l'en-tête"),
+    FINALE(8, "l'animation de fin de journée"),
 }
 
 /** Fond du bas de l'accueil (ECL-11) : collines (par défaut) ou gommettes semées. */
 enum class EclatBackground { HILLS, STICKERS }
+
+/** Animation jouée quand tout est fait pour aujourd'hui (palier 8) ; pluie de gommettes par défaut. */
+enum class EclatFinale { STICKERS, HILLS, SUN, NONE }
 
 /** Annonce d'un palier : une ligne dans la popin de badge, ou un bandeau sans popin. */
 data class EclatAnnouncement(val palier: Int, val persos: List<EclatPerso>) {
@@ -109,6 +113,9 @@ data class EclatLook(val palier: Int) {
 
     /** Étincelles autour de la gommette cochée (éclat 5, palier 7). */
     val sparks: Boolean get() = palier >= 7
+
+    /** Animation de fin de journée, à choisir dans Réglages (palier 8). */
+    val finaleChoice: Boolean get() = palier >= EclatPerso.FINALE.palier
 
     /**
      * Niveau d'éclat affiché dans Réglages (« Éclat 4 ») : les paliers 1, 2, 4, 5 et 7. Les paliers 3

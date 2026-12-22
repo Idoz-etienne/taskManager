@@ -436,3 +436,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `DetailRepositoryTest` | Faite, manquée, rattrapée ; à faire ignorée |
 | `EclatPaliersScenarioTest` (Détail) | Ouverture depuis Statistiques, mois, année, semaine ; pas de lien au palier 6 |
 | M97 (manuel) | Rendu réel, clair et sombre |
+
+## Animation de fin de journée (éclat, palier 8) (1.12.0)
+
+| Test | Couvre |
+|---|---|
+| `core` `EclatTest` (palier 8) | Seuil 30, annonce du choix, niveau inchangé |
+| `app` `EclatTest` (sauvegarde) | Choix exporté puis réimporté |
+| `EclatPaliersScenarioTest` (palier 8) | Une fois par jour, autre choix rejouable, pas de choix au palier 7 |
+| M98 (manuel) | Rendu réel des trois animations, clair et sombre |

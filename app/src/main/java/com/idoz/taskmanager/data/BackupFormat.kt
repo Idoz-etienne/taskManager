@@ -29,10 +29,12 @@ import java.time.Instant
  * F5 (1.4.0) : `seasonMonths` (masque des mois, 0 = toute l'année) et `resumeOn` (tâche, pause) ;
  * version 7 (même règle). Absents = toute l'année, sans pause.
  * Éclat, palier 7 (1.10.0) : `highest` peut dépasser 6 ; version 8 (même règle).
+ * Éclat, palier 8 (1.12.0) : `finale` dans `preferences.eclat` ; version 9 (même règle). Absente = pluie
+ * de gommettes.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 8
+    const val FORMAT_VERSION = 9
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 
@@ -107,6 +109,7 @@ object BackupFormat {
                 put("headerTint", headerTint.name)
                 put("highest", eclatHighest)
                 put("background", background.name)
+                put("finale", finale.name)
             },
         )
     }
@@ -178,6 +181,7 @@ object BackupFormat {
     private val AWAY_ACTIONS = setOf(AWAY_PENDING, AWAY_CANCELLED, AWAY_REDUCED, "BEFORE", "AFTER", "CANCEL", "MISS")
     private val SHAPES = com.idoz.taskmanager.core.StickerShape.entries.map { it.name }.toSet()
     private val COLORS = com.idoz.taskmanager.core.StickerColor.entries.map { it.name }.toSet()
+    private val FINALES = com.idoz.taskmanager.core.EclatFinale.entries.map { it.name }.toSet()
     private val BACKGROUNDS = com.idoz.taskmanager.core.EclatBackground.entries.map { it.name }.toSet()
 
     private fun read(text: String): BackupData {
@@ -368,6 +372,9 @@ object BackupFormat {
             eclatHighest = highest,
             background = com.idoz.taskmanager.core.EclatBackground.valueOf(
                 eclat.oneOf("background", BACKGROUNDS, default = com.idoz.taskmanager.core.EclatBackground.HILLS.name),
+            ),
+            finale = com.idoz.taskmanager.core.EclatFinale.valueOf(
+                eclat.oneOf("finale", FINALES, default = com.idoz.taskmanager.core.EclatFinale.STICKERS.name),
             ),
         )
     }

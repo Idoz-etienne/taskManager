@@ -11,7 +11,7 @@ class EclatTest {
 
     @Test
     fun `ECL-01 seuils de chaque palier`() {
-        val expected = mapOf(0 to 0, 1 to 0, 2 to 1, 4 to 1, 5 to 2, 7 to 2, 8 to 3, 11 to 3, 12 to 4, 15 to 4, 16 to 5, 19 to 5, 20 to 6, 24 to 6, 25 to 7, 200 to Eclat.MAX_PALIER)
+        val expected = mapOf(0 to 0, 1 to 0, 2 to 1, 4 to 1, 5 to 2, 7 to 2, 8 to 3, 11 to 3, 12 to 4, 15 to 4, 16 to 5, 19 to 5, 20 to 6, 24 to 6, 25 to 7, 29 to 7, 30 to 8, 200 to Eclat.MAX_PALIER)
         expected.forEach { (badges, palier) -> assertEquals(palier, Eclat.palierFor(badges), "$badges badges") }
     }
 
@@ -86,6 +86,17 @@ class EclatTest {
         assertTrue(EclatLook(7).sparks)
         assertEquals(5, EclatLook(7).level)
         assertNull(Eclat.announcement(enabled = true, reached = 7, announced = 6)!!.detail, "rien à choisir")
+    }
+
+    @Test
+    fun `palier 8 - animation de fin de journee a choisir, meme niveau`() {
+        assertFalse(EclatLook(7).finaleChoice)
+        assertTrue(EclatLook(8).finaleChoice)
+        assertEquals(5, EclatLook(8).level)
+        assertEquals(
+            "Nouveau : vous pouvez choisir l'animation de fin de journée dans Réglages.",
+            Eclat.announcement(enabled = true, reached = 8, announced = 7)!!.detail,
+        )
     }
 
     @Test
