@@ -18,8 +18,9 @@ class AppIdentityTest {
 
     @Test
     fun `le nom affiche de l application est Hokori`() {
-        assertEquals("Hokori", context.getString(R.string.app_name))
-        assertEquals("Hokori", context.applicationInfo.loadLabel(context.packageManager).toString())
+        // Les tests tournent sur l'APK debug, nommé « Hokori test » depuis la 1.0.0 (la vraie app : « Hokori »).
+        assertEquals("Hokori test", context.getString(R.string.app_name))
+        assertEquals("Hokori test", context.applicationInfo.loadLabel(context.packageManager).toString())
     }
 
     @Test

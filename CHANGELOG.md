@@ -2,6 +2,18 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.0.0] – première version signée (lot B, B11)
+
+**Nouveau**
+- **APK release** `Hokori-1.0.0.apk` : la vraie app, réduite par R8 et signée avec une clé de release secrète. Les prochaines versions s'installeront par-dessus.
+- **APK debug** `Hokori-1.0.0-debug.apk` : devient une app à part, **« Hokori test »** (paquet `com.idoz.taskmanager.debug`), avec les Outils de test et ses propres données. Elle s'installe à côté de la vraie.
+
+**Passage à la 1.0.0 (une dernière fois)** : dans l'ancienne Hokori, Réglages › Sauvegarde › Exporter ; désinstaller l'ancienne Hokori ; installer `Hokori-1.0.0.apk` ; importer le fichier. (La clé de release étant différente de la clé de debug, Android refuse l'installation par-dessus.)
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
+**À tester avec soin** : M85 (passage à la 1.0.0, les deux apps côte à côte, rappel et notifications dans la release).
+
 ## [0.14.5] – icône de notification « rond coché »
 
 **Modifié**

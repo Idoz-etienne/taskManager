@@ -15,8 +15,8 @@ android {
         applicationId = "com.idoz.taskmanager"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "0.14.5"
+        versionCode = 28
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -31,11 +31,31 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Clé de RELEASE (1.0.0, B11) : secrète, jamais dans le dépôt. La CI la reçoit des secrets
+        // GitHub (HOKORI_*) et la décode dans HOKORI_KEYSTORE_FILE. Sans elle (build local, PR
+        // sans secrets), l'APK release est construit non signé.
+        System.getenv("HOKORI_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = System.getenv("HOKORI_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("HOKORI_KEY_ALIAS")
+                keyPassword = System.getenv("HOKORI_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            // 1.0.0 : l'APK debug (avec les Outils de test) devient une app à part, « Hokori test »,
+            // installable à côté de la vraie, avec ses propres données.
+            applicationIdSuffix = ".debug"
+        }
         release {
-            isMinifyEnabled = false
+            // R8 (K5) : code réduit et optimisé ; règles dans proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 

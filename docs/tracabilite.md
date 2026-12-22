@@ -315,3 +315,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 |---|---|
 | `notify.NotificationIconTest` | Icône de notification : se charge en 24 dp ; contour rond (centre 12,12, rayon 9,5) ; coche évidée, entièrement dans le disque |
 | M81 (manuel) | Rendu par le système : rond coché net dans la barre d'état et le volet |
+
+## Lot B, B11 (1.0.0, release signée)
+
+| Test | Couvre |
+|---|---|
+| `AppIdentityTest`, `AppIdentitySystemTest` | APK debug : nom « Hokori test », paquet `com.idoz.taskmanager.debug` |
+| CI « Mise à jour par-dessus la dernière Release » | Debug installée par-dessus la Release (ou à côté au changement de paquet) ; APK release signé installé et lancé sans plantage |
+| Workflow Release | APK release signé avec la clé secrète, pas avec la clé de debug |
+| M85 (manuel) | Passage à la 1.0.0 (export, désinstallation, import), R8 sur téléphone, les deux apps côte à côte |
