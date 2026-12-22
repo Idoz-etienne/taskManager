@@ -293,3 +293,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - `ui/theme` `Palette` (claire / sombre) fournie par `LocalPalette`, lue par `palette` dans tous les écrans ; maquette validée le 18 déc. (https://claude.ai/artifact/XRencCEET2mieJBrndZr9W) : fond #171B24, cartes #232835, texte #ECEEF3, secondaire #A3AABA, boutons #C9CDD8, gris annulé #5E6475 ; bande 16 % et collines 12–20 % du pastel ; hachures en blanc translucide ; pastels, statuts et badges inchangés.
 - `UserSettings.appearance` (`Appearance` : SYSTEM par défaut, LIGHT, DARK), non exporté ; `MainActivity` choisit le thème et le style des barres système. Livré en plusieurs PR (palette + accueil, formulaire, autres écrans + réglage), l'app restant claire jusqu'à la dernière.
+
+## 1.8.0 : surprise R31 « Jamais trop tard »
+
+- Point « tâches rattrapées » tranché le 22 déc. (https://claude.ai/artifact/KhNgfHT6MRduACAtZJQFFE) : règles du rattrapage inchangées (7 jours, compté au jour du rattrapage, créneau sur son dernier jour, rien dans le rappel) ; une nouvelle surprise, 5 rattrapées dans l'année civile.
+- `core` : `BadgeCatalog` R31 (texte en clin d'œil à Retour vers le futur, choisi par l'utilisateur) ; `BadgeEngine` compte les réalisations `caughtUp` de la série. Tirage : seulement si une tâche a déjà été rattrapée (un rattrapage ne se prévoit pas, comme les absences de R29) ; remplacement de septembre : atteignable s'il reste environ un mois par rattrapage manquant.
+- Visuel validé le 22 déc. (objets sans visage, voiture générique et non une vraie DeLorean) : sources dans le dossier badges du projet (`generer_surprises.py`, `prototype_animation_surprises.js`), assets régénérés par `tools/badges`.

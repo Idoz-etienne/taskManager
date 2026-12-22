@@ -402,3 +402,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `f8.DarkPaletteTest` | Contrastes des textes et boutons en clair et en sombre ; gommettes et statuts visibles sur le fond sombre ; bande et collines assombries ; réglage « Apparence » par défaut et retenu |
 | `DarkThemeScenarioTest` | Réglages › Apparence › Sombre : réglage enregistré, accueil sombre |
 | M93 (manuel) | Tous les écrans en sombre, suivi du mode du téléphone |
+
+## Surprise R31 « Jamais trop tard » (1.8.0)
+
+| Test | Couvre |
+|---|---|
+| `core` `BadgeEngineTest` | R31 : 4 rattrapées = pas encore, 5 = gagné ; compte au jour du rattrapage (série de janvier) ; date du gain ; tiré seulement après un 1er rattrapage ; atteignabilité en septembre ; catalogue de 51 badges |
+| `app` `r31.BadgeAssetsTest` | Chaque badge du catalogue a ses images et son animation ; R31 a ses 3 calques |
+| M94 (manuel) | Rendu réel du badge et de son animation |
