@@ -16,12 +16,16 @@ import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.FixedClock
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.ui.home.TAG_ALL_DONE
+import com.idoz.taskmanager.ui.home.TAG_FINALE
 import com.idoz.taskmanager.ui.home.TAG_SPARKS
+import com.idoz.taskmanager.ui.settings.TAG_ECLAT_SWITCH
+import com.idoz.taskmanager.ui.settings.finaleTag
 import com.idoz.taskmanager.ui.stats.TAG_DETAIL_PERIOD
 import com.idoz.taskmanager.ui.stats.TAG_STATS_TOTAL
 import kotlinx.coroutines.flow.first
@@ -32,6 +36,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -134,5 +139,37 @@ class EclatPaliersScenarioTest {
         launchAt(6)
         openStats()
         compose.onNodeWithText("Voir le détail").assertDoesNotExist()
+    }
+
+    private fun openSettings() {
+        waitForText("Bonjour", substring = true)
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Réglages").performClick()
+        waitForTag(TAG_ECLAT_SWITCH)
+    }
+
+    /** Palier 8 : l'animation de fin de journée compte pour le jour dès la dernière coche, une fois. */
+    @Test
+    fun palier_8_fin_de_journee_une_fois_par_jour_puis_autre_choix() {
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
+        launchAt(8)
+        waitForText("Balai")
+        assertNull(app.settings.finalePlayedOn.value)
+        compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
+        waitForTag(TAG_ALL_DONE)
+        compose.waitUntil(5_000) { app.settings.finalePlayedOn.value == today }
+        compose.onNodeWithTag(TAG_FINALE).assertDoesNotExist() // animations coupées sur l'émulateur
+        openSettings()
+        compose.onNodeWithTag(finaleTag(EclatFinale.SUN)).performScrollTo().performClick()
+        compose.waitUntil(5_000) { app.settings.finale.value == EclatFinale.SUN }
+        assertNull(app.settings.finalePlayedOn.value, "le nouveau choix se voit au retour sur l'accueil")
+    }
+
+    /** Avant le palier 8, pas de choix dans Réglages. */
+    @Test
+    fun palier_7_pas_de_choix_de_fin_de_journee() {
+        launchAt(7)
+        openSettings()
+        compose.onNodeWithTag(finaleTag(EclatFinale.NONE)).assertDoesNotExist()
     }
 }

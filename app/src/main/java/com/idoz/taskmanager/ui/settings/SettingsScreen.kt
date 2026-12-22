@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.EclatBackground
+import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.EclatLook
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
@@ -82,6 +83,7 @@ const val TAG_ECLAT_LEVEL = "eclat_level"
 const val TAG_OPEN_BACKUP = "settings_backup"
 const val TAG_NAME_COUNTER = "first_name_counter"
 const val TAG_NAME_SAVED = "first_name_saved"
+fun finaleTag(finale: EclatFinale) = "eclat_finale_${finale.name}"
 fun backgroundTag(background: EclatBackground) = "eclat_background_${background.name}"
 fun stickerShapeTag(shape: StickerShape) = "eclat_shape_${shape.name}"
 fun stickerColorTag(color: StickerColor) = "eclat_color_${color.name}"
@@ -183,7 +185,7 @@ fun SettingsScreen(
         }
 
         HorizontalDivider()
-        EclatSection(e.enabled, e.look, e.badges, e.theme.chosenSticker, e.theme.chosenTint, e.theme.chosenBackground, eclat)
+        EclatSection(e.enabled, e.look, e.badges, e.theme.chosenSticker, e.theme.chosenTint, e.theme.chosenBackground, e.theme.chosenFinale, eclat)
     }
 }
 
@@ -197,6 +199,7 @@ private fun EclatSection(
     sticker: Sticker,
     tint: StickerColor,
     background: EclatBackground,
+    finale: EclatFinale,
     eclat: EclatViewModel,
 ) {
     val eclatLabel = stringResource(R.string.settings_eclat)
@@ -312,6 +315,38 @@ private fun EclatSection(
                         fill = palette.tint(color),
                         onClick = { eclat.setHeaderTint(color) },
                     ) {}
+                }
+            }
+        }
+    }
+    if (look.finaleChoice) FinaleChoice(finale, eclat)
+}
+
+/** Animation de fin de journée (palier 8) : trois animations ou aucune. */
+@Composable
+private fun FinaleChoice(finale: EclatFinale, eclat: EclatViewModel) {
+    Column(
+        Modifier.fillMaxWidth().background(palette.card, Card).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.settings_finale), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(stringResource(R.string.settings_finale_help), color = palette.muted, fontSize = 13.sp)
+        listOf(
+            EclatFinale.STICKERS to R.string.settings_finale_stickers,
+            EclatFinale.HILLS to R.string.settings_finale_hills,
+            EclatFinale.SUN to R.string.settings_finale_sun,
+            EclatFinale.NONE to R.string.settings_finale_none,
+        ).chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (value, label) ->
+                    val text = stringResource(label)
+                    Choice(
+                        selected = finale == value,
+                        label = text,
+                        tag = finaleTag(value),
+                        modifier = Modifier.weight(1f),
+                        onClick = { eclat.setFinale(value) },
+                    ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
                 }
             }
         }

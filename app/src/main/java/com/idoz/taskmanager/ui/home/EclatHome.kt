@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -211,6 +212,7 @@ fun EclatBackdrop(
     saturated: Boolean,
     animated: Boolean,
     arrival: EclatArrival,
+    finale: FinaleState,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -236,8 +238,16 @@ fun EclatBackdrop(
     ) {
         val t = seconds?.value ?: 0f
         when (background) {
-            EclatBackground.HILLS -> drawHills(hills, t, arrival.hillBack.value, arrival.hillFront.value)
-            EclatBackground.STICKERS -> drawConfetti(t)
+            // Fin de journée (palier 8) : les collines montent de 180 à 230 dp et ondulent une fois.
+            EclatBackground.HILLS -> inset(left = 0f, top = -50.dp.toPx() * finale.swell, right = 0f, bottom = 0f) {
+                drawHills(hills, t, arrival.hillBack.value, arrival.hillFront.value, finale.sway)
+            }
+            EclatBackground.STICKERS -> {
+                // Pas de collines à l'écran : elles sortent du bas, puis y retournent.
+                val swell = finale.swell
+                if (swell > 0f) drawHills(hills, t, back = 1f - swell, front = 1f - swell, sway = finale.sway)
+                drawConfetti(t)
+            }
         }
     }
 }
@@ -260,9 +270,10 @@ private const val BACKDROP_LOOP_SECONDS = 2200f
 /**
  * Collines dans un repère 390 × 120 étiré sur la zone. Chaque colline est une période qui se
  * répète : décalée de [seconds] / période, elle glisse sans fin (arrière vers la gauche, avant vers
- * la droite). [back] et [front] : décalage vers le bas de l'arrivée (1 = cachée).
+ * la droite). [back] et [front] : décalage vers le bas de l'arrivée (1 = cachée). [sway] : balancement de fin
+ * de journée, en part de la largeur.
  */
-private fun DrawScope.drawHills(colors: Pair<Color, Color>, seconds: Float, back: Float, front: Float) {
+private fun DrawScope.drawHills(colors: Pair<Color, Color>, seconds: Float, back: Float, front: Float, sway: Float = 0f) {
     val (backColor, frontColor) = colors
     val w = size.width
     val h = size.height
@@ -284,10 +295,10 @@ private fun DrawScope.drawHills(colors: Pair<Color, Color>, seconds: Float, back
         lineTo(x0, h)
         close()
     }
-    val backShift = (seconds / 40f) % 1f
-    val frontShift = 1f - (seconds / 55f) % 1f
+    val backShift = (seconds / 40f + sway).mod(1f)
+    val frontShift = (-seconds / 55f - sway).mod(1f)
     val backPath = hill(70f, listOf(70f, 40f, 130f, 45f, 200f, 70f, 270f, 95f, 330f, 80f, 390f, 70f), backShift)
-    val frontPath = hill(95f, listOf(80f, 70f, 150f, 78f, 220f, 96f, 290f, 112f, 340f, 100f, 390f, 95f), frontShift % 1f)
+    val frontPath = hill(95f, listOf(80f, 70f, 150f, 78f, 220f, 96f, 290f, 112f, 340f, 100f, 390f, 95f), frontShift)
     translate(top = back * h) { drawPath(backPath, backColor) }
     translate(top = front * h) { drawPath(frontPath, frontColor) }
 }

@@ -82,7 +82,13 @@ data class EclatTheme(
     val chosenTint: StickerColor = StickerColor.LAVENDER,
     /** Fond du bas de l'accueil choisi dans Réglages (pris en compte à partir du palier 5). */
     val chosenBackground: com.idoz.taskmanager.core.EclatBackground = com.idoz.taskmanager.core.EclatBackground.HILLS,
+    /** Animation de fin de journée choisie dans Réglages (prise en compte à partir du palier 8). */
+    val chosenFinale: com.idoz.taskmanager.core.EclatFinale = com.idoz.taskmanager.core.EclatFinale.STICKERS,
 ) {
+    /** Animation à jouer quand tout est fait ; aucune avant le palier 8. */
+    val finale: com.idoz.taskmanager.core.EclatFinale
+        get() = if (look.finaleChoice) chosenFinale else com.idoz.taskmanager.core.EclatFinale.NONE
+
     /** Fond affiché en bas de l'accueil : le choisi si la personnalisation est débloquée (ECL-11). */
     val background: com.idoz.taskmanager.core.EclatBackground
         get() = if (look.backgroundChoice) chosenBackground else com.idoz.taskmanager.core.EclatBackground.HILLS

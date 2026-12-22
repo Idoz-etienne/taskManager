@@ -98,6 +98,9 @@ fun HomeScreen(
     /** Une popin de badge va s'ouvrir ou est ouverte : l'animation attend sa fermeture. */
     eclatBlocked: Boolean = false,
     onEclatArrivalsPlayed: () -> Unit = {},
+    /** Dernier jour où l'animation de fin de journée (palier 8) a été jouée. */
+    finalePlayedOn: LocalDate? = null,
+    onFinalePlayed: (LocalDate) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -133,8 +136,15 @@ fun HomeScreen(
         val eclat = LocalEclat.current
         val look = eclat.look
         val arrival = rememberEclatArrival(eclatArrivals, eclatBlocked, onEclatArrivalsPlayed)
+        // Fin de journée (palier 8) : après une popin de badge et l'arrivée d'un nouvel éclat.
+        val finale = rememberFinale(
+            finale = eclat.finale,
+            due = state.loaded && state.allDone && finalePlayedOn != state.today && !eclatBlocked && eclatArrivals.isEmpty(),
+            onPlayed = { onFinalePlayed(state.today) },
+        )
         val top = padding.calculateTopPadding() + 16.dp
         Box(Modifier.fillMaxSize()) {
+        FinaleSun(finale)
         // Fond du bas (palier 3 : collines ; palier 5 : collines ou gommettes, animé), fixe derrière le contenu.
         if (look.hills) {
             EclatBackdrop(
@@ -142,6 +152,7 @@ fun HomeScreen(
                 saturated = look.saturatedStickers,
                 animated = look.animatedBackground,
                 arrival = arrival,
+                finale = finale,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -332,6 +343,7 @@ fun HomeScreen(
                 items(state.doneToday, key = { "faite-${it.occurrenceId}" }) { DoneTodayRow(it) }
             }
         }
+        FinaleRain(finale)
         SparkOverlay(sparks)
         }
     }

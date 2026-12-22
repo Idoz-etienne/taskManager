@@ -2,6 +2,13 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.12.0] – animation de fin de journée (éclat, palier 8)
+
+**Nouveau**
+- **Palier 8 de l'éclat** (30 badges) : quand tout est fait pour aujourd'hui, une petite animation de 2 secondes sur l'accueil. À choisir dans Réglages : pluie de gommettes (par défaut), collines, petit soleil ou aucune. Une fois par jour, dès la dernière tâche cochée ou à la prochaine ouverture de l'accueil ; changer de choix permet de la revoir le jour même. Rien si les animations du téléphone sont coupées.
+
+**Base** : inchangée (v8). **Sauvegarde** : format 9 (choix de l'animation). Les anciennes sauvegardes restent importables.
+
 ## [1.11.0] – écran Détail (éclat, palier 7)
 
 **Nouveau**
