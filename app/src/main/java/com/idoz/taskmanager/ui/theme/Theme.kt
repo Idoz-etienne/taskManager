@@ -39,6 +39,13 @@ fun StickerColor.toColor(): Color = when (this) {
     StickerColor.MAUVE -> Color(0xFFD7A9CF)
 }
 
+/** Mélange composante par composante, comme les couleurs relevées sur la maquette ([lerp] passe par Oklab). */
+private fun Color.mix(other: Color, t: Float): Color =
+    Color(red + (other.red - red) * t, green + (other.green - green) * t, blue + (other.blue - blue) * t)
+
+/** Couleur assombrie, chaque composante multipliée par [k] (bords des gommettes : 0,8). */
+fun Color.shade(k: Float): Color = copy(red = red * k, green = green * k, blue = blue * k)
+
 /**
  * Pastel un cran plus saturé (éclat 4, palier 5 : incrément 12). Écart minimal entre deux couleurs
  * 12 → 17 (ΔE CIELAB), écart au rouge « manqué » ≥ 28, au vert « fait » ≥ 30 (EclatColorsTest).
@@ -84,7 +91,13 @@ data class EclatTheme(
     val chosenBackground: com.idoz.taskmanager.core.EclatBackground = com.idoz.taskmanager.core.EclatBackground.HILLS,
     /** Animation de fin de journée choisie dans Réglages (prise en compte à partir du palier 8). */
     val chosenFinale: com.idoz.taskmanager.core.EclatFinale = com.idoz.taskmanager.core.EclatFinale.STICKERS,
+    /** Étincelles choisies dans Réglages (prises en compte à partir du palier 11). */
+    val chosenSparks: com.idoz.taskmanager.core.SparkChoice = com.idoz.taskmanager.core.SparkChoice(),
 ) {
+    /** Étincelles de la coche : étoile dorée avant le palier 11. */
+    val sparks: com.idoz.taskmanager.core.SparkChoice
+        get() = if (look.sparkChoice) chosenSparks else com.idoz.taskmanager.core.SparkChoice()
+
     /** Animation à jouer quand tout est fait ; aucune avant le palier 8. */
     val finale: com.idoz.taskmanager.core.EclatFinale
         get() = if (look.finaleChoice) chosenFinale else com.idoz.taskmanager.core.EclatFinale.NONE
@@ -174,11 +187,32 @@ data class Palette(
     /** Teinte de la bande d'en-tête (éclat 2) : 30 % du pastel en clair, 16 % sur le fond sombre. */
     fun tint(color: StickerColor): Color = if (dark) lerp(background, color.toColor(), 0.16f) else color.tint()
 
+    /** Teinte plus soutenue (palier 10, lavande = #DFD5F5 de la maquette) ; 22 % du pastel en sombre. */
+    fun tint(color: StickerColor, vivid: Boolean): Color = when {
+        !vivid -> tint(color)
+        dark -> background.mix(color.toColor(), 0.22f)
+        else -> color.tint().mix(color.toColor(saturated = true), 0.24f)
+    }
+
+    /** Message du jour sur la bande : gris de la maquette, plus foncé, quand la bande est plus soutenue. */
+    fun onBand(vivid: Boolean): Color = if (vivid && !dark) Color(0xFF5D6577) else muted
+
+    /** Motif de la bande (palier 9), ton sur ton : plus foncé que la bande en clair, plus clair en sombre. */
+    fun motif(color: StickerColor, vivid: Boolean): Color {
+        val band = tint(color, vivid)
+        return if (dark) lerp(band, color.toColor(), 0.4f).copy(alpha = 0.4f) else band.shade(0.64f).copy(alpha = 0.4f)
+    }
+
     /** Collines (palier 3) : arrière, avant ; 12 % et 20 % du pastel sur le fond sombre. */
-    fun hills(saturated: Boolean): Pair<Color, Color> = if (!dark) {
-        hillColors(saturated)
+    fun hills(saturated: Boolean, vivid: Boolean = false): Pair<Color, Color> = if (!dark) {
+        if (vivid) Color(0xFFDDCDF7) to Color(0xFFFAD2B8) else hillColors(saturated)
     } else {
-        lerp(background, StickerColor.LAVENDER.toColor(saturated), 0.12f) to lerp(background, StickerColor.PEACH.toColor(saturated), 0.20f)
+        // Palier 10 : 20 % et 28 %.
+        if (vivid) {
+            background.mix(StickerColor.LAVENDER.toColor(saturated), 0.20f) to background.mix(StickerColor.PEACH.toColor(saturated), 0.28f)
+        } else {
+            lerp(background, StickerColor.LAVENDER.toColor(saturated), 0.12f) to lerp(background, StickerColor.PEACH.toColor(saturated), 0.20f)
+        }
     }
 }
 

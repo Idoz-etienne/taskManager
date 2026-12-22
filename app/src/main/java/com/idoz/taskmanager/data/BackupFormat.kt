@@ -31,10 +31,12 @@ import java.time.Instant
  * Éclat, palier 7 (1.10.0) : `highest` peut dépasser 6 ; version 8 (même règle).
  * Éclat, palier 8 (1.12.0) : `finale` dans `preferences.eclat` ; version 9 (même règle). Absente = pluie
  * de gommettes.
+ * Éclat, palier 11 (1.13.0) : `sparks` dans `preferences.eclat` ; version 10 (même règle). Absent =
+ * étoile dorée.
  */
 object BackupFormat {
     const val FORMAT = "hokori-export"
-    const val FORMAT_VERSION = 9
+    const val FORMAT_VERSION = 10
 
     fun fileName(date: java.time.LocalDate) = "hokori-sauvegarde-$date.json"
 
@@ -110,6 +112,10 @@ object BackupFormat {
                 put("highest", eclatHighest)
                 put("background", background.name)
                 put("finale", finale.name)
+                put(
+                    "sparks",
+                    JSONObject().put("shape", sparks.shape.name).put("sticker", sparks.sticker.name).put("color", sparks.color.name),
+                )
             },
         )
     }
@@ -181,6 +187,8 @@ object BackupFormat {
     private val AWAY_ACTIONS = setOf(AWAY_PENDING, AWAY_CANCELLED, AWAY_REDUCED, "BEFORE", "AFTER", "CANCEL", "MISS")
     private val SHAPES = com.idoz.taskmanager.core.StickerShape.entries.map { it.name }.toSet()
     private val COLORS = com.idoz.taskmanager.core.StickerColor.entries.map { it.name }.toSet()
+    private val SPARK_SHAPES = com.idoz.taskmanager.core.SparkShape.entries.map { it.name }.toSet()
+    private val SPARK_COLORS = com.idoz.taskmanager.core.SparkColor.entries.map { it.name }.toSet()
     private val FINALES = com.idoz.taskmanager.core.EclatFinale.entries.map { it.name }.toSet()
     private val BACKGROUNDS = com.idoz.taskmanager.core.EclatBackground.entries.map { it.name }.toSet()
 
@@ -376,6 +384,14 @@ object BackupFormat {
             finale = com.idoz.taskmanager.core.EclatFinale.valueOf(
                 eclat.oneOf("finale", FINALES, default = com.idoz.taskmanager.core.EclatFinale.STICKERS.name),
             ),
+            sparks = (eclat.optJSONObject("sparks") ?: JSONObject()).let { s ->
+                val default = com.idoz.taskmanager.core.SparkChoice()
+                com.idoz.taskmanager.core.SparkChoice(
+                    shape = com.idoz.taskmanager.core.SparkShape.valueOf(s.oneOf("shape", SPARK_SHAPES, default = default.shape.name)),
+                    sticker = com.idoz.taskmanager.core.StickerShape.valueOf(s.oneOf("sticker", SHAPES, default = default.sticker.name)),
+                    color = com.idoz.taskmanager.core.SparkColor.valueOf(s.oneOf("color", SPARK_COLORS, default = default.color.name)),
+                )
+            },
         )
     }
 

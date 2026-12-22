@@ -62,6 +62,9 @@ import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.EclatLook
+import com.idoz.taskmanager.core.SparkChoice
+import com.idoz.taskmanager.core.SparkColor
+import com.idoz.taskmanager.core.SparkShape
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
 import com.idoz.taskmanager.core.StickerShape
@@ -70,6 +73,8 @@ import com.idoz.taskmanager.ui.components.GreetingSticker
 import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.eclat.EclatViewModel
 import com.idoz.taskmanager.ui.home.BackdropPreview
+import com.idoz.taskmanager.ui.home.SparkStyle
+import com.idoz.taskmanager.ui.home.drawSparks
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
@@ -83,6 +88,9 @@ const val TAG_ECLAT_LEVEL = "eclat_level"
 const val TAG_OPEN_BACKUP = "settings_backup"
 const val TAG_NAME_COUNTER = "first_name_counter"
 const val TAG_NAME_SAVED = "first_name_saved"
+fun sparkShapeTag(shape: SparkShape) = "eclat_spark_shape_${shape.name}"
+fun sparkStickerTag(shape: StickerShape) = "eclat_spark_sticker_${shape.name}"
+fun sparkColorTag(color: SparkColor) = "eclat_spark_color_${color.name}"
 fun finaleTag(finale: EclatFinale) = "eclat_finale_${finale.name}"
 fun backgroundTag(background: EclatBackground) = "eclat_background_${background.name}"
 fun stickerShapeTag(shape: StickerShape) = "eclat_shape_${shape.name}"
@@ -185,7 +193,7 @@ fun SettingsScreen(
         }
 
         HorizontalDivider()
-        EclatSection(e.enabled, e.look, e.badges, e.theme.chosenSticker, e.theme.chosenTint, e.theme.chosenBackground, e.theme.chosenFinale, eclat)
+        EclatSection(e.enabled, e.look, e.badges, e.theme.chosenSticker, e.theme.chosenTint, e.theme.chosenBackground, e.theme.chosenFinale, e.theme.chosenSparks, eclat)
     }
 }
 
@@ -200,6 +208,7 @@ private fun EclatSection(
     tint: StickerColor,
     background: EclatBackground,
     finale: EclatFinale,
+    sparks: SparkChoice,
     eclat: EclatViewModel,
 ) {
     val eclatLabel = stringResource(R.string.settings_eclat)
@@ -283,7 +292,7 @@ private fun EclatSection(
                                 role = Role.RadioButton
                             },
                     ) {
-                        BackdropPreview(option, Modifier.fillMaxWidth().height(70.dp))
+                        BackdropPreview(option, Modifier.fillMaxWidth().height(70.dp), vivid = look.vividDecor)
                         Text(
                             label,
                             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
@@ -303,7 +312,7 @@ private fun EclatSection(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.settings_tint), fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Box(Modifier.width(64.dp).height(26.dp).background(palette.tint(tint), RoundedCornerShape(8.dp)).border(1.dp, CardBorder, RoundedCornerShape(8.dp)))
+                Box(Modifier.width(64.dp).height(26.dp).background(palette.tint(tint, look.vividDecor), RoundedCornerShape(8.dp)).border(1.dp, CardBorder, RoundedCornerShape(8.dp)))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 StickerColor.entries.forEach { color ->
@@ -312,7 +321,7 @@ private fun EclatSection(
                         label = stringResource(R.string.settings_tint_named, color.label()),
                         tag = headerTintTag(color),
                         modifier = Modifier.weight(1f),
-                        fill = palette.tint(color),
+                        fill = palette.tint(color, look.vividDecor),
                         onClick = { eclat.setHeaderTint(color) },
                     ) {}
                 }
@@ -320,6 +329,68 @@ private fun EclatSection(
         }
     }
     if (look.finaleChoice) FinaleChoice(finale, eclat)
+    if (look.sparkChoice) SparksChoice(sparks, eclat)
+}
+
+/** Étincelles de la coche (palier 11) : étoile, forme de la tâche ou une des 8 formes ; dorées ou couleur de la tâche. */
+@Composable
+private fun SparksChoice(sparks: SparkChoice, eclat: EclatViewModel) {
+    Column(
+        Modifier.fillMaxWidth().background(palette.card, Card).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_sparks), fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            SparksPreview(sparks)
+        }
+        Text(stringResource(R.string.settings_shape), color = palette.muted, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(SparkShape.STAR to R.string.settings_sparks_star, SparkShape.TASK to R.string.settings_sparks_task).forEach { (value, label) ->
+                val text = stringResource(label)
+                Choice(
+                    selected = sparks.shape == value,
+                    label = stringResource(R.string.settings_sparks_shape_named, text),
+                    tag = sparkShapeTag(value),
+                    modifier = Modifier.weight(1f),
+                    onClick = { eclat.setSparks(sparks.copy(shape = value)) },
+                ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            StickerShape.entries.forEach { shape ->
+                Choice(
+                    selected = sparks.shape == SparkShape.STICKER && sparks.sticker == shape,
+                    label = stringResource(R.string.settings_sparks_shape_named, shape.label()),
+                    tag = sparkStickerTag(shape),
+                    modifier = Modifier.weight(1f),
+                    onClick = { eclat.setSparks(sparks.copy(shape = SparkShape.STICKER, sticker = shape)) },
+                ) { StickerView(Sticker(shape, StickerColor.YELLOW), size = 18.dp) }
+            }
+        }
+        Text(stringResource(R.string.settings_color), color = palette.muted, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(SparkColor.GOLD to R.string.settings_sparks_gold, SparkColor.TASK to R.string.settings_sparks_task).forEach { (value, label) ->
+                val text = stringResource(label)
+                Choice(
+                    selected = sparks.color == value,
+                    label = stringResource(R.string.settings_sparks_color_named, text),
+                    tag = sparkColorTag(value),
+                    modifier = Modifier.weight(1f),
+                    onClick = { eclat.setSparks(sparks.copy(color = value)) },
+                ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            }
+        }
+    }
+}
+
+/** Aperçu fixe : une tâche ronde et bleue (exemple de la maquette) et ses étincelles. */
+@Composable
+private fun SparksPreview(sparks: SparkChoice) {
+    val task = Sticker(StickerShape.CIRCLE, StickerColor.BLUE)
+    Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+        StickerView(task, size = 22.dp)
+        Canvas(Modifier.size(52.dp)) { drawSparks(Offset(size.width / 2, size.height / 2), SparkStyle.of(sparks, task), progress = 0.4f) }
+    }
 }
 
 /** Animation de fin de journée (palier 8) : trois animations ou aucune. */

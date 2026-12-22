@@ -76,4 +76,24 @@ class DarkPaletteTest {
         UserSettings(prefs).setAppearance(Appearance.DARK)
         assertEquals(Appearance.DARK, UserSettings(prefs).appearance.value)
     }
+
+    @Test
+    fun `palier 10 - decor plus soutenu, textes toujours lisibles`() {
+        for (p in listOf(LightPalette, DarkPalette)) {
+            StickerColor.entries.forEach { c ->
+                val band = p.tint(c, vivid = true)
+                assertTrue(band != p.tint(c), "bande $c, sombre ${p.dark}")
+                assertTrue(contrast(p.ink, band) >= 7.0, "texte sur la bande $c, sombre ${p.dark}")
+                assertTrue(contrast(p.onBand(vivid = true), band) >= 3.9, "message du jour sur la bande $c, sombre ${p.dark}")
+            }
+            val (back, front) = p.hills(saturated = true, vivid = true)
+            assertTrue(contrast(p.ink, back) >= 7.0, "colline arrière, sombre ${p.dark}")
+            assertTrue(contrast(p.ink, front) >= 7.0, "colline avant, sombre ${p.dark}")
+        }
+        // Lavande de la maquette (#DFD5F5), à un arrondi près.
+        val lavender = LightPalette.tint(StickerColor.LAVENDER, vivid = true)
+        assertEquals(0xDF / 255f, lavender.red, 0.01f)
+        assertEquals(0xD5 / 255f, lavender.green, 0.01f)
+        assertEquals(0xF5 / 255f, lavender.blue, 0.01f)
+    }
 }

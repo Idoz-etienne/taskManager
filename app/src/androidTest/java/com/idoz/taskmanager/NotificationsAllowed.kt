@@ -30,6 +30,7 @@ class NotificationsAllowed : TestRule {
             app.settings.setEclatForced(null)
             app.settings.setFinale(com.idoz.taskmanager.core.EclatFinale.STICKERS)
             app.settings.setFinalePlayedOn(null)
+            app.settings.setSparks(com.idoz.taskmanager.core.SparkChoice())
             app.settings.setEclatEnabled(true, reached = 0)
             // Inc.14 C4 : réglages des notifications par défaut avant chaque scénario.
             app.settings.setReminderEnabled(true)

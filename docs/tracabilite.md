@@ -445,3 +445,13 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `EclatTest` (sauvegarde) | Choix exporté puis réimporté |
 | `EclatPaliersScenarioTest` (palier 8) | Une fois par jour, autre choix rejouable, pas de choix au palier 7 |
 | M98 (manuel) | Rendu réel des trois animations, clair et sombre |
+
+## Éclat, paliers 9 à 12 (1.13.0)
+
+| Test | Couvre |
+|---|---|
+| `core` `EclatTest` (paliers 9 à 12) | Seuils 35, 40, 45 et 51, niveaux 6 à 8, forme des étincelles |
+| `app` `DarkPaletteTest` (palier 10) | Contrastes en clair et en sombre, teinte de la maquette |
+| `app` `EclatTest` (sauvegarde) | Étincelles exportées puis réimportées |
+| `EclatPaliersScenarioTest` (paliers 10 et 12) | Choix des étincelles dans Réglages, coche normale |
+| M99 (manuel) | Rendu réel, clair et sombre |

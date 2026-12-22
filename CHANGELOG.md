@@ -2,6 +2,17 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.13.0] – éclat, paliers 9 à 12
+
+**Nouveau**
+- **Palier 9** (35 badges, « Éclat 6 ») : petites gommettes ton sur ton dans la bande de l'en-tête ; elles flottent doucement, comme le fond du bas.
+- **Palier 10** (40 badges, « Éclat 7 ») : décor plus soutenu (bande, collines, gommettes du fond). Les tâches et leurs couleurs ne changent pas.
+- **Palier 11** (45 badges) : forme et couleur des étincelles à choisir dans Réglages, avec aperçu.
+- **Palier 12** (51 badges, « Éclat 8 ») : un reflet traverse la gommette de l'accueil à l'ouverture, puis toutes les 45 secondes.
+- Correction : l'annonce d'un palier dans la popin de badge était presque illisible en thème sombre.
+
+**Base** : inchangée (v8). **Sauvegarde** : format 10 (étincelles choisies). Les anciennes sauvegardes restent importables.
+
 ## [1.12.0] – animation de fin de journée (éclat, palier 8)
 
 **Nouveau**

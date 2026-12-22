@@ -19,9 +19,9 @@ package com.idoz.taskmanager.core
  */
 object Eclat {
     /** Badges requis pour chaque palier, du palier 1 au palier [MAX_PALIER]. */
-    val THRESHOLDS: List<Int> = listOf(2, 5, 8, 12, 16, 20, 25, 30)
+    val THRESHOLDS: List<Int> = listOf(2, 5, 8, 12, 16, 20, 25, 30, 35, 40, 45, 51)
 
-    const val MAX_PALIER = 8
+    const val MAX_PALIER = 12
 
     /** Palier qui ouvre l'écran Détail, tout en bas des Statistiques. */
     const val DETAIL_PALIER = 7
@@ -63,6 +63,7 @@ enum class EclatPerso(val palier: Int, val label: String) {
     BACKGROUND(5, "le fond du bas de l'accueil"),
     HEADER_TINT(6, "la teinte de l'en-tête"),
     FINALE(8, "l'animation de fin de journée"),
+    SPARKS(11, "la forme et la couleur des étincelles"),
 }
 
 /** Fond du bas de l'accueil (ECL-11) : collines (par défaut) ou gommettes semées. */
@@ -70,6 +71,26 @@ enum class EclatBackground { HILLS, STICKERS }
 
 /** Animation jouée quand tout est fait pour aujourd'hui (palier 8) ; pluie de gommettes par défaut. */
 enum class EclatFinale { STICKERS, HILLS, SUN, NONE }
+
+/** Forme des étincelles de la coche (palier 11) : étoile à 4 branches, gommette choisie ou celle de la tâche. */
+enum class SparkShape { STAR, STICKER, TASK }
+
+/** Couleur des étincelles (palier 11) : dorée ou celle de la tâche. */
+enum class SparkColor { GOLD, TASK }
+
+/** Étincelles choisies dans Réglages ; [sticker] ne sert qu'à [SparkShape.STICKER]. */
+data class SparkChoice(
+    val shape: SparkShape = SparkShape.STAR,
+    val sticker: StickerShape = StickerShape.HEART,
+    val color: SparkColor = SparkColor.GOLD,
+) {
+    /** Forme pour une tâche donnée, null = étoile à 4 branches. */
+    fun shapeFor(task: Sticker): StickerShape? = when (shape) {
+        SparkShape.STAR -> null
+        SparkShape.STICKER -> sticker
+        SparkShape.TASK -> task.shape
+    }
+}
 
 /** Annonce d'un palier : une ligne dans la popin de badge, ou un bandeau sans popin. */
 data class EclatAnnouncement(val palier: Int, val persos: List<EclatPerso>) {
@@ -117,9 +138,21 @@ data class EclatLook(val palier: Int) {
     /** Animation de fin de journée, à choisir dans Réglages (palier 8). */
     val finaleChoice: Boolean get() = palier >= EclatPerso.FINALE.palier
 
+    /** Petites gommettes ton sur ton dans la bande d'en-tête (éclat 6, palier 9). */
+    val headerMotif: Boolean get() = palier >= 9
+
+    /** Décor plus soutenu, bande, collines et gommettes du fond (éclat 7, palier 10) ; pas les tâches. */
+    val vividDecor: Boolean get() = palier >= 10
+
+    /** Choix de la forme et de la couleur des étincelles (palier 11). */
+    val sparkChoice: Boolean get() = palier >= EclatPerso.SPARKS.palier
+
+    /** Reflet qui traverse la gommette de l'accueil (éclat 8, palier 12). */
+    val stickerSheen: Boolean get() = palier >= 12
+
     /**
-     * Niveau d'éclat affiché dans Réglages (« Éclat 4 ») : les paliers 1, 2, 4, 5 et 7. Les paliers 3
-     * et 6 sont d'abord des personnalisations ; le palier 5 reste un niveau même avec le choix du fond.
+     * Niveau d'éclat affiché dans Réglages (« Éclat 4 ») : les paliers de [LEVEL_PALIERS]. Les
+     * paliers 3, 6, 8 et 11 sont d'abord des personnalisations ; le palier 5 reste un niveau même avec le choix du fond.
      */
     val level: Int get() = (1..palier).count { it in LEVEL_PALIERS }
 
@@ -133,6 +166,7 @@ data class EclatLook(val palier: Int) {
             if (greetingSticker && !old.greetingSticker) add(EclatElement.STICKER)
             if (tintedHeader && !old.tintedHeader) add(EclatElement.HEADER)
             if (hills && !old.hills) add(EclatElement.HILLS)
+            if ((headerMotif && !old.headerMotif) || (vividDecor && !old.vividDecor)) add(EclatElement.COLORS)
             if ((warmBackground && !old.warmBackground) || (saturatedStickers && !old.saturatedStickers)) add(EclatElement.COLORS)
         }
     }
@@ -141,7 +175,7 @@ data class EclatLook(val palier: Int) {
         val ORIGINAL = EclatLook(0)
 
         /** Paliers qui comptent comme un niveau d'éclat. */
-        val LEVEL_PALIERS = setOf(1, 2, 4, 5, 7)
+        val LEVEL_PALIERS = setOf(1, 2, 4, 5, 7, 9, 10, 12)
     }
 }
 

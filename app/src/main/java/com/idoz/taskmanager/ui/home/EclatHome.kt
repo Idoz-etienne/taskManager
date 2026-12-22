@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -173,13 +175,24 @@ fun rememberEclatArrival(arrivals: Set<EclatElement>, blocked: Boolean, onPlayed
  * [top]) ; vers le bas, elle descend de [bottom] px (incrément 13, FIN-01 : jusqu'au milieu du
  * sélecteur Semaine / Mois). Le reflet la traverse à l'arrivée de l'éclat.
  */
-fun Modifier.headerBand(color: Color, alpha: () -> Float, sheen: () -> Float, sides: Dp, top: Dp, bottom: () -> Float): Modifier =
+fun Modifier.headerBand(
+    color: Color,
+    alpha: () -> Float,
+    sheen: () -> Float,
+    sides: Dp,
+    top: Dp,
+    bottom: () -> Float,
+    /** Couleur du motif (palier 9), ou null. */
+    motif: Color? = null,
+    motifSeconds: () -> Float = { 0f },
+): Modifier =
     drawBehind {
         val left = -sides.toPx()
         val t = -top.toPx()
         val w = size.width + 2 * sides.toPx()
         val h = size.height + top.toPx() + bottom()
         drawRect(color.copy(alpha = alpha()), topLeft = Offset(left, t), size = Size(w, h))
+        if (motif != null) drawMotif(motif, left, t, w, h, motifSeconds())
         val p = sheen()
         if (p > -1f && p < 2f) {
             val x = left + p * w
@@ -214,23 +227,14 @@ fun EclatBackdrop(
     arrival: EclatArrival,
     finale: FinaleState,
     modifier: Modifier = Modifier,
+    /** Décor plus soutenu (palier 10). */
+    vivid: Boolean = false,
 ) {
-    val context = LocalContext.current
-    val moving = animated && !BadgeAssets.animationsOff(context)
-    val seconds = if (moving) {
-        val transition = rememberInfiniteTransition(label = "fond")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = BACKDROP_LOOP_SECONDS,
-            animationSpec = infiniteRepeatable(tween((BACKDROP_LOOP_SECONDS * 1000).toInt(), easing = LinearEasing)),
-            label = "temps",
-        )
-    } else {
-        null
-    }
+    val seconds = rememberBackdropSeconds(animated)
+    val moving = seconds != null
     val tag = if (background == EclatBackground.STICKERS) TAG_ECLAT_CONFETTI else TAG_ECLAT_HILLS
     val animatedLabel = stringResource(R.string.home_animated)
-    val hills = palette.hills(saturated)
+    val hills = palette.hills(saturated, vivid)
     Canvas(
         modifier.fillMaxWidth().height(BACKDROP_HEIGHT).testTag(tag).semantics {
             if (moving) stateDescription = animatedLabel
@@ -246,20 +250,89 @@ fun EclatBackdrop(
                 // Pas de collines à l'écran : elles sortent du bas, puis y retournent.
                 val swell = finale.swell
                 if (swell > 0f) drawHills(hills, t, back = 1f - swell, front = 1f - swell, sway = finale.sway)
-                drawConfetti(t)
+                drawConfetti(t, vivid)
             }
         }
     }
 }
 
+/** Temps du décor animé en secondes, ou null s'il est figé (avant le palier 5, animations coupées). */
+@Composable
+fun rememberBackdropSeconds(animated: Boolean): State<Float>? {
+    if (!animated || BadgeAssets.animationsOff(LocalContext.current)) return null
+    return rememberInfiniteTransition(label = "fond").animateFloat(
+        initialValue = 0f,
+        targetValue = BACKDROP_LOOP_SECONDS,
+        animationSpec = infiniteRepeatable(tween((BACKDROP_LOOP_SECONDS * 1000).toInt(), easing = LinearEasing)),
+        label = "temps",
+    )
+}
+
+/** Motif de la bande (palier 9) : x, y et taille dans une bande de 390 × 128 (maquette). */
+private class Motif(val x: Float, val y: Float, val size: Float, val shape: StickerShape)
+
+private val MOTIF = listOf(
+    Motif(14f, 10f, 18f, StickerShape.CIRCLE),
+    Motif(64f, 98f, 16f, StickerShape.STAR),
+    Motif(118f, 6f, 14f, StickerShape.HEART),
+    Motif(176f, 104f, 16f, StickerShape.DIAMOND),
+    Motif(222f, 4f, 16f, StickerShape.DROP),
+    Motif(268f, 100f, 14f, StickerShape.TRIANGLE),
+    Motif(318f, 8f, 18f, StickerShape.HEXAGON),
+    Motif(356f, 96f, 16f, StickerShape.SQUARE),
+    Motif(355f, 46f, 12f, StickerShape.CIRCLE),
+)
+
+/** Gommettes ton sur ton de la bande ; elles flottent (3 dp, 6°) si le fond du bas est animé. */
+private fun DrawScope.drawMotif(color: Color, left: Float, top: Float, width: Float, height: Float, seconds: Float) {
+    clipRect(left, top, left + width, top + height) {
+        MOTIF.forEachIndexed { i, m ->
+            val wave = floating(i, seconds)
+            val side = m.size.dp.toPx()
+            translate(left + m.x * width / 390f, top + m.y * height / 128f - wave * 3.dp.toPx()) {
+                rotate(i * 17f + wave * 6f, pivot = Offset(side / 2, side / 2)) {
+                    drawPath(shapePath(m.shape, Size(side, side)), color)
+                }
+            }
+        }
+    }
+}
+
+/** Va-et-vient de 0 à 1 de la [i]-ième gommette, en 7 à 13 s, décalé des autres. */
+private fun floating(i: Int, seconds: Float): Float {
+    val period = 7f + (i * 5) % 7
+    val phase = (i * 3.7f) % 9f
+    return ((1 - kotlin.math.cos(2 * PI * ((seconds + phase) / period))) / 2).toFloat()
+}
+
+/** Reflet de la gommette de l'accueil (palier 12) : à l'ouverture, puis toutes les 45 s. */
+@Composable
+fun rememberStickerSheen(on: Boolean): () -> Float {
+    val sheen = remember { Animatable(-1f) }
+    val context = LocalContext.current
+    LaunchedEffect(on) {
+        if (!on || BadgeAssets.animationsOff(context)) {
+            sheen.snapTo(-1f)
+            return@LaunchedEffect
+        }
+        delay(800)
+        while (true) {
+            sheen.snapTo(0f)
+            sheen.animateTo(1f, tween(1_000, easing = FastOutSlowInEasing))
+            delay(45_000)
+        }
+    }
+    return { sheen.value }
+}
+
 /** Aperçu fixe d'un fond, pour le choix dans Réglages (ECL-11). */
 @Composable
-fun BackdropPreview(background: EclatBackground, modifier: Modifier = Modifier) {
-    val hills = palette.hills(saturated = true)
+fun BackdropPreview(background: EclatBackground, modifier: Modifier = Modifier, vivid: Boolean = false) {
+    val hills = palette.hills(saturated = true, vivid)
     Canvas(modifier) {
         when (background) {
             EclatBackground.HILLS -> drawHills(hills, seconds = 0f, back = 0f, front = 0f)
-            EclatBackground.STICKERS -> drawConfetti(0f)
+            EclatBackground.STICKERS -> drawConfetti(0f, vivid)
         }
     }
 }
@@ -329,20 +402,18 @@ private data class Confetto(val x: Float, val y: Float, val size: Float, val sha
  * Gommettes semées dans un repère 390 × 180 ; tailles en dp ×1,5 (lisibles sur téléphone). Chacune
  * flotte : monte de 5 dp et tourne de 6° puis revient, en 7 à 13 s, décalée des autres.
  */
-private fun DrawScope.drawConfetti(seconds: Float) {
+private fun DrawScope.drawConfetti(seconds: Float, vivid: Boolean) {
     val sx = size.width / 390f
     val sy = size.height / 180f
     CONFETTI.forEachIndexed { i, c ->
-        val period = 7f + (i * 5) % 7
-        val phase = (i * 3.7f) % 9f
-        val wave = ((1 - kotlin.math.cos(2 * PI * ((seconds + phase) / period))) / 2).toFloat()
+        val wave = floating(i, seconds)
         val side = (c.size * 1.5f).dp.toPx()
         val left = c.x * sx
         val top = size.height - c.y * sy - side - wave * 5.dp.toPx()
         val path = shapePath(c.shape, Size(side, side))
         translate(left = left, top = top) {
             rotate(c.angle + wave * 6f, pivot = Offset(side / 2, side / 2)) {
-                drawPath(path, c.color.toColor(saturated = true).copy(alpha = 0.6f))
+                drawPath(path, c.color.toColor(saturated = true).copy(alpha = if (vivid) 0.85f else 0.6f))
             }
         }
     }

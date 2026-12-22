@@ -9,6 +9,9 @@ import com.idoz.taskmanager.core.Eclat
 import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.ReturnGreeting
+import com.idoz.taskmanager.core.SparkChoice
+import com.idoz.taskmanager.core.SparkColor
+import com.idoz.taskmanager.core.SparkShape
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
 import com.idoz.taskmanager.core.StickerShape
@@ -90,6 +93,26 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         prefs.edit().putString(KEY_FINALE, value.name).apply()
         _finale.value = value
         setFinalePlayedOn(null)
+    }
+
+    private val _sparks = MutableStateFlow(
+        SparkChoice(
+            shape = prefs.getString(KEY_SPARK_SHAPE, null)?.let { n -> SparkShape.entries.firstOrNull { it.name == n } } ?: SparkShape.STAR,
+            sticker = prefs.getString(KEY_SPARK_STICKER, null)?.let { n -> StickerShape.entries.firstOrNull { it.name == n } } ?: StickerShape.HEART,
+            color = prefs.getString(KEY_SPARK_COLOR, null)?.let { n -> SparkColor.entries.firstOrNull { it.name == n } } ?: SparkColor.GOLD,
+        ),
+    )
+
+    /** Étincelles de la coche (palier 11) ; par défaut étoile dorée. */
+    val sparks: StateFlow<SparkChoice> = _sparks.asStateFlow()
+
+    fun setSparks(value: SparkChoice) {
+        prefs.edit()
+            .putString(KEY_SPARK_SHAPE, value.shape.name)
+            .putString(KEY_SPARK_STICKER, value.sticker.name)
+            .putString(KEY_SPARK_COLOR, value.color.name)
+            .apply()
+        _sparks.value = value
     }
 
     private val _finalePlayedOn = MutableStateFlow(
@@ -190,6 +213,7 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         eclatHighest = _eclatHighest.value,
         background = _background.value,
         finale = _finale.value,
+        sparks = _sparks.value,
     )
 
     /**
@@ -202,6 +226,7 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         setHeaderTint(p.headerTint)
         setBackground(p.background)
         setFinale(p.finale)
+        setSparks(p.sparks)
         raiseEclatHighest(p.eclatHighest)
         setEclatEnabled(p.eclatEnabled, _eclatHighest.value)
         setEclatAnnounced(maxOf(_eclatAnnounced.value, _eclatHighest.value))
@@ -325,6 +350,9 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         private const val KEY_ECLAT_ANIMATED = "eclat_animated"
         private const val KEY_ECLAT_FORCED = "eclat_forced"
         private const val KEY_BACKGROUND = "eclat_background"
+        private const val KEY_SPARK_SHAPE = "eclat_spark_shape"
+        private const val KEY_SPARK_STICKER = "eclat_spark_sticker"
+        private const val KEY_SPARK_COLOR = "eclat_spark_color"
         private const val KEY_FINALE = "eclat_finale"
         private const val KEY_FINALE_DAY = "eclat_finale_day"
         private const val KEY_APPEARANCE = "appearance"
@@ -355,6 +383,8 @@ data class PreferencesBackup(
     val background: EclatBackground = EclatBackground.HILLS,
     /** Animation de fin de journée (format 9, palier 8) ; pluie de gommettes pour les plus anciennes. */
     val finale: EclatFinale = EclatFinale.STICKERS,
+    /** Étincelles de la coche (format 10, palier 11) ; étoile dorée pour les plus anciennes. */
+    val sparks: SparkChoice = SparkChoice(),
 )
 
 /** Réglage « Quand ? » du rappel du jour (inc.14 C4). */

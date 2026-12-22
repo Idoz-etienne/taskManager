@@ -7,12 +7,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.palette
+import com.idoz.taskmanager.ui.theme.shade
 import com.idoz.taskmanager.ui.theme.toColor
 
 /**
@@ -34,6 +37,8 @@ fun GreetingSticker(
     size: Dp = 34.dp,
     saturated: Boolean = false,
     contentDescription: String? = null,
+    /** Reflet (palier 12) : avance de 0 à 1 à travers la gommette ; hors de cet intervalle, rien. */
+    sheen: () -> Float = { -1f },
 ) {
     val fill = sticker.color.toColor(saturated)
     val edge = palette.stickerEdge
@@ -51,9 +56,25 @@ fun GreetingSticker(
             }
             drawPath(path, edge, style = Stroke(width = border, join = StrokeJoin.Round))
             drawPath(path, fill, style = Fill)
-            drawPath(path, fill.copy(red = fill.red * 0.8f, green = fill.green * 0.8f, blue = fill.blue * 0.8f), style = Stroke(width = 0.8.dp.toPx()))
+            drawPath(path, fill.shade(0.8f), style = Stroke(width = 0.8.dp.toPx()))
             val w = inner.width
             val h = inner.height
+            val p = sheen()
+            if (p > 0f && p < 1f) {
+                val x = (2 * p - 1) * 1.25f * w
+                clipPath(path) {
+                    drawRect(
+                        Brush.linearGradient(
+                            0.35f to Color.White.copy(alpha = 0f),
+                            0.5f to Color.White.copy(alpha = 0.85f),
+                            0.65f to Color.White.copy(alpha = 0f),
+                            start = Offset(x, 0f),
+                            end = Offset(x + w, h),
+                        ),
+                        size = inner,
+                    )
+                }
+            }
             val check = Path().apply {
                 moveTo(w * 0.30f, h * 0.53f)
                 lineTo(w * 0.45f, h * 0.67f)

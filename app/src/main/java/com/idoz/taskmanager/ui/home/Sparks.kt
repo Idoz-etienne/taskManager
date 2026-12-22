@@ -29,10 +29,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.idoz.taskmanager.core.SparkChoice
+import com.idoz.taskmanager.core.SparkColor
+import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.ui.badges.BadgeAssets
 import com.idoz.taskmanager.ui.components.shapePath
 import com.idoz.taskmanager.ui.components.sparklePath
+import com.idoz.taskmanager.ui.theme.shade
+import com.idoz.taskmanager.ui.theme.toColor
 
 const val TAG_SPARKS = "eclat_sparks"
 
@@ -41,6 +46,14 @@ data class SparkStyle(val shape: StickerShape?, val fill: Color, val edge: Color
     companion object {
         /** Étoile à 4 branches dorée (maquette A1, par défaut). */
         val GOLD = SparkStyle(null, Color(0xFFF5C842), Color(0xFFC99A1E))
+
+        /** Étincelles choisies dans Réglages (palier 11), pour la gommette [task]. */
+        fun of(choice: SparkChoice, task: Sticker): SparkStyle {
+            val shape = choice.shapeFor(task)
+            if (choice.color == SparkColor.GOLD) return GOLD.copy(shape = shape)
+            val fill = task.color.toColor(saturated = true)
+            return SparkStyle(shape, fill, fill.shade(0.8f))
+        }
     }
 }
 

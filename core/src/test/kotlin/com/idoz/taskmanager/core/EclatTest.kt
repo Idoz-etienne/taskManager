@@ -11,7 +11,7 @@ class EclatTest {
 
     @Test
     fun `ECL-01 seuils de chaque palier`() {
-        val expected = mapOf(0 to 0, 1 to 0, 2 to 1, 4 to 1, 5 to 2, 7 to 2, 8 to 3, 11 to 3, 12 to 4, 15 to 4, 16 to 5, 19 to 5, 20 to 6, 24 to 6, 25 to 7, 29 to 7, 30 to 8, 200 to Eclat.MAX_PALIER)
+        val expected = mapOf(0 to 0, 1 to 0, 2 to 1, 4 to 1, 5 to 2, 7 to 2, 8 to 3, 11 to 3, 12 to 4, 15 to 4, 16 to 5, 19 to 5, 20 to 6, 24 to 6, 25 to 7, 29 to 7, 30 to 8, 35 to 9, 40 to 10, 45 to 11, 50 to 11, 51 to 12, 200 to Eclat.MAX_PALIER)
         expected.forEach { (badges, palier) -> assertEquals(palier, Eclat.palierFor(badges), "$badges badges") }
     }
 
@@ -97,6 +97,31 @@ class EclatTest {
             "Nouveau : vous pouvez choisir l'animation de fin de journée dans Réglages.",
             Eclat.announcement(enabled = true, reached = 8, announced = 7)!!.detail,
         )
+    }
+
+    @Test
+    fun `paliers 9 a 12 - motif, decor soutenu, choix des etincelles, reflet`() {
+        val p = (8..12).map { EclatLook(it) }
+        assertEquals(listOf(false, true, true, true, true), p.map { it.headerMotif })
+        assertEquals(listOf(false, false, true, true, true), p.map { it.vividDecor })
+        assertEquals(listOf(false, false, false, true, true), p.map { it.sparkChoice })
+        assertEquals(listOf(false, false, false, false, true), p.map { it.stickerSheen })
+        assertEquals(listOf(5, 6, 7, 7, 8), p.map { it.level }, "Éclat 6, 7 et 8 ; palier 11 = personnalisation")
+        assertEquals(setOf(EclatElement.COLORS), EclatLook(9).arrivalsSince(8))
+        assertEquals(setOf(EclatElement.COLORS), EclatLook(10).arrivalsSince(9))
+        assertTrue(EclatLook(12).arrivalsSince(10).isEmpty())
+        assertEquals(
+            "Nouveau : vous pouvez choisir la forme et la couleur des étincelles dans Réglages.",
+            Eclat.announcement(enabled = true, reached = 11, announced = 10)!!.detail,
+        )
+    }
+
+    @Test
+    fun `palier 11 - forme des etincelles selon le choix`() {
+        val task = Sticker(StickerShape.DROP, StickerColor.BLUE)
+        assertNull(SparkChoice().shapeFor(task), "étoile à 4 branches par défaut")
+        assertEquals(StickerShape.HEART, SparkChoice(SparkShape.STICKER, StickerShape.HEART).shapeFor(task))
+        assertEquals(StickerShape.DROP, SparkChoice(SparkShape.TASK, StickerShape.HEART).shapeFor(task))
     }
 
     @Test

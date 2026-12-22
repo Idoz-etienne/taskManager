@@ -108,6 +108,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val sparks = rememberSparks()
     val sparksOn = LocalEclat.current.look.sparks
+    val sparkChoice = LocalEclat.current.sparks
     val cancelLabel = stringResource(R.string.common_cancel)
     val catchUpMessage = stringResource(R.string.home_catch_up_message)
 
@@ -153,6 +154,7 @@ fun HomeScreen(
                 animated = look.animatedBackground,
                 arrival = arrival,
                 finale = finale,
+                vivid = look.vividDecor,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -169,7 +171,10 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                val tint = palette.tint(eclat.headerTint)
+                val tint = palette.tint(eclat.headerTint, look.vividDecor)
+                val motif = if (look.headerMotif) palette.motif(eclat.headerTint, look.vividDecor) else null
+                val motifSeconds = rememberBackdropSeconds(look.headerMotif && look.animatedBackground)
+                val stickerSheen = rememberStickerSheen(look.stickerSheen)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.onGloballyPositioned { headerBottom = it.boundsInWindow().bottom }.then(
@@ -184,6 +189,8 @@ fun HomeScreen(
                                     val gap = toggleMiddle - headerBottom
                                     if (gap.isNaN() || gap <= 0f) fallback else gap
                                 },
+                                motif = motif,
+                                motifSeconds = { motifSeconds?.value ?: 0f },
                             )
                         } else {
                             Modifier
@@ -198,6 +205,7 @@ fun HomeScreen(
                                         eclat.greetingSticker,
                                         size = 34.dp,
                                         saturated = look.saturatedStickers,
+                                        sheen = stickerSheen,
                                         contentDescription = stringResource(R.string.home_greeting_sticker, eclat.greetingSticker.label().lowercase()),
                                         modifier = Modifier.testTag(TAG_GREETING_STICKER).graphicsLayer {
                                             scaleX = arrival.stickerScale.value
@@ -214,7 +222,7 @@ fun HomeScreen(
                             )
                         }
                         // Message du jour (US-17).
-                        if (state.message.isNotEmpty()) Text(state.message, color = palette.muted, style = MaterialTheme.typography.bodyMedium)
+                        if (state.message.isNotEmpty()) Text(state.message, color = palette.onBand(look.vividDecor), style = MaterialTheme.typography.bodyMedium)
                     }
                     MainMenu(
                         conflicts = state.pendingConflicts,
@@ -321,7 +329,7 @@ fun HomeScreen(
                     late = Planner.isLate(item, state.today),
                     daysLeft = Planner.daysLeft(item, state.today),
                     onDone = { center ->
-                        if (look.sparks) sparks.burst(center, SparkStyle.GOLD)
+                        if (look.sparks) sparks.burst(center, SparkStyle.of(eclat.sparks, item.sticker))
                         viewModel.markDone(item.occurrenceId)
                         scope.launch {
                             snackbar.currentSnackbarData?.dismiss()
@@ -360,7 +368,7 @@ fun HomeScreen(
                 viewModel.markDone(occ.occurrenceId, fromDay = day.date)
                 if (sparksOn) scope.launch {
                     delay(150) // la gommette est passée au vert, à sa place définitive
-                    sparks.burstAt(occ.occurrenceId, SparkStyle.GOLD)
+                    sparks.burstAt(occ.occurrenceId, SparkStyle.of(sparkChoice, occ.sticker))
                 }
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
