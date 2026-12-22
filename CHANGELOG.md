@@ -2,6 +2,14 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.6.0] – historique d'une tâche (F3)
+
+**Nouveau**
+- **Modifier la tâche › Historique** (bouton avec une horloge, en haut à droite) : le nombre de fois où la tâche a été faite en tout et dans l'année, votre moment habituel (dès 20 réalisations avec l'heure), une barre par mois sur les 12 derniers mois et les dernières fois (jour, heure, repères « en avance » et « rattrapée »), puis « Tout afficher ».
+- 100 % positif, comme les statistiques : jamais de manquées, de séries ni de %. Une tâche supprimée n'a plus d'historique visible (les statistiques globales la gardent).
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 7).
+
 ## [1.5.0] – tâche saisonnière ou en pause (F5)
 
 **Nouveau**

@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.R
+import com.idoz.taskmanager.ui.history.HistoryButton
 import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.components.CategoryDialog
@@ -85,6 +86,7 @@ fun CreateTaskScreen(
     viewModel: CreateTaskViewModel,
     onBack: () -> Unit,
     onSaved: () -> Unit,
+    onOpenHistory: (Long) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val nextSticker by viewModel.nextSticker.collectAsStateWithLifecycle()
@@ -127,6 +129,16 @@ fun CreateTaskScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = leave) { Text(stringResource(R.string.common_back)) }
+                // F3 : « Historique » en haut à droite, en modification seulement.
+                val editingId = state.editingId
+                if (editingId != null) {
+                    Spacer(Modifier.weight(1f))
+                    HistoryButton {
+                        viewModel.commitName()
+                        viewModel.flush()
+                        onOpenHistory(editingId)
+                    }
+                }
             }
             Text(
                 stringResource(if (state.isEditing) R.string.form_edit_title else R.string.form_new_title),

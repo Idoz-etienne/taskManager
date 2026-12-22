@@ -283,3 +283,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - Bloc « Activité » (`ActivityField`) en modification d'une tâche récurrente : onglets Toute l'année / Saison / En pause, 12 mois à toucher, date de reprise par le sélecteur de date Android (à partir de demain). Saison sans mois ou pause sans date : bloc en rouge, rien d'enregistré. `CreateTaskViewModel` : `activityMode`, `seasonMonths`, `resumeOn`, `SavedWhat.ACTIVITY`.
 - Mes tâches : `ActivityFormat.list` / `dormant` (estompée à 55 %, à sa place, décision du 22 déc.). Textes en Kotlin dans `ui/ActivityFormat.kt`, comme `Format.kt`.
 - Pas de saison ni de pause à la création (la maquette ne montre que la modification).
+
+## 1.6.0 : F3 historique d'une tâche
+
+- `core` `TaskHistory.of(taskId, records, today)` : total, année en cours, moment habituel (`Stats.favoriteMoment`, seuil 20), 12 mois glissants (jour retenu par les statistiques, `DoneRecord.plannedDay`), réalisations de la plus récente à la plus ancienne avec les repères « en avance » (faite avant son jour prévu ou fixé, hors rattrapage) et « rattrapée ». Maquette lot D validée le 22 déc. (https://claude.ai/artifact/8abnQTWaeAbGJQcVy617hk).
+- `app` : `TaskRepository.observeTaskHistory(id)` (null pour une tâche supprimée), écran `ui/history/HistoryScreen` ouvert par `HistoryButton` (horloge dessinée, décision du 22 déc. : bouton en haut à droite de « Modifier la tâche » au lieu du lien sous le nom). Le nom et la date en attente sont enregistrés avant d'ouvrir l'historique.

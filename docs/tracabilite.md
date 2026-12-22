@@ -385,3 +385,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `ui.TaskFormViewModelTest` (F5) | Pause enregistrée seulement avec sa date ; saison au toucher des mois ; « Annuler » |
 | `EditBlocksScenarioTest.activite_saison_d_avril_a_septembre_puis_mes_taches_estompee` | Bloc Activité, saison, barre, Mes tâches, plus d'occurrence hors saison |
 | M91 (manuel) | Sélecteur de date réel, pause, rendu estompé |
+
+## F3 historique d'une tâche (1.6.0)
+
+| Test | Couvre |
+|---|---|
+| `core` `TaskHistoryTest` | Total, année, 12 mois glissants, hauteur des barres ; ordre des dernières fois, repères « en avance » et « rattrapée » ; moment habituel dès 20 réalisations |
+| `app` `f3.TaskHistoryRepositoryTest` | Réalisations de la tâche seulement ; tâche supprimée = pas d'historique |
+| `HistoryScenarioTest` | Bouton « Historique » de « Modifier la tâche », total, 12 barres, dernière fois, Retour ; pas de bouton à la création |
+| M92 (manuel) | Rendu réel, TalkBack |
