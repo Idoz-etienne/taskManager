@@ -2,6 +2,15 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.1.0] – finitions : créneaux dans le dialogue du jour, plus de « Bonne absence ! »
+
+**Changé**
+- **Dialogue du jour, créneaux** : un créneau à faire reste sur chaque jour de sa période ; **fait**, il n'apparaît plus que le jour où il a été fait (coché en avance : son premier jour) ; **manqué**, seulement sur son dernier jour.
+- **Semaine et mois** : un créneau manqué n'a plus qu'une gommette rouge, sur son dernier jour.
+- **Absences** : plus de notification « Bonne absence ! » le premier jour ; le rappel habituel part comme les autres jours (tâches faisables hors domicile seulement, rien s'il n'y en a pas).
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
 ## [1.0.1] – raccourcis de l'icône (lot B, B12)
 
 **Nouveau**

@@ -235,8 +235,6 @@ class AbsenceRepositoryTest {
         val menage = all().single { it.taskName == "Ménage" }
         repo.pinDay(menage.occurrenceId, day(22))
         assertEquals(null, all().single { it.taskName == "Ménage" }.pinnedDate)
-        assertEquals("Vacances", repo.absenceStartingToday()?.first?.name)
-        assertEquals(day(27), repo.absenceStartingToday()?.second)
     }
 
     @Test

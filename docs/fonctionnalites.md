@@ -53,7 +53,7 @@ Détail de ce qui a été livré à chaque version (le résumé est dans le [REA
 - **Conflits à arbitrer** (US-31) : écran ouvert automatiquement quand une nouvelle absence en crée ; sinon bandeau « N conflits à arbitrer » sur l'accueil, badge sur ☰, entrée de menu et lien sur l'absence. Un choix pré-coché par conflit, « Valider tous les choix » applique tout. Une option impossible est grisée ; la toucher explique pourquoi (ex. « Après » qui atteindrait l'occurrence suivante). Les conflits sont aussi détectés à la création ou à la modification d'une tâche.
 - **Choix par défaut automatique** (US-32) : un conflit non tranché reçoit son choix pré-coché à la date de l'occurrence (ou à la date « avant », si c'est elle le choix par défaut), avec rattrapage si l'app n'a pas été ouverte.
 - **Modifier ou supprimer une absence** : les occurrences qu'elle touchait reviennent à leur état d'origine, puis les absences restantes leur sont réappliquées ; les conflits encore pertinents sont reproposés. Les décisions liées aux autres absences ne bougent pas.
-- **Notifications** (US-33) : pendant une absence, le rappel du jour ne parle que des tâches faisables hors domicile (aucun rappel s'il n'y en a pas). Le **premier jour** de l'absence, le rappel est remplacé par « Bonne absence ! « Vacances » jusqu'au … : les tâches de la maison sont en pause. » (envoyé même sans tâche). ~~Notification « N conflits à arbitrer »~~ : supprimée en 0.7.0 (US-40).
+- **Notifications** (US-33) : pendant une absence, le rappel du jour ne parle que des tâches faisables hors domicile (aucun rappel s'il n'y en a pas). ~~Le premier jour, « Bonne absence ! » remplaçait le rappel~~ : supprimée en 1.1.0, le rappel habituel part aussi ce jour-là. ~~Notification « N conflits à arbitrer »~~ : supprimée en 0.7.0 (US-40).
 - **Décalage et absence** : une date flexible « domicile uniquement » n'est jamais décalée dans une absence ; elle est manquée.
 - **Sélecteur de plage** (demande du 10 déc.) : pour un créneau comme pour une absence, calendrier mensuel où l'on touche le premier jour puis le dernier ; la plage est surlignée. Pour un créneau, la plage définit la 1ʳᵉ occurrence, la récurrence la répète.
 - Pendant une absence, la liste du jour ne garde que les tâches faisables hors domicile ; on ne peut pas fixer un jour d'absence dans un créneau « domicile uniquement ».
@@ -249,3 +249,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - `res/xml/shortcuts.xml` (raccourcis statiques, `meta-data` de MainActivity) : actions `OPEN_TASKS`, `NEW_TASK`, `NEW_ABSENCE` ; la variante debug remplace le fichier (paquet `.debug`, et « Outils de test » en 4e).
 - `MainActivity.handle` mémorise l'action ; un `LaunchedEffect` repart de l'accueil puis ouvre l'écran (pile : Retour ramène à l'accueil). Nouvelle absence : `shortcutAbsenceSpan` (aujourd'hui → dimanche).
+
+## 1.1.0 : finitions (créneaux dans le dialogue du jour, plus de « Bonne absence ! »)
+
+- `core` `Planner.appearsOn` : créneau fait → seulement le jour fait ramené dans le créneau (coché en avance : 1er jour) ; manqué → seulement son dernier jour (avant le filtre des jours d'absence, pour ne jamais disparaître). Jour fixé, annulé, en retard, à faire : inchangés. `slotStickerDay` : manqué → dernier jour (une gommette rouge dans la grille). Maquette validée le 22 déc.
+- `DailyReminder.sync` envoie toujours `showReminder` ; supprimés : `Notifier.showAbsenceStart`, `NotificationTexts.absenceStart`, `TaskRepository.absenceStartingToday`, `AbsenceCalendar.startingOn`.

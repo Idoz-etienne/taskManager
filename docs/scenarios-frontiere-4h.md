@@ -56,7 +56,7 @@ Sauf mention contraire, chaque scénario part de J vers 10 h-22 h (heure réelle
 | H18 | Avancer au **dernier jour du mois**, vue Mois | Aller à **1 h 00**, puis **4 h 00** | À 1 h : toujours le mois en cours, dernier jour entouré. À 4 h : mois suivant, 1er entouré |
 | H19 | Absence de J+1 à J+3. Date flexible « domicile uniquement » « Arroser » pour J | Aller à **1 h 00** : la cocher n'est pas demandé, vérifier qu'elle est à faire. Puis Aller à **4 h 00** | À 1 h : encore à faire sur J, liste normale (pas d'absence). À 4 h : elle ne glisse pas dans l'absence, elle devient manquée |
 | H20 | Absence de J−2 à J, tâche « domicile uniquement » pour J+1 | Aller à **1 h 00**, puis **4 h 00** | À 1 h : encore dans l'absence (« Absence … : seules les tâches faisables hors domicile restent »). À 4 h : absence finie, la tâche de J+1 est dans la liste |
-| H21 | Absence qui commence à J+1, Aucune alarme | Aller à **1 h 00**, puis **9 h 29** et attendre | Pas de notification « Bonne absence ! » à 1 h ; elle arrive à 9 h 30 J+1 |
+| H21 | Absence qui commence à J+1, Aucune alarme | Aller à **1 h 00**, puis **9 h 29** et attendre | Aucune notification à 1 h ; à 9 h 30 J+1, le rappel habituel seulement s'il y a une tâche faisable hors domicile (plus de « Bonne absence ! » depuis la 1.1.0) |
 
 ## D. Heure de réalisation (US-39)
 

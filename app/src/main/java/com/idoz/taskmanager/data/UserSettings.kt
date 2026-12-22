@@ -207,7 +207,7 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
 
     private val _reminderEnabled = MutableStateFlow(prefs.getBoolean(KEY_REMINDER_ON, true))
 
-    /** Rappel du jour (et « Bonne absence ! ») allumé ; allumé par défaut. */
+    /** Rappel du jour allumé ; allumé par défaut. */
     val reminderEnabled: StateFlow<Boolean> = _reminderEnabled.asStateFlow()
 
     fun setReminderEnabled(on: Boolean) {

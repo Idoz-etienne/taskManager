@@ -59,15 +59,36 @@ class LatePlannerTest {
         assertFalse(Planner.isLate(slot(monday, thursday), thursday))
         val done = slot(monday, monday.plusDays(2)).copy(status = OccurrenceStatus.DONE)
         assertFalse(Planner.isLate(done, thursday))
-        // Un créneau fait garde ses gommettes vertes sur sa période.
-        assertEquals(listOf(1, 1, 1, 0, 0, 0, 0), Planner.week(monday, thursday, listOf(done)).map { it.entries.size })
+        // Fait sans jour connu : affiché sur son premier jour seulement (finitions 1.1.0).
+        assertEquals(listOf(1, 0, 0, 0, 0, 0, 0), Planner.week(monday, thursday, listOf(done)).map { it.entries.size })
     }
 
     @Test
-    fun `creneau manque - rouge sur sa periode`() {
+    fun `creneau manque - rouge sur son dernier jour seulement (1-1-0)`() {
         val missed = slot(monday, monday.plusDays(2)).copy(status = OccurrenceStatus.MISSED)
-        assertEquals(listOf(1, 1, 1, 0, 0, 0, 0), Planner.week(monday, thursday, listOf(missed)).map { it.entries.size })
+        val week = Planner.week(monday, thursday, listOf(missed))
+        assertEquals(listOf(0, 0, 1, 0, 0, 0, 0), week.map { it.entries.size })
+        assertEquals(listOf(0, 0, 1, 0, 0, 0, 0), week.map { it.stickers.size })
         assertTrue(Planner.todayList(thursday, listOf(missed)).isEmpty())
+    }
+
+    @Test
+    fun `creneau fait - dialogue et grille sur le jour fait seulement (1-1-0)`() {
+        val done = slot(monday, monday.plusDays(6)).copy(status = OccurrenceStatus.DONE, doneDay = monday.plusDays(1))
+        val week = Planner.week(monday, thursday, listOf(done))
+        assertEquals(listOf(0, 1, 0, 0, 0, 0, 0), week.map { it.entries.size })
+        assertEquals(listOf(0, 1, 0, 0, 0, 0, 0), week.map { it.stickers.size })
+        // Coché en avance (fait avant le créneau) : sur son premier jour.
+        val ahead = done.copy(doneDay = monday.minusDays(3))
+        assertEquals(listOf(1, 0, 0, 0, 0, 0, 0), Planner.week(monday, thursday, listOf(ahead)).map { it.entries.size })
+    }
+
+    @Test
+    fun `creneau a faire - toujours sur chaque jour, jour fixe inchange (1-1-0)`() {
+        val todo = slot(monday, monday.plusDays(6))
+        assertEquals(listOf(1, 1, 1, 1, 1, 1, 1), Planner.week(monday, thursday, listOf(todo)).map { it.entries.size })
+        val pinnedDone = slot(monday, monday.plusDays(6), pinned = monday.plusDays(4)).copy(status = OccurrenceStatus.DONE, doneDay = monday.plusDays(1))
+        assertEquals(listOf(0, 0, 0, 0, 1, 0, 0), Planner.week(monday, thursday, listOf(pinnedDone)).map { it.entries.size })
     }
 
     @Test

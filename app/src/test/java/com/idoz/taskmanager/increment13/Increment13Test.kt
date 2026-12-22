@@ -75,7 +75,8 @@ class Increment13Test {
         assertEquals(DEMO_DAY.plusDays(2), done.doneDay)
         val week = Planner.days((0L..6L).map { DEMO_DAY.plusDays(it) }, clock.today(), listOf(done))
         assertEquals(listOf(DEMO_DAY.plusDays(2)), week.filter { it.stickers.isNotEmpty() }.map { it.date })
-        assertEquals(7, week.count { it.entries.isNotEmpty() }) // le dialogue du jour garde le créneau
+        // Finitions 1.1.0 : le dialogue du jour ne montre plus le créneau fait que le jour fait.
+        assertEquals(listOf(DEMO_DAY.plusDays(2)), week.filter { it.entries.isNotEmpty() }.map { it.date })
     }
 
     @Test

@@ -1,6 +1,5 @@
 package com.idoz.taskmanager.notify
 
-import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.ShiftNotice
 import com.idoz.taskmanager.core.Planner
@@ -31,17 +30,6 @@ object NotificationTexts {
             "reportée à $target (${notice.newDate.dayMonthLabel().replaceFirstChar { it.lowercase() }})." +
             if (notice.isLast) " Dernier report possible." else ""
         return Text("« ${notice.taskName} » décalée", body)
-    }
-
-    /**
-     * Premier jour d'une absence (US-33) : seule notification envoyée pendant une absence, en
-     * plus des tâches faisables hors domicile. Elle remplace le rappel du jour.
-     */
-    fun absenceStart(absence: Absence, until: LocalDate, awayItems: List<OccurrenceView>): Text {
-        val end = until.dayMonthLabel().replaceFirstChar { it.lowercase() }
-        val body = "« ${absence.name} » jusqu'au $end : les tâches de la maison sont en pause." +
-            if (awayItems.isEmpty()) "" else " Aujourd'hui : ${awayItems.joinToString(", ") { it.taskName }}."
-        return Text("Bonne absence !", body)
     }
 
     /** Notification d'une tâche du rappel (incrément 7) : nom, et où en est l'occurrence. */

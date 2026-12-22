@@ -647,14 +647,6 @@ class TaskRepository(
     suspend fun recentMoment(): com.idoz.taskmanager.core.DayMoment? =
         Stats.recentMoment(occurrenceDao.observeDone().first().map { it.toDoneRecord() }, today())
 
-    /** Absence dont le bloc commence aujourd'hui (notification du premier jour, US-33), et la fin du bloc. */
-    suspend fun absenceStartingToday(): Pair<Absence, LocalDate>? {
-        val cal = reconciler.calendar()
-        val today = today()
-        val absence = cal.startingOn(today) ?: return null
-        return absence to (cal.blockEnd(today) ?: absence.end)
-    }
-
     /** Déclare une absence (US-26) et adapte les occurrences touchées (US-28 à US-31). Renvoie son identifiant. */
     suspend fun addAbsence(rawName: String, start: LocalDate, end: LocalDate): Long {
         require(AbsenceRules.validate(rawName, start, end, today()) == null) { "Absence invalide" }

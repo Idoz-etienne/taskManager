@@ -13,7 +13,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.idoz.taskmanager.MainActivity
 import com.idoz.taskmanager.R
-import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.ShiftNotice
 import com.idoz.taskmanager.data.OccurrenceEvents
@@ -114,23 +113,6 @@ class Notifier(
             .setGroup(GROUP_TODAY)
         addActions(builder, id, first.occurrenceId, done = true, postpone = first.occurrenceId in postponable, alreadyDone = shifted)
         post(id, builder.build())
-    }
-
-    /** Premier jour d'une absence (US-33) : remplace le rappel du jour, envoyée même sans tâche. */
-    fun showAbsenceStart(absence: Absence, until: LocalDate, awayItems: List<OccurrenceView>) {
-        manager.cancel(REMINDER_ID)
-        cancelTaskNotifications()
-        if (!enabled()) return
-        val text = NotificationTexts.absenceStart(absence, until, awayItems)
-        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDER)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(text.title)
-            .setContentText(text.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text.body))
-            .setContentIntent(openToday(REMINDER_ID))
-            .setAutoCancel(true)
-            .build()
-        post(REMINDER_ID, notification)
     }
 
     /**

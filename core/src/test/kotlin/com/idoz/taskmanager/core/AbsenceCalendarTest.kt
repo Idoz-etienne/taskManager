@@ -31,14 +31,6 @@ class AbsenceCalendarTest {
     }
 
     @Test
-    fun `premier jour d une absence - seulement au debut du bloc`() {
-        val cal = AbsenceCalendar(listOf(Absence(1, "A", day(10), day(12)), Absence(2, "B", day(12), day(14))))
-        assertEquals("A", cal.startingOn(day(10))?.name)
-        assertNull(cal.startingOn(day(12)))
-        assertNull(cal.startingOn(day(9)))
-    }
-
-    @Test
     fun `nom facultatif et dates validees`() {
         assertEquals("Absence", AbsenceRules.normalizeName("  "))
         assertEquals("Lyon", AbsenceRules.normalizeName(" Lyon "))
