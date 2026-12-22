@@ -321,7 +321,7 @@ fun HomeScreen(
             onDismiss = { selectedDay = null },
             onMarkDone = { occ ->
                 selectedDay = null
-                viewModel.markDone(occ.occurrenceId)
+                viewModel.markDone(occ.occurrenceId, fromDay = day.date)
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
                     val result = snackbar.showSnackbar(

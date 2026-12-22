@@ -225,8 +225,10 @@ class HomeViewModel(
         return "« $taskName » faite. $message"
     }
 
-    fun markDone(occurrenceId: Long) {
-        viewModelScope.launch { repository.markDone(occurrenceId) }
+    /** [fromDay] : jour du calendrier d'où l'on coche ; un jour passé compte pour R05 (22 déc.). */
+    fun markDone(occurrenceId: Long, fromDay: LocalDate? = null) {
+        val pastDay = fromDay != null && fromDay.isBefore(repository.today())
+        viewModelScope.launch { repository.markDone(occurrenceId, fromPastDay = pastDay) }
     }
 
     /** Fixe [day] dans le créneau, ou retire le jour fixé si [day] est null (US-15). */

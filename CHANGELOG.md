@@ -2,6 +2,15 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.3.1] – badges : « Déjà fait ! » et « Quatre saisons »
+
+**Changé** (point badges du 22 déc.)
+- **Déjà fait !** (R05) : cocher une tâche depuis un jour passé du calendrier compte aussi, comme « Déjà faite » dans la notification. Le badge peut donc être tiré même sans date flexible.
+- **Quatre saisons** (S12) : les vraies saisons (printemps au 20 mars, été au 21 juin, automne au 22 septembre, hiver au 21 décembre) au lieu des trimestres.
+- Un badge déjà gagné reste gagné.
+
+**Base** : inchangée (v7, la colonne `already_done` sert aussi à la coche d'un jour passé). **Sauvegarde** : inchangée (format 6).
+
 ## [1.3.0] – « Modifier la tâche » : sauvegarde automatique
 
 **Changé**

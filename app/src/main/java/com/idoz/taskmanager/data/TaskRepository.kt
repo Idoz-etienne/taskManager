@@ -359,8 +359,10 @@ class TaskRepository(
      * Marque une occurrence faite : swipe de l'accueil (occurrence due), ou prise d'avance
      * (US-36) si c'est la prochaine à faire de sa tâche. Un conflit d'absence en attente
      * n'a plus lieu d'être : il disparaît. Renvoie vrai si l'occurrence a changé.
+     * [fromPastDay] : cochée depuis un jour passé du calendrier ; comme « Déjà faite », elle compte
+     * pour le badge « Déjà fait ! » (R05, décision du 22 déc.).
      */
-    suspend fun markDone(occurrenceId: Long): Boolean {
+    suspend fun markDone(occurrenceId: Long, fromPastDay: Boolean = false): Boolean {
         var conflictCleared = false
         val changed = db.withTransaction {
             conflictCleared = false
@@ -372,6 +374,7 @@ class TaskRepository(
                 entity.copy(
                     status = OccurrenceStatus.DONE.name,
                     doneAt = now(),
+                    alreadyDone = fromPastDay,
                     awayAction = if (conflictCleared) null else entity.awayAction,
                     conflictSince = if (conflictCleared) null else entity.conflictSince,
                 ),

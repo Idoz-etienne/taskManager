@@ -56,6 +56,20 @@ class BadgeRepositoryTest {
     }
 
     @Test
+    fun coche_depuis_un_jour_passe_compte_pour_deja_fait_R05() = runBlocking<Unit> {
+        // Décision du 22 déc. : cocher depuis un jour passé du calendrier compte comme « Déjà faite ».
+        repo.createOneOffTask("Arroser", DEMO_DAY)
+        repo.createOneOffTask("Balai", DEMO_DAY)
+        val items = repo.todayItems()
+        repo.markDone(items.first { it.taskName == "Arroser" }.occurrenceId, fromPastDay = true)
+        repo.markDone(items.first { it.taskName == "Balai" }.occurrenceId)
+        val rows = env.db.occurrenceDao().forTask(items.first { it.taskName == "Arroser" }.taskId) +
+            env.db.occurrenceDao().forTask(items.first { it.taskName == "Balai" }.taskId)
+        assertEquals(listOf(true, false), rows.map { it.alreadyDone })
+        assertEquals(1, com.idoz.taskmanager.core.BadgeEngine.score("R05", 2026, repo.badges.history(), DEMO_DAY))
+    }
+
+    @Test
     fun badge_gagne_jamais_retire() = runBlocking<Unit> {
         done("Arroser")
         repo.deleteTask(repo.badges.history().tasks.first().id)

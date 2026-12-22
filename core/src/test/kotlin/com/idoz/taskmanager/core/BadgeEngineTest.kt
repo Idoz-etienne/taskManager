@@ -163,10 +163,16 @@ class BadgeEngineTest {
     }
 
     @Test
-    fun `S12 - une tache a chaque trimestre`() {
+    fun `S12 - une tache a chaque saison astronomique`() {
         val three = listOf(done(1, d(1, 5)), done(1, d(4, 5)), done(1, d(7, 5)))
         assertFalse(earned("S12", history(three)))
         assertTrue(earned("S12", history(three + done(1, d(10, 5)))))
+        // Vraies saisons, pas des trimestres : 19 mars = hiver, 20 mars = printemps, 21 juin = été,
+        // 22 septembre = automne, 21 décembre = hiver de nouveau.
+        assertFalse(earned("S12", history(listOf(done(1, d(1, 5)), done(1, d(3, 19)), done(1, d(6, 20)), done(1, d(9, 21))))))
+        assertTrue(earned("S12", history(listOf(done(1, d(3, 19)), done(1, d(3, 20)), done(1, d(6, 21)), done(1, d(9, 22))))))
+        assertFalse(earned("S12", history(listOf(done(1, d(3, 20)), done(1, d(6, 21)), done(1, d(9, 22)), done(1, d(12, 20))))))
+        assertTrue(earned("S12", history(listOf(done(1, d(3, 20)), done(1, d(6, 21)), done(1, d(9, 22)), done(1, d(12, 21))))))
     }
 
     // ------------------------------------------------------------------ Surprises
@@ -210,6 +216,11 @@ class BadgeEngineTest {
         val tasks = listOf(task(1), task(2, firm = true))
         assertTrue(earned("R05", history((1..5).map { done(1, d(3, it), already = true) }, tasks)))
         assertFalse(earned("R05", history((1..4).map { done(1, d(3, it), already = true) }, tasks)))
+        // Décision du 22 déc. : une coche depuis un jour passé du calendrier compte aussi ; R05 est
+        // donc tirable même sans date flexible (ici, une date ferme hebdomadaire seulement).
+        val dec = d(12, 1, 2026)
+        val firmOnly = BadgeHistory(listOf(task(2, firm = true)), (0 until 52).map { todo(2, dec.plusWeeks(it.toLong())) })
+        assertTrue(BadgeEngine.drawable("R05", 2026, firmOnly, dec))
         assertTrue(earned("R22", history((1..10).map { done(2, d(3, it)) }, tasks)))
         assertFalse(earned("R22", history((1..10).map { done(2, d(3, it + 1), planned = d(3, it)) }, tasks)))
         assertTrue(earned("R23", history((1..5).map { done(1, d(3, it), shifts = 1) }, tasks)))

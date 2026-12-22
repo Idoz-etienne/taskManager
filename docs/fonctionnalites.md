@@ -266,3 +266,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - `CreateTaskViewModel` : `committed` (dernières valeurs enregistrées, `EditSnapshot`), `changed(SavedWhat)` après chaque réglage ; la date attend `dateSaveDelayMs` (1,5 s) sans nouveau toucher ; `commitName` (perte du focus, Terminé, bloc « Nom » refermé, Retour) ; `flush` en quittant ; `undo` remet l'instantané d'avant et l'enregistre ; un `Mutex` garde l'ordre des écritures. Rien n'est écrit sans date, avec une erreur de planification ou un nom invalide.
 - `CreateTaskScreen` : en modification, plus d'« Enregistrer » ; phrase « Chaque changement est enregistré tout de suite. » ; barre `UndoBar` 5 s ; `BackHandler` qui enregistre ce qui attend.
 - Écart avec la maquette : un nom « déjà pris » n'est pas refusé, car Hokori n'a pas de règle de nom unique pour les tâches (la création accepte deux tâches du même nom).
+
+## 1.3.1 : badges R05 et S12 (point F6 du 22 déc.)
+
+- `core` `BadgeEngine` : R05 compte `alreadyDone` (« Déjà faite » ou coche d'un jour passé) et n'est plus réservé aux dates flexibles au tirage ; S12 par saison astronomique (`season` : 20 mars, 21 juin, 22 septembre, 21 décembre). Textes des critères mis à jour dans `BadgeCatalog`.
+- `TaskRepository.markDone(fromPastDay)` écrit `already_done` ; `HomeViewModel.markDone(fromDay)` le passe quand le jour du dialogue est avant aujourd'hui.
+- Restent du point F6 : S11 inchangé, pas de limite des badges horaires, point « tâches rattrapées » à préparer (Q6).

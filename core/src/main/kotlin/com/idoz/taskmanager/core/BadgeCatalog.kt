@@ -54,7 +54,7 @@ object BadgeCatalog {
         s("S09", "mains-de-fee", "Mains de fée", "50 journées où tout ce qui était prévu est fait.", "Cinquante journées bouclées. Vous avez des mains de fée.", 50),
         s("S10", "tour-complet", "Tour complet", "8 tâches récurrentes différentes faites dans l'année.", "Huit tâches différentes cette année : vous avez fait le tour.", 8),
         s("S11", "retour-au-nid", "Retour au nid", "Une tâche faite après une absence.", "De retour, et déjà une tâche de faite.", 1),
-        s("S12", "quatre-saisons", "Quatre saisons", "Au moins une tâche faite à chaque trimestre.", "Une tâche à chaque saison : vous étiez là toute l'année.", 4),
+        s("S12", "quatre-saisons", "Quatre saisons", "Au moins une tâche faite à chaque saison : hiver, printemps, été et automne.", "Une tâche à chaque saison : vous étiez là toute l'année.", 4),
     )
 
     val surprises: List<BadgeDef> = listOf(
@@ -62,7 +62,7 @@ object BadgeCatalog {
         r("R02", "sur-le-fil", "Sur le fil", "5 créneaux faits le dernier jour.", "Juste à temps, c'est toujours dans les temps.", 5),
         r("R03", "anticipation", "Anticipation", "10 tâches faites avant leur date.", "Dix tâches faites en avance. Vous avez une longueur d'avance.", 10),
         r("R04", "planificateur", "Planificateur", "Le jour d'un créneau choisi 10 fois.", "Dix fois, vous avez choisi votre jour. Bien organisé.", 10),
-        r("R05", "deja-fait", "Déjà fait !", "« Déjà faite » utilisé 5 fois.", "Cinq fois, c'était déjà fait. Rien ne vous échappe.", 5),
+        r("R05", "deja-fait", "Déjà fait !", "5 tâches cochées après coup : « Déjà faite » ou un jour passé du calendrier.", "Cinq fois, c'était déjà fait. Rien ne vous échappe.", 5),
         r("R06", "heros-du-quotidien", "Héros du quotidien", "5 tâches faites le même jour.", "Cinq tâches dans la même journée. Une vraie journée de héros du quotidien !", 5),
         r("R07", "semaines-pleines", "Semaines pleines", "5 semaines où tout ce qui était prévu est fait.", "Cinq semaines où tout était fait. De belles semaines.", 5),
         r("R08", "fidele", "Fidèle", "La même tâche hebdomadaire faite 26 fois.", "La même tâche, 26 fois cette année. Une vraie habitude.", 26),
