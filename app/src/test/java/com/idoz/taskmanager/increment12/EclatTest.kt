@@ -179,9 +179,9 @@ class EclatTest {
 
     @Test
     fun `niveau affiche dans Reglages`() {
-        assertEquals("Pas encore d'éclat · 1 badge", levelLabel(prefs, EclatLook(0), 1))
-        assertEquals("Éclat 2 · 8 badges", levelLabel(prefs, EclatLook(3), 8))
-        assertEquals("Éclat 4 · 21 badges", levelLabel(prefs, EclatLook(6), 21))
+        assertEquals("Pas encore d'éclat · 1 badge", levelLabel(ApplicationProvider.getApplicationContext(), EclatLook(0), 1))
+        assertEquals("Éclat 2 · 8 badges", levelLabel(ApplicationProvider.getApplicationContext(), EclatLook(3), 8))
+        assertEquals("Éclat 4 · 21 badges", levelLabel(ApplicationProvider.getApplicationContext(), EclatLook(6), 21))
     }
 
     // ------------------------------------------------------------------ Sauvegarde v4
