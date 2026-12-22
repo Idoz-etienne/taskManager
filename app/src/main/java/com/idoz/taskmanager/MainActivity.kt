@@ -23,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import com.idoz.taskmanager.ui.conflicts.ConflictsScreen
 import com.idoz.taskmanager.ui.conflicts.ConflictsViewModel
 import com.idoz.taskmanager.ui.backup.BackupViewModel
 import com.idoz.taskmanager.ui.create.CreateTaskScreen
+import com.idoz.taskmanager.ui.history.HistoryScreen
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
 import com.idoz.taskmanager.ui.home.HomeScreen
 import com.idoz.taskmanager.ui.home.HomeViewModel
@@ -72,6 +74,7 @@ private object Nav {
     const val BADGES = "BADGES"
     fun badgesYear(year: Int) = "BADGES_YEAR:$year"
     fun edit(id: Long) = "EDIT:$id"
+    fun history(id: Long) = "HISTORY:$id"
 }
 
 class MainActivity : ComponentActivity() {
@@ -300,7 +303,13 @@ class MainActivity : ComponentActivity() {
                             viewModel = form,
                             onBack = ::pop,
                             onSaved = ::pop,
+                            onOpenHistory = { id -> push(Nav.history(id)) },
                         )
+                        screen.startsWith("HISTORY:") -> {
+                            val id = screen.removePrefix("HISTORY:").toLongOrNull() ?: -1L
+                            val view by remember(id) { repository.observeTaskHistory(id) }.collectAsState(initial = null)
+                            HistoryScreen(view, onBack = ::pop)
+                        }
                         screen == Nav.TASKS -> TaskListScreen(
                             tasks,
                             onBack = ::pop,

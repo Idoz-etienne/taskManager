@@ -657,6 +657,23 @@ class TaskRepository(
             Stats.summarize(done.map { it.toDoneRecord() }, today, categories, calendar)
         }
 
+    /**
+     * Historique d'une tâche active (F3) : la tâche, le jour de sa création et ses réalisations.
+     * null si la tâche n'existe plus (une tâche supprimée perd son historique visible).
+     */
+    fun observeTaskHistory(taskId: Long): Flow<TaskHistoryView?> =
+        combine(taskDao.observeActive(), occurrenceDao.observeDone()) { tasks, done ->
+            val entity = tasks.firstOrNull { it.id == taskId } ?: return@combine null
+            val since = entity.createdAt.takeIf { it > 0 }?.let {
+                com.idoz.taskmanager.core.AppDay.of(java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), java.time.ZoneId.systemDefault()))
+            }
+            TaskHistoryView(
+                task = entity.toTask(),
+                since = since,
+                history = com.idoz.taskmanager.core.TaskHistory.of(taskId, done.map { it.toDoneRecord() }, today()),
+            )
+        }
+
     /** Moment habituel des 8 dernières semaines, pour le rappel « avant mon moment habituel » (inc.14 C4). */
     suspend fun recentMoment(): com.idoz.taskmanager.core.DayMoment? =
         Stats.recentMoment(occurrenceDao.observeDone().first().map { it.toDoneRecord() }, today())
@@ -785,3 +802,11 @@ class TaskRepository(
         const val MAX_CATCH_UP_DAYS = 400L
     }
 }
+
+/** Écran « Historique » d'une tâche (F3). */
+data class TaskHistoryView(
+    val task: Task,
+    /** Jour de création (« Depuis le … »), inconnu pour une sauvegarde très ancienne. */
+    val since: LocalDate?,
+    val history: com.idoz.taskmanager.core.TaskHistory,
+)

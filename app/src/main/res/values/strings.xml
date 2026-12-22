@@ -384,4 +384,22 @@
     <string name="edit_activity_pick_date_note">Choisissez la date de reprise.</string>
     <string name="edit_activity_pause_note">Rien n\'est compté manqué pendant la pause. À la reprise, la tâche suit sa répétition.</string>
     <string name="edit_activity_confirm">Valider</string>
+    <!-- Historique d'une tâche (F3) -->
+    <string name="history_button">Historique</string>
+    <string name="history_title">Historique</string>
+    <string name="history_since">Depuis le %1$s · %2$s</string>
+    <string name="history_total">fois en tout</string>
+    <string name="history_in_year">en %1$d</string>
+    <string name="history_moment">moment habituel</string>
+    <string name="history_moment_morning">Matin</string>
+    <string name="history_moment_noon">Midi</string>
+    <string name="history_moment_afternoon">Après-midi</string>
+    <string name="history_moment_evening">Soir</string>
+    <string name="history_by_month">Par mois (12 derniers mois)</string>
+    <string name="history_bar_desc">%1$s : %2$d fois</string>
+    <string name="history_last_times">Dernières fois</string>
+    <string name="history_none">Pas encore faite.</string>
+    <string name="history_show_all">Tout afficher</string>
+    <string name="history_ahead">en avance</string>
+    <string name="history_caught_up">rattrapée</string>
 </resources>
