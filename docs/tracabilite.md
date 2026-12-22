@@ -399,8 +399,8 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 
 | Test | Couvre |
 |---|---|
-| `app` `f8.DarkPaletteTest` | Contrastes des textes et boutons en clair et en sombre ; gommettes et statuts visibles sur le fond sombre ; bande et collines assombries ; réglage « Apparence » par défaut et retenu |
-| `DarkThemeScenarioTest` | Réglages › Apparence › Sombre : réglage enregistré, accueil sombre |
+| `app` `f8.DarkPaletteTest` | Contrastes des textes et boutons en clair et en sombre ; gommettes et statuts visibles sur le fond sombre ; bande et collines assombries ; réglage « Mode sombre » par défaut et retenu ; au changement de mode, fond avant blocs |
+| `DarkThemeScenarioTest` | Réglages › Mode sombre : interrupteur, lien vers le paramètre système, accueil sombre |
 | M93 (manuel) | Tous les écrans en sombre, suivi du mode du téléphone |
 
 ## Surprise R31 « Jamais trop tard » (1.8.0)

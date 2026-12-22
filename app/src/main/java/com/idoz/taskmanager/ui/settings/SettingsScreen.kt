@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,8 +43,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -55,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -173,9 +180,6 @@ fun SettingsScreen(
             ) { FloppyIcon() }
         }
 
-        // Apparence (F8, maquette validée le 18 déc.) : Comme le téléphone (défaut), Clair, Sombre.
-        AppearanceSection(settings)
-
         // Notifications (inc.14 C4) : au-dessus de Sauvegarde, comme sur la maquette.
         NotificationSettingsSection(settings, loadMoment, onReminderChanged)
 
@@ -193,6 +197,8 @@ fun SettingsScreen(
         }
 
         HorizontalDivider()
+        // Mode sombre juste au-dessus d'Éclat : tout ce qui touche au style est au même endroit.
+        DarkModeSection(settings)
         EclatSection(e.enabled, e.look, e.badges, e.theme.chosenSticker, e.theme.chosenTint, e.theme.chosenBackground, e.theme.chosenFinale, e.theme.chosenSparks, eclat)
     }
 }
@@ -461,30 +467,87 @@ private fun Choice(
     ) { content() }
 }
 
-const val TAG_APPEARANCE = "appearance_"
+const val TAG_DARK_MODE_SWITCH = "dark_mode_switch"
+const val TAG_DARK_MODE_SYSTEM = "dark_mode_system"
 
+/**
+ * Mode sombre (F8, maquette du 22 déc.) : interrupteur jour/nuit, qui suit le téléphone tant qu'on
+ * n'y a pas touché. Une fois réglé ici, un lien permet de reprendre le paramètre système.
+ */
 @Composable
-private fun AppearanceSection(settings: UserSettings) {
+private fun DarkModeSection(settings: UserSettings) {
     val current by settings.appearance.collectAsStateWithLifecycle()
-    Column(
-        Modifier.fillMaxWidth().background(palette.card, Card).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(stringResource(R.string.settings_appearance), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                Appearance.SYSTEM to R.string.settings_appearance_system,
-                Appearance.LIGHT to R.string.settings_appearance_light,
-                Appearance.DARK to R.string.settings_appearance_dark,
-            ).forEach { (value, label) ->
-                val text = stringResource(label)
-                Choice(
-                    selected = current == value,
-                    label = text,
-                    tag = TAG_APPEARANCE + value.name,
-                    modifier = Modifier.weight(1f),
-                    onClick = { settings.setAppearance(value) },
-                ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    val dark = when (current) {
+        Appearance.SYSTEM -> isSystemInDarkTheme()
+        Appearance.LIGHT -> false
+        Appearance.DARK -> true
+    }
+    val title = stringResource(R.string.settings_dark_mode)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            if (current == Appearance.SYSTEM) {
+                Text(stringResource(R.string.settings_dark_mode_follows), color = palette.muted, fontSize = 14.sp)
+            } else {
+                Text(stringResource(R.string.settings_dark_mode_manual), color = palette.muted, fontSize = 14.sp)
+                Text(
+                    stringResource(R.string.settings_dark_mode_system),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier
+                        .testTag(TAG_DARK_MODE_SYSTEM)
+                        .clickable(role = Role.Button) { settings.setAppearance(Appearance.SYSTEM) }
+                        .heightIn(min = 48.dp)
+                        .wrapContentHeight(Alignment.CenterVertically),
+                )
+            }
+        }
+        Switch(
+            checked = dark,
+            onCheckedChange = { on -> settings.setAppearance(if (on) Appearance.DARK else Appearance.LIGHT) },
+            thumbContent = { SunOrMoon(moon = dark) },
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = palette.button,
+                checkedThumbColor = palette.onButton,
+                uncheckedTrackColor = palette.field,
+                uncheckedThumbColor = palette.card,
+                uncheckedBorderColor = palette.muted,
+            ),
+            modifier = Modifier.testTag(TAG_DARK_MODE_SWITCH).semantics { contentDescription = title },
+        )
+    }
+}
+
+/** Icône du bouton de l'interrupteur : soleil (jour) ou croissant de lune (nuit). */
+@Composable
+private fun SunOrMoon(moon: Boolean) {
+    val moonColor = palette.button
+    Canvas(Modifier.size(16.dp)) {
+        val u = size.width / 24f
+        if (moon) {
+            val disc = Path().apply {
+                addOval(Rect(Offset(12f * u, 12f * u), 9.5f * u))
+            }
+            val bite = Path().apply {
+                addOval(Rect(Offset(17f * u, 8f * u), 8f * u))
+            }
+            drawPath(Path.combine(PathOperation.Difference, disc, bite), moonColor)
+        } else {
+            val sun = Color(0xFFB7791F)
+            val stroke = 2.4f * u
+            drawCircle(sun, radius = 4.5f * u, style = Stroke(stroke))
+            repeat(8) { i ->
+                val angle = i * Math.PI / 4
+                val dx = kotlin.math.cos(angle).toFloat()
+                val dy = kotlin.math.sin(angle).toFloat()
+                drawLine(
+                    sun,
+                    center + Offset(dx, dy) * (8f * u),
+                    center + Offset(dx, dy) * (10.5f * u),
+                    stroke,
+                    StrokeCap.Round,
+                )
             }
         }
     }

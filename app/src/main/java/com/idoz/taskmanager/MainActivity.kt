@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
             // Réglages des notifications (inc.14 C4) : bandeau d'accueil et recalcul du rappel.
             val reminderOn by app.settings.reminderEnabled.collectAsState()
             val shiftNoticesOn by app.settings.shiftNotices.collectAsState()
-            // Thème sombre (F8) : Réglages › Apparence, « Comme le téléphone » par défaut.
+            // Thème sombre (F8) : Réglages › Mode sombre, qui suit le téléphone par défaut.
             val appearance by app.settings.appearance.collectAsState()
             val dark = when (appearance) {
                 Appearance.SYSTEM -> isSystemInDarkTheme()

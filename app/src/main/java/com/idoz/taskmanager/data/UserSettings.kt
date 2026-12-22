@@ -308,13 +308,13 @@ class UserSettings(private val prefs: SharedPreferences) : ReturnGreetingStore {
         _shiftNotices.value = on
     }
 
-    // ------------------------------------------------------------ Apparence (F8)
+    // ------------------------------------------------------------ Mode sombre (F8)
 
     private val _appearance = MutableStateFlow(
         prefs.getString(KEY_APPEARANCE, null)?.let { n -> Appearance.entries.firstOrNull { it.name == n } } ?: Appearance.SYSTEM,
     )
 
-    /** Réglages › Apparence (F8) : « Comme le téléphone » par défaut. */
+    /** Réglages › Mode sombre (F8) : suit le téléphone tant que rien n'est choisi. */
     val appearance: StateFlow<Appearance> = _appearance.asStateFlow()
 
     fun setAppearance(value: Appearance) {
@@ -390,5 +390,5 @@ data class PreferencesBackup(
 /** Réglage « Quand ? » du rappel du jour (inc.14 C4). */
 enum class ReminderWhen { MORNING, MOMENT, FIXED }
 
-/** Apparence de l'app (F8, maquette validée le 18 déc.). */
+/** Mode clair ou sombre ; [SYSTEM] : celui du téléphone (F8). */
 enum class Appearance { SYSTEM, LIGHT, DARK }

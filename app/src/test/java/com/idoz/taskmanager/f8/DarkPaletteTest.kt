@@ -21,7 +21,7 @@ import kotlin.math.min
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** F8 : palette sombre lisible, gommettes visibles sur le fond sombre, réglage « Apparence ». */
+/** F8 : palette sombre lisible, gommettes visibles sur le fond sombre, réglage « Mode sombre ». */
 @RunWith(AndroidJUnit4::class)
 class DarkPaletteTest {
 

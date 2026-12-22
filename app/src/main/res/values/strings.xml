@@ -420,11 +420,11 @@
     <string name="history_show_all">Tout afficher</string>
     <string name="history_ahead">en avance</string>
     <string name="history_caught_up">rattrapée</string>
-    <!-- Apparence (F8) -->
-    <string name="settings_appearance">Apparence</string>
-    <string name="settings_appearance_system">Comme le téléphone</string>
-    <string name="settings_appearance_light">Clair</string>
-    <string name="settings_appearance_dark">Sombre</string>
+    <!-- Mode sombre (F8) -->
+    <string name="settings_dark_mode">Mode sombre</string>
+    <string name="settings_dark_mode_follows">Suit le réglage de votre téléphone, tant que vous ne l\'avez pas changé ici.</string>
+    <string name="settings_dark_mode_manual">Réglé ici, sans suivre le téléphone.</string>
+    <string name="settings_dark_mode_system">Prendre en compte le paramètre système</string>
 
     <!-- Écran Détail (éclat, palier 7) -->
     <string name="stats_open_detail">Voir le détail</string>
