@@ -427,3 +427,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `EclatTest` | Seuil 25, « Éclat 5 », pas d'étincelles avant |
 | `EclatPaliersScenarioTest` (palier 7) | Coche normale et aucune étincelle, animations coupées |
 | M96 (manuel) | Rendu réel, clair et sombre |
+
+## Écran Détail (éclat, palier 7) (1.11.0)
+
+| Test | Couvre |
+|---|---|
+| `core` `DetailTest` | Périodes, totaux, tri, absences, heures, catégories (règle « surtout le … ») |
+| `app` `DetailRepositoryTest` | Faite, manquée, rattrapée ; à faire ignorée |
+| `EclatPaliersScenarioTest` (Détail) | Ouverture depuis Statistiques, mois, année, semaine ; pas de lien au palier 6 |
+| M97 (manuel) | Rendu réel, clair et sombre |

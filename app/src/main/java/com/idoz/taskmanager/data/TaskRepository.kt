@@ -31,6 +31,7 @@ import com.idoz.taskmanager.core.AbsenceRules
 import com.idoz.taskmanager.core.ConflictOption
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.Occurrence
+import com.idoz.taskmanager.core.SettledRecord
 import com.idoz.taskmanager.core.Stats
 import com.idoz.taskmanager.core.StatsSummary
 import kotlinx.coroutines.flow.Flow
@@ -663,6 +664,10 @@ class TaskRepository(
         combine(occurrenceDao.observeDone(), observeCategories(), observeCalendar()) { done, categories, calendar ->
             Stats.summarize(done.map { it.toDoneRecord() }, today, categories, calendar)
         }
+
+    /** Écran Détail (palier 7) : occurrences faites, rattrapées, manquées et annulées. */
+    fun observeSettled(): Flow<List<SettledRecord>> =
+        occurrenceDao.observeSettled().map { rows -> rows.map { it.toSettledRecord() } }
 
     /**
      * Historique d'une tâche active (F3) : la tâche, le jour de sa création et ses réalisations.

@@ -1,11 +1,15 @@
 package com.idoz.taskmanager
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.room.Room
@@ -18,6 +22,9 @@ import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.ui.home.TAG_ALL_DONE
 import com.idoz.taskmanager.ui.home.TAG_SPARKS
+import com.idoz.taskmanager.ui.stats.TAG_DETAIL_PERIOD
+import com.idoz.taskmanager.ui.stats.TAG_STATS_TOTAL
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -25,6 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import kotlin.test.assertTrue
 
 /**
  * Éclat, paliers 7 et suivants : le palier est forcé, comme dans les Outils de test. Les animations
@@ -38,6 +46,7 @@ class EclatPaliersScenarioTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     private val today = LocalDate.of(2026, 12, 15)
+    private val clock = FixedClock(today)
     private val app = ApplicationProvider.getApplicationContext<TaskManagerApp>()
     private lateinit var db: AppDatabase
     private lateinit var repository: TaskRepository
@@ -45,7 +54,7 @@ class EclatPaliersScenarioTest {
 
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
-        repository = TaskRepository(db, FixedClock(today), events = app.notifier)
+        repository = TaskRepository(db, clock, events = app.notifier)
         app.repository = repository
         app.badgePopins = false
     }
@@ -66,7 +75,8 @@ class EclatPaliersScenarioTest {
 
     private fun waitForTag(tag: String) = compose.waitUntilAtLeastOneExists(hasTestTag(tag), timeoutMillis = 5_000)
 
-    private fun waitForText(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = 5_000)
+    private fun waitForText(text: String, substring: Boolean = false) =
+        compose.waitUntilAtLeastOneExists(hasText(text, substring = substring), timeoutMillis = 5_000)
 
     /** Palier 7 : la coche marche comme avant ; animations coupées = aucune étincelle. */
     @Test
@@ -77,5 +87,52 @@ class EclatPaliersScenarioTest {
         compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
         waitForTag(TAG_ALL_DONE)
         compose.onNodeWithTag(TAG_SPARKS).assertDoesNotExist()
+    }
+
+    private fun openStats() {
+        waitForText("Bonjour", substring = true)
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Statistiques").performClick()
+        waitForTag(TAG_STATS_TOTAL)
+    }
+
+    /** Palier 7 : le Détail s'ouvre du bas des Statistiques et montre faites et manquées, sans %. */
+    @Test
+    fun palier_7_detail_depuis_les_statistiques() {
+        runBlocking {
+            clock.date = today.minusDays(3)
+            repository.createTask("Balai", Schedule.Fixed(today.minusDays(3)))
+            repository.createTask("Poubelles", Schedule.Fixed(today.minusDays(3)), firm = true)
+            val balai = repository.observeBetween(clock.date, clock.date).first().first { it.taskName == "Balai" }
+            repository.markDone(balai.occurrenceId)
+            clock.date = today
+            repository.refreshDay()
+        }
+        launchAt(7)
+        openStats()
+        compose.onNodeWithText("Voir le détail").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag(TAG_DETAIL_PERIOD) and hasText("Décembre 2026"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("1 faite"), 5_000)
+        compose.onNodeWithContentDescription("1 manquée").assertExists()
+        compose.onNodeWithContentDescription("0 rattrapée").assertExists()
+        waitForText("Poubelles")
+        // Vue Année : le graphique mois par mois.
+        compose.onNodeWithText("Année").performClick()
+        waitForText("Mois par mois")
+        compose.onNodeWithContentDescription("décembre : 1 faite, 1 manquée").assertExists()
+        assertTrue(compose.onAllNodes(hasText("%", substring = true)).fetchSemanticsNodes().isEmpty())
+        // Une semaine vide : rien à montrer, et retour aux Statistiques.
+        compose.onNodeWithText("Semaine").performClick()
+        waitForText("Semaine du", substring = true)
+        compose.onNodeWithText("‹ Statistiques").performScrollTo().performClick()
+        waitForTag(TAG_STATS_TOTAL)
+    }
+
+    /** Avant le palier 7, rien n'annonce l'écran Détail. */
+    @Test
+    fun palier_6_pas_de_lien_vers_le_detail() {
+        launchAt(6)
+        openStats()
+        compose.onNodeWithText("Voir le détail").assertDoesNotExist()
     }
 }

@@ -1,6 +1,7 @@
 package com.idoz.taskmanager.data
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -67,6 +68,12 @@ data class DoneRow(
     val endDate: Long? = null,
     val pinnedDate: Long? = null,
     val caughtUp: Boolean = false,
+)
+
+/** Occurrence faite, manquée ou annulée, avec sa tâche (écran Détail). */
+data class SettledRow(
+    @Embedded val row: DoneRow,
+    val status: String,
 )
 
 @Dao
@@ -219,6 +226,19 @@ interface OccurrenceDao {
         """
     )
     fun observeDone(): Flow<List<DoneRow>>
+
+    /** Écran Détail (palier 7) : toutes les occurrences réglées, faites ou non. */
+    @Query(
+        """
+        SELECT o.task_id AS taskId, t.name AS name, t.shape AS shape, t.color AS color,
+               t.category_id AS categoryId, t.active AS active, o.date AS date, o.done_at AS doneAt,
+               o.end_date AS endDate, o.pinned_date AS pinnedDate, o.caught_up AS caughtUp, o.status AS status
+        FROM occurrence o INNER JOIN task t ON t.id = o.task_id
+        WHERE o.status != 'TODO'
+        ORDER BY o.id
+        """
+    )
+    fun observeSettled(): Flow<List<SettledRow>>
 
     @Query("SELECT * FROM occurrence WHERE task_id = :taskId ORDER BY date, id")
     suspend fun forTask(taskId: Long): List<OccurrenceEntity>

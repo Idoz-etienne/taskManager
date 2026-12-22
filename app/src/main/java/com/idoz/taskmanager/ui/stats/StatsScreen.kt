@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -73,7 +74,7 @@ private val weekLabel = DateTimeFormatter.ofPattern("d/MM")
  * ni tâche manquée, ni série, ni comparaison.
  */
 @Composable
-fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit) {
+fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit, onOpenDetail: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
@@ -118,6 +119,12 @@ fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit) {
             }
         }
         Card(stringResource(R.string.stats_moment)) { Moment(s) }
+        // Palier 7 de l'éclat : volontairement discret, tout en bas.
+        if (onOpenDetail != null) {
+            TextButton(onClick = onOpenDetail, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.stats_open_detail), color = palette.muted, fontSize = 13.sp, textDecoration = TextDecoration.Underline)
+            }
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

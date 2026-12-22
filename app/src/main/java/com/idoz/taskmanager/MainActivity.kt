@@ -53,6 +53,8 @@ import com.idoz.taskmanager.ui.tasks.TaskListScreen
 import com.idoz.taskmanager.ui.tasks.TaskListViewModel
 import com.idoz.taskmanager.ui.theme.TaskManagerTheme
 import com.idoz.taskmanager.ui.settings.SettingsScreen
+import com.idoz.taskmanager.ui.stats.DetailScreen
+import com.idoz.taskmanager.ui.stats.DetailViewModel
 import com.idoz.taskmanager.ui.stats.StatsScreen
 import com.idoz.taskmanager.ui.stats.StatsViewModel
 import com.idoz.taskmanager.core.PeriodKind
@@ -74,6 +76,7 @@ private object Nav {
     const val SETTINGS = "SETTINGS"
     const val CATEGORIES = "CATEGORIES"
     const val STATS = "STATS"
+    const val DETAIL = "DETAIL"
     const val BADGES = "BADGES"
     fun badgesYear(year: Int) = "BADGES_YEAR:$year"
     fun edit(id: Long) = "EDIT:$id"
@@ -165,6 +168,7 @@ class MainActivity : ComponentActivity() {
             initializer { ConflictsViewModel(repository) }
             initializer { CategoriesViewModel(repository) }
             initializer { StatsViewModel(repository) }
+            initializer { DetailViewModel(repository) }
             initializer { BadgesViewModel(repository.badges) }
             initializer { EclatViewModel(app.settings, repository.badges.observeCount()) }
         }
@@ -201,6 +205,7 @@ class MainActivity : ComponentActivity() {
                     val conflicts: ConflictsViewModel = viewModel(factory = factory)
                     val categories: CategoriesViewModel = viewModel(factory = factory)
                     val stats: StatsViewModel = viewModel(factory = factory)
+                    val detail: DetailViewModel = viewModel(factory = factory)
                     val badges: BadgesViewModel = viewModel(factory = factory)
 
                     fun push(s: String) {
@@ -352,7 +357,15 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                         screen == Nav.CATEGORIES -> CategoriesScreen(categories, onBack = ::pop)
-                        screen == Nav.STATS -> StatsScreen(stats, onBack = ::pop)
+                        screen == Nav.STATS -> StatsScreen(
+                            stats,
+                            onBack = ::pop,
+                            onOpenDetail = {
+                                detail.reset()
+                                push(Nav.DETAIL)
+                            }.takeIf { eclatState.detail },
+                        )
+                        screen == Nav.DETAIL -> DetailScreen(detail, onBack = ::pop)
                         screen == Nav.BADGES || screen.startsWith("BADGES_YEAR:") -> BadgesScreen(
                             badges,
                             year = screen.removePrefix("BADGES_YEAR:").toIntOrNull(),
