@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
+import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatLook
 import com.idoz.taskmanager.core.FixedClock
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -46,6 +46,7 @@ import kotlin.test.assertNull
 class Increment13Test {
 
     private val env = TestEnv()
+    private val vms = ViewModels()
     private val prefs = ApplicationProvider.getApplicationContext<Context>()
         .getSharedPreferences("test_inc13", Context.MODE_PRIVATE).also { it.edit().clear().commit() }
     private val settings = UserSettings(prefs)
@@ -54,8 +55,7 @@ class Increment13Test {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() {
-        Dispatchers.resetMain()
-        env.close()
+        vms.close(env)
     }
 
     private fun EclatViewModel.await(p: (EclatUiState) -> Boolean) = runBlocking {
@@ -97,7 +97,7 @@ class Increment13Test {
     @Test
     fun `ECL-11 fond choisi applique seulement a partir du palier 5`() {
         settings.setBackground(EclatBackground.STICKERS)
-        val vm = EclatViewModel(settings, count)
+        val vm = vms.track(EclatViewModel(settings, count))
         settings.setEclatForced(4)
         assertEquals(EclatBackground.HILLS, vm.await { it.forced == 4 }.theme.background)
         settings.setEclatForced(5)
