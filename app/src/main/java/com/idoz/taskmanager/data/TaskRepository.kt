@@ -347,6 +347,13 @@ class TaskRepository(
     fun observeOverdue(today: LocalDate): Flow<List<OccurrenceView>> =
         occurrenceDao.observeOverdue(today.toEpochDay()).map { rows -> rows.map { it.toView() } }
 
+    /** Tâches faites le jour [day] de l'app (4 h à 4 h), quelle que soit leur date prévue. */
+    fun observeDoneOn(day: LocalDate): Flow<List<OccurrenceView>> {
+        fun millis(d: LocalDate) =
+            com.idoz.taskmanager.core.AppDay.startOf(d).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return occurrenceDao.observeDoneBetween(millis(day), millis(day.plusDays(1))).map { rows -> rows.map { it.toView() } }
+    }
+
     /** Fixe un jour dans un créneau (US-15) ; [day] = null retire le jour fixé. */
     suspend fun pinDay(occurrenceId: Long, day: LocalDate?) {
         db.withTransaction {

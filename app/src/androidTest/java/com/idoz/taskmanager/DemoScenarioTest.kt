@@ -109,14 +109,15 @@ class DemoScenarioTest {
         // Cocher d'un swipe : la ligne quitte la liste, « Annuler » est proposé.
         compose.onNodeWithText("Payer le loyer").performTouchInput { swipeRight() }
         waitForText("« Payer le loyer » faite", substring = true)
-        waitForText("Rien de prévu aujourd'hui", substring = true)
+        // 1.9.0 : la seule tâche du jour est faite, la carte remplace la liste.
+        waitForText("Tout est fait pour aujourd'hui.")
         // La gommette reste dans la semaine (en vert).
         compose.onNodeWithContentDescription("Payer le loyer", useUnmergedTree = true).assertIsDisplayed()
 
         // Annuler : la tâche revient dans la liste du jour.
         compose.onNodeWithText("Annuler").performClick()
         waitForText("Payer le loyer")
-        waitForNoText("Rien de prévu aujourd'hui")
+        waitForNoText("Tout est fait pour aujourd'hui.")
     }
 
     @Test

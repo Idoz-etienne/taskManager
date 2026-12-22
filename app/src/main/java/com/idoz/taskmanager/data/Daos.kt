@@ -133,6 +133,17 @@ interface OccurrenceDao {
     )
     fun observeOverdue(today: Long): Flow<List<OccurrenceRow>>
 
+    /** Occurrences faites entre deux instants, dans l'ordre où elles l'ont été (« Fait aujourd'hui »). */
+    @Query(
+        """
+        SELECT $ROW_COLUMNS
+        FROM occurrence o INNER JOIN task t ON t.id = o.task_id
+        WHERE o.status = 'DONE' AND o.done_at >= :fromMillis AND o.done_at < :toMillis
+        ORDER BY o.done_at, o.id
+        """
+    )
+    fun observeDoneBetween(fromMillis: Long, toMillis: Long): Flow<List<OccurrenceRow>>
+
     /** Occurrences à faire dont la date (ou la fin du créneau) est passée : à mettre à jour (US-19). */
     @Query("SELECT * FROM occurrence WHERE status = 'TODO' AND COALESCE(end_date, date) < :today ORDER BY date, id")
     suspend fun overdue(today: Long): List<OccurrenceEntity>

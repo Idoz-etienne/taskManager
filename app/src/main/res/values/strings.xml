@@ -284,6 +284,12 @@
     <string name="home_absent_today">Absence « %1$s » : seules les tâches faisables hors domicile restent.</string>
     <string name="home_nothing_absent">Rien à faire aujourd\'hui.</string>
     <string name="home_nothing">Rien de prévu aujourd\'hui. Touchez + pour ajouter une tâche.</string>
+    <string name="home_all_done">Tout est fait pour aujourd\'hui.</string>
+    <string name="home_all_done_detail">Profitez de la suite de votre journée.</string>
+    <string name="home_open_slots_title">Créneaux en cours</string>
+    <string name="home_done_today_title">Fait aujourd\'hui</string>
+    <string name="home_done_at">Faite à %1$s</string>
+    <string name="home_caught_up_at">Rattrapée à %1$s</string>
     <string name="home_see_day">Voir le jour</string>
     <string name="home_other_month">autre mois</string>
     <string name="home_absence_state">absence « %1$s »</string>

@@ -129,6 +129,7 @@ internal fun OccurrenceRow.toView(zone: java.time.ZoneId = java.time.ZoneId.syst
         missedOn?.toDate() ?: com.idoz.taskmanager.core.CatchUp.fallbackMissedOn(date.toDate(), (endDate ?: date).toDate())
     },
     caughtUpAt = if (caughtUp) doneAt?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime() } else null,
+    doneAt = doneAt?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime() },
 )
 
 internal fun AbsenceEntity.toAbsence() = Absence(id, name, startDate.toDate(), endDate.toDate())

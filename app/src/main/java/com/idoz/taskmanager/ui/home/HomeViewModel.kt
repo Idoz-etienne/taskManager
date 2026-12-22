@@ -6,6 +6,7 @@ import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.AheadRules
 import com.idoz.taskmanager.core.TaskAhead
 import com.idoz.taskmanager.core.DateSpan
+import com.idoz.taskmanager.core.DayDone
 import com.idoz.taskmanager.core.DayPlan
 import com.idoz.taskmanager.core.Encouragements
 import com.idoz.taskmanager.data.InMemoryReturnGreetingStore
@@ -40,6 +41,10 @@ data class HomeUiState(
     /** Jours affichés : les 7 de la semaine, ou la grille du mois (semaines complètes). */
     val days: List<DayPlan> = emptyList(),
     val todayItems: List<OccurrenceView> = emptyList(),
+    /** Tout ce qui était prévu aujourd'hui est fait : la carte remplace la liste (règle S08, [DayDone]). */
+    val allDone: Boolean = false,
+    /** « Fait aujourd'hui », sous la carte. */
+    val doneToday: List<OccurrenceView> = emptyList(),
     val loaded: Boolean = false,
     /** Conflits d'absence à arbitrer (bandeau et badge, US-31). */
     val pendingConflicts: Int = 0,
@@ -120,11 +125,11 @@ class HomeViewModel(
             // Les créneaux en retard s'affichent sur aujourd'hui, même s'ils datent d'avant (US-22).
             combine(
                 repository.observeBetween(from, to),
-                repository.observeOverdue(t),
+                combine(repository.observeOverdue(t), repository.observeDoneOn(t), ::Pair),
                 combine(repository.observeCalendar(), repository.observePendingCount(), ::Pair),
                 repository.observeAhead(t),
                 firstName,
-            ) { inRange, overdue, (calendar, conflicts), ahead, name ->
+            ) { inRange, (overdue, doneToday), (calendar, conflicts), ahead, name ->
                 val occurrences = (inRange + overdue).distinctBy { it.occurrenceId }
                 val todayItems = Planner.todayList(t, occurrences, calendar)
                 // Retour d'absence salué à la 1re ouverture après l'absence (inc.10).
@@ -138,6 +143,8 @@ class HomeViewModel(
                     month = p.month,
                     days = Planner.days(shown, t, occurrences, calendar),
                     todayItems = todayItems,
+                    allDone = DayDone.isAllDone(t, occurrences, todayItems),
+                    doneToday = doneToday,
                     loaded = true,
                     pendingConflicts = conflicts,
                     absentToday = calendar.absencesOn(t),

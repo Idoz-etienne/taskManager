@@ -299,3 +299,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - Point « tâches rattrapées » tranché le 22 déc. (https://claude.ai/artifact/KhNgfHT6MRduACAtZJQFFE) : règles du rattrapage inchangées (7 jours, compté au jour du rattrapage, créneau sur son dernier jour, rien dans le rappel) ; une nouvelle surprise, 5 rattrapées dans l'année civile.
 - `core` : `BadgeCatalog` R31 (texte en clin d'œil à Retour vers le futur, choisi par l'utilisateur) ; `BadgeEngine` compte les réalisations `caughtUp` de la série. Tirage : seulement si une tâche a déjà été rattrapée (un rattrapage ne se prévoit pas, comme les absences de R29) ; remplacement de septembre : atteignable s'il reste environ un mois par rattrapage manquant.
 - Visuel validé le 22 déc. (objets sans visage, voiture générique et non une vraie DeLorean) : sources dans le dossier badges du projet (`generer_surprises.py`, `prototype_animation_surprises.js`), assets régénérés par `tools/badges`.
+
+## 1.9.0 : « Tout est fait pour aujourd'hui »
+
+- Première pièce des paliers 7 à 16 de l'éclat (maquette https://claude.ai/artifact/9HKhuNHwcQFFNDBSsZwuFz) : le message est pour tous, son animation viendra au palier 8.
+- `core` : `DayDone.isAllDone` (règle S08 des badges, plus : un créneau en retard ou à son dernier jour retient le message).
+- `app` : `TaskRepository.observeDoneOn` (faites entre 4 h et 4 h, rattrapages et prises d'avance compris) ; `HomeUiState.allDone` et `doneToday` ; `AllDoneCard`, `DoneTodayRow`.

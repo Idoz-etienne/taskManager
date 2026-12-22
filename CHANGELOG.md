@@ -2,6 +2,14 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.9.0] – « Tout est fait pour aujourd'hui »
+
+**Nouveau**
+- Quand tout ce qui était prévu aujourd'hui est fait, une carte **« Tout est fait pour aujourd'hui. Profitez de la suite de votre journée. »** remplace la liste du jour. Dessous, **« Fait aujourd'hui »** rappelle les tâches faites, avec l'heure. Pour tous, avec ou sans éclat.
+- Même règle que les badges « journée complète » : au moins une tâche prévue ce jour-là (date fixe, ou jour fixé d'un créneau), toutes faites. Un créneau qui a encore du temps ne retient pas le message et reste proposé sous « Créneaux en cours » ; un créneau en retard ou à son dernier jour le retient.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 7).
+
 ## [1.8.0] – surprise « Jamais trop tard »
 
 **Nouveau**

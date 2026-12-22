@@ -164,7 +164,7 @@ class AheadScenarioTest {
         // Le 17 : pas dans « À faire aujourd'hui » ; le 18 : ni décalée, ni manquée.
         clock.date = day(17)
         launch()
-        waitForText("Rien de prévu aujourd'hui", substring = true)
+        waitForText("Tout est fait pour aujourd'hui.") // prévue ce jour, faite en avance (1.9.0)
         waitForSticker("Dentiste", "faite")
         scenario?.close()
         clock.date = day(18)
