@@ -188,9 +188,11 @@ class Increment2ScenarioTest {
         openMyTasks()
         compose.onNodeWithText("Balai").performClick()
         waitForText("Modifier la tâche") // titre du formulaire
+        click("Nom") // blocs repliés (1.2.0) : ouvrir le bloc « Nom »
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("Balai cuisine")
-        waitForText("Chaque semaine")
+        waitForText("Chaque semaine") // valeur du bloc « Répétition » replié
+        click("Répétition")
         compose.onNodeWithContentDescription("Plus de semaines").performScrollTo().performClick()
         waitForText("Toutes les 2 semaines")
         click("Enregistrer")

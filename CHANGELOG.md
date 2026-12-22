@@ -2,6 +2,15 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.2.0] – « Modifier la tâche » en blocs
+
+**Changé**
+- **Modifier la tâche** : chaque réglage est un bloc replié qui montre sa valeur actuelle (Nom, Date, Répétition, Si elle n'est pas faite, Hors domicile, Catégorie, Gommette). Un toucher ouvre le bloc, un seul à la fois. « Hors domicile » reste un interrupteur ; « Gommette » ouvre directement le choix. « Si elle n'est pas faite » n'existe que pour une date fixe.
+- On enregistre encore avec « Enregistrer » ; la sauvegarde automatique avec « Annuler » arrive dans la version suivante.
+- **Nouvelle tâche** : formulaire inchangé.
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
 ## [1.1.0] – finitions : créneaux dans le dialogue du jour, plus de « Bonne absence ! »
 
 **Changé**

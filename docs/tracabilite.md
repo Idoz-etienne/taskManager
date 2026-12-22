@@ -342,3 +342,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `app` `Increment13Test` (CRE-03) | Créneau fait : dialogue et grille le jour fait |
 | `app` `notify.AbsenceNotificationTest` | 1er jour d'absence : pas de « Bonne absence ! », rappel habituel (hors domicile seulement, rien sinon) |
 | M87 (manuel) | Dialogue du jour et grille sur un vrai téléphone ; 1er jour d'absence |
+
+## « Modifier la tâche » en blocs (1.2.0)
+
+| Test | Couvre |
+|---|---|
+| `EditBlocksScenarioTest.blocs_replies_avec_leur_valeur_un_seul_ouvert` | Tout replié avec les valeurs ; un seul bloc ouvert ; la valeur suit le réglage ; enregistrement |
+| `EditBlocksScenarioTest.creneau_pas_de_bloc_si_pas_faite` | Créneau : pas de bloc « Si elle n'est pas faite » ; bloc « Date » ouvre le calendrier |
+| `Increment2ScenarioTest`, `PastDateScenarioTest` | Modification d'une tâche en passant par les blocs « Nom » et « Répétition » |
+| M88 (manuel) | Rendu, TalkBack, clavier |
