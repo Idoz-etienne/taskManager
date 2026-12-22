@@ -280,8 +280,8 @@ class MainActivity : ComponentActivity() {
                     val legendHidden by app.settings.absenceLegendHidden.collectAsState()
                     val finalePlayedOn by app.settings.finalePlayedOn.collectAsState()
                     Box(Modifier.fillMaxSize()) {
-                    // Palier 15 : bande et fond du bas partout, sauf sur l'accueil (qui a les siens) et le formulaire.
-                    EclatDecor(on = screen != Nav.HOME && screen != Nav.CREATE && !screen.startsWith("EDIT:")) {
+                    // Palier 15 : bande et fond du bas partout, sauf sur l'accueil (qui a les siens).
+                    EclatDecor(on = screen != Nav.HOME) {
                     when {
                         screen == Nav.HOME -> HomeScreen(
                             home,

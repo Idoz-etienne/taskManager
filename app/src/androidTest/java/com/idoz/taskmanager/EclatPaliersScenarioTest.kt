@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.FixedClock
+import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.SparkChoice
 import com.idoz.taskmanager.core.SparkColor
@@ -53,6 +54,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -150,6 +152,31 @@ class EclatPaliersScenarioTest {
         compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
         waitForTag(TAG_ALL_DONE)
         compose.onNodeWithTag(TAG_SPARKS).assertDoesNotExist()
+    }
+
+    /**
+     * Palier 7, retour de test du 22 déc. : la ligne glisse jusqu'au bout avant que la tâche soit
+     * cochée (les étincelles l'accompagnent) ; « Annuler » la remet à sa place, sans la recocher.
+     */
+    @Test
+    fun palier_7_la_ligne_finit_de_glisser_avant_la_coche() {
+        setAnimations(on = true)
+        fun status() = runBlocking { repository.observeBetween(today, today).first().single().status }
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
+        noMoreBadges()
+        launchAt(7)
+        waitForText("Balai")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
+        assertEquals(OccurrenceStatus.TODO, status(), "encore en train de glisser")
+        assertTrue(stepUntil(TAG_ALL_DONE), "cochée une fois au bout")
+        assertEquals(OccurrenceStatus.DONE, status())
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Annuler").performClick()
+        compose.waitUntilDoesNotExist(hasTestTag(TAG_ALL_DONE), 5_000)
+        waitForText("Balai")
+        compose.waitForIdle()
+        assertEquals(OccurrenceStatus.TODO, status())
     }
 
     private fun openStats() {
@@ -326,7 +353,7 @@ class EclatPaliersScenarioTest {
         compose.onNodeWithTag(TAG_ECLAT_DECOR).assertDoesNotExist()
     }
 
-    /** Palier 15 : décor sur les autres écrans, pas sur le formulaire ; annonce du dernier niveau. */
+    /** Palier 15 : décor sur tous les autres écrans, formulaire compris ; annonce du dernier niveau. */
     @Test
     fun palier_15_eclat_partout_et_annonce() {
         launchAt(15, announced = 14)
@@ -344,6 +371,6 @@ class EclatPaliersScenarioTest {
         compose.onNodeWithText("Nouvelle tâche").performClick()
         compose.waitUntilDoesNotExist(hasTestTag(TAG_CALENDAR), 5_000)
         waitForText("Nouvelle tâche")
-        compose.onNodeWithTag(TAG_ECLAT_DECOR).assertDoesNotExist()
+        compose.onNodeWithTag(TAG_ECLAT_DECOR).assertExists()
     }
 }

@@ -26,7 +26,7 @@ private val DECOR_BAND_HEIGHT = 118.dp
 /**
  * Éclat sur tous les écrans (palier 15, maquette validée le 21 déc.) : bande teintée derrière le
  * titre et fond du bas de l'accueil, tous deux fixes derrière [content]. Avant le palier 15, ou si
- * l'écran n'est pas décoré ([on] faux : accueil, formulaire de tâche), [content] seul.
+ * l'écran n'est pas décoré ([on] faux : l'accueil, qui a le sien), [content] seul.
  */
 @Composable
 fun EclatDecor(on: Boolean, content: @Composable () -> Unit) {

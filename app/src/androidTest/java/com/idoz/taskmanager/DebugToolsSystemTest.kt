@@ -141,10 +141,12 @@ class DebugToolsSystemTest {
     fun demo_plus_un_jour_decalage_notifie_puis_deja_faite() {
         val start = clock.today()
         runBlocking { repository.createTask("Arroser", Schedule.Fixed(start)) }
+        app.settings.setFinalePlayedOn(start.plusDays(1)) // ce jour a déjà été simulé et fêté
         launch()
 
         click("+1 jour")
         waitForMessage("Date de l'app avancée d'un jour.")
+        assertEquals(null, app.settings.finalePlayedOn.value) // la fin de journée peut être rejouée
         // Journée de l'app (et non date du calendrier) : entre 0 h et 4 h réels, elles diffèrent.
         compose.onNodeWithTag(DebugToolsActivity.TAG_APP_DAY).assertTextContains(start.plusDays(1).longLabel(), substring = true)
         compose.onNodeWithTag(DebugToolsActivity.TAG_DATE).assertTextContains("J+1", substring = true)

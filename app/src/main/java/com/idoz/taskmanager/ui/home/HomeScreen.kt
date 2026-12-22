@@ -341,8 +341,8 @@ fun HomeScreen(
                     item = item,
                     late = Planner.isLate(item, state.today),
                     daysLeft = Planner.daysLeft(item, state.today),
-                    onDone = { center ->
-                        if (look.sparks) sparks.burst(center, SparkStyle.of(eclat.sparks, item.sticker))
+                    sparks = if (look.sparks && sparks.enabled) SparkStyle.of(eclat.sparks, item.sticker) else null,
+                    onDone = {
                         viewModel.markDone(item.occurrenceId)
                         scope.launch {
                             snackbar.currentSnackbarData?.dismiss()

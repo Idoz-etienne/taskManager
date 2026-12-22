@@ -80,7 +80,10 @@ class DebugTools(
     suspend fun backToRealDate() = setOffset(0)
 
     private suspend fun setOffset(minutes: Long) {
+        val before = state().appDay
         settings.time = settings.time.withOffset(minutes)
+        // Un jour déjà simulé peut être rejoué : sa fin de journée aussi.
+        if (state().appDay != before) replayFinale()
         applyTimeChange()
     }
 
@@ -167,6 +170,11 @@ class DebugTools(
     /** Éclat (ECL-10) : force un palier de 0 au dernier codé pour voir chaque rendu, ou null pour le calcul normal. */
     fun forceEclat(palier: Int?) {
         userSettings?.setEclatForced(palier?.coerceIn(0, com.idoz.taskmanager.core.Eclat.MAX_PALIER))
+    }
+
+    /** Éclat, palier 8 : oublie que l'animation de fin de journée a été vue aujourd'hui. */
+    fun replayFinale() {
+        userSettings?.setFinalePlayedOn(null)
     }
 
     /** Palier forcé, ou null (calcul normal). */
