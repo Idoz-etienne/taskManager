@@ -36,12 +36,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.EclatAnnouncement
@@ -60,7 +62,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Snackbar après un rattrapage (incrément 13, RAT-01). */
-const val CATCH_UP_MESSAGE = "Rattrapée : ça compte aussi."
 
 /** « 9 h 05 » */
 internal fun java.time.LocalTime.hourLabel(): String = "$hour h %02d".format(minute)
@@ -100,6 +101,8 @@ fun HomeScreen(
     var selectedDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val cancelLabel = stringResource(R.string.common_cancel)
+    val catchUpMessage = stringResource(R.string.home_catch_up_message)
 
     LifecycleResumeEffect(Unit) {
         viewModel.refreshToday()
@@ -180,7 +183,7 @@ fun HomeScreen(
                                         eclat.greetingSticker,
                                         size = 34.dp,
                                         saturated = look.saturatedStickers,
-                                        contentDescription = "Gommette de l'accueil : ${eclat.greetingSticker.label().lowercase()}",
+                                        contentDescription = stringResource(R.string.home_greeting_sticker, eclat.greetingSticker.label().lowercase()),
                                         modifier = Modifier.testTag(TAG_GREETING_STICKER).graphicsLayer {
                                             scaleX = arrival.stickerScale.value
                                             scaleY = arrival.stickerScale.value
@@ -234,8 +237,8 @@ fun HomeScreen(
                     onPrevious = viewModel::previous,
                     onNext = viewModel::next,
                     onToday = viewModel::backToToday,
-                    previousLabel = if (month) "Mois précédent" else "Semaine précédente",
-                    nextLabel = if (month) "Mois suivant" else "Semaine suivante",
+                    previousLabel = if (month) stringResource(R.string.home_previous_month) else stringResource(R.string.home_previous_week),
+                    nextLabel = if (month) stringResource(R.string.home_next_month) else stringResource(R.string.home_next_week),
                 )
             }
             item {
@@ -253,7 +256,7 @@ fun HomeScreen(
                 item {
                     AbsenceLegend(
                         absences = legend,
-                        title = if (state.view == PeriodKind.MONTH) "Absences ce mois-ci" else "Absences cette semaine",
+                        title = if (state.view == PeriodKind.MONTH) stringResource(R.string.home_absences_month) else stringResource(R.string.home_absences_week),
                         periodStart = state.period.start,
                         hidden = absenceLegendHidden,
                         onHiddenChange = onAbsenceLegendHidden,
@@ -262,12 +265,12 @@ fun HomeScreen(
             }
             item {
                 Spacer(Modifier.height(8.dp))
-                Text("À faire aujourd'hui", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.home_today_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             if (state.absentToday.isNotEmpty()) {
                 item {
                     Text(
-                        "Absence « ${state.absentToday.first().name} » : seules les tâches faisables hors domicile restent.",
+                        stringResource(R.string.home_absent_today, state.absentToday.first().name),
                         color = Muted,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -277,9 +280,9 @@ fun HomeScreen(
                 item {
                     Text(
                         if (state.absentToday.isNotEmpty()) {
-                            "Rien à faire aujourd'hui."
+                            stringResource(R.string.home_nothing_absent)
                         } else {
-                            "Rien de prévu aujourd'hui. Touchez + pour ajouter une tâche."
+                            stringResource(R.string.home_nothing)
                         },
                         color = Muted,
                         modifier = Modifier.padding(vertical = 8.dp),
@@ -297,7 +300,7 @@ fun HomeScreen(
                             snackbar.currentSnackbarData?.dismiss()
                             val result = snackbar.showSnackbar(
                                 message = viewModel.doneMessage(item.taskName),
-                                actionLabel = "Annuler",
+                                actionLabel = cancelLabel,
                                 duration = SnackbarDuration.Short,
                             )
                             if (result == SnackbarResult.ActionPerformed) viewModel.undoDone(item.occurrenceId)
@@ -323,7 +326,7 @@ fun HomeScreen(
                     snackbar.currentSnackbarData?.dismiss()
                     val result = snackbar.showSnackbar(
                         message = viewModel.doneMessage(occ.taskName),
-                        actionLabel = "Annuler",
+                        actionLabel = cancelLabel,
                         duration = SnackbarDuration.Short,
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoDone(occ.occurrenceId)
@@ -335,8 +338,8 @@ fun HomeScreen(
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
                     val result = snackbar.showSnackbar(
-                        message = CATCH_UP_MESSAGE,
-                        actionLabel = "Annuler",
+                        message = catchUpMessage,
+                        actionLabel = cancelLabel,
                         duration = SnackbarDuration.Short,
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoCatchUp(occ.occurrenceId)

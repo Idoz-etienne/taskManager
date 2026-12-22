@@ -23,12 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.PeriodKind
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
@@ -46,8 +48,9 @@ internal fun MainMenu(
     onOpenSettings: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val menuLabel = stringResource(R.string.home_menu)
     Box {
-        TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = "Menu" }) {
+        TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = menuLabel }) {
             Text("☰", fontSize = 22.sp, color = Ink)
             if (conflicts > 0) {
                 // Badge : conflits à arbitrer.
@@ -59,35 +62,35 @@ internal fun MainMenu(
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (conflicts > 0) {
-                DropdownMenuItem(text = { Text("Conflits à arbitrer ($conflicts)") }, onClick = {
+                DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_conflicts, conflicts)) }, onClick = {
                     open = false
                     onOpenConflicts()
                 })
             }
             // Libellés sans « Mes » (décision du 16 déc.) ; les titres d'écran gardent « Mes tâches ».
-            DropdownMenuItem(text = { Text("Tâches") }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_tasks)) }, onClick = {
                 open = false
                 onOpenTasks()
             })
-            DropdownMenuItem(text = { Text("Catégories") }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_categories)) }, onClick = {
                 open = false
                 onOpenCategories()
             })
-            DropdownMenuItem(text = { Text("Absences") }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_absences)) }, onClick = {
                 open = false
                 onOpenAbsences()
             })
-            DropdownMenuItem(text = { Text("Statistiques") }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_stats)) }, onClick = {
                 open = false
                 onOpenStats()
             })
             // Incrément 11 : entrée « Badges » juste après Statistiques (lot 3).
-            DropdownMenuItem(text = { Text("Badges") }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_badges)) }, onClick = {
                 open = false
                 onOpenBadges()
             })
             // Incrément 12 : « Sauvegarde » déplacée dans les Réglages (menu allégé).
-            DropdownMenuItem(text = { Text("Réglages") }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.home_menu_settings)) }, onClick = {
                 open = false
                 onOpenSettings()
             })
@@ -99,19 +102,20 @@ internal fun MainMenu(
 @Composable
 internal fun AddButton(onNewTask: () -> Unit, onNewAbsence: () -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val addLabel = stringResource(R.string.home_add)
     Box {
         FloatingActionButton(
             onClick = { open = true },
             containerColor = Ink,
             contentColor = Color.White,
-            modifier = Modifier.semantics { contentDescription = "Ajouter" },
+            modifier = Modifier.semantics { contentDescription = addLabel },
         ) { Text("+", fontSize = 28.sp) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Nouvelle tâche") }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.home_new_task)) }, onClick = {
                 open = false
                 onNewTask()
             })
-            DropdownMenuItem(text = { Text("Nouvelle absence") }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.absences_new)) }, onClick = {
                 open = false
                 onNewAbsence()
             })
@@ -125,7 +129,7 @@ internal fun ViewToggle(view: PeriodKind, onSelect: (PeriodKind) -> Unit, modifi
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF0F0EA)).padding(3.dp),
     ) {
-        listOf(PeriodKind.WEEK to "Semaine", PeriodKind.MONTH to "Mois").forEach { (kind, label) ->
+        listOf(PeriodKind.WEEK to stringResource(R.string.home_week), PeriodKind.MONTH to stringResource(R.string.home_month)).forEach { (kind, label) ->
             val selected = kind == view
             Box(
                 contentAlignment = Alignment.Center,

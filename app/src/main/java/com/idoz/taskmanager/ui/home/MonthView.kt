@@ -2,14 +2,6 @@ package com.idoz.taskmanager.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.text.style.TextAlign
-import java.time.YearMonth
-import com.idoz.taskmanager.core.Planner
-import com.idoz.taskmanager.core.StickerOutline
-import com.idoz.taskmanager.ui.dayMonthLabel
-import com.idoz.taskmanager.ui.stickerState
-import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,19 +19,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import com.idoz.taskmanager.ui.components.hatched
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.DayPlan
+import com.idoz.taskmanager.core.Planner
+import com.idoz.taskmanager.core.StickerOutline
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.components.hatched
+import com.idoz.taskmanager.ui.dayMonthLabel
+import com.idoz.taskmanager.ui.stickerState
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
+import java.time.LocalDate
+import java.time.YearMonth
 
 private const val MAX_STICKERS_PER_CELL = 3
 
@@ -72,18 +74,20 @@ internal fun MonthGridView(days: List<DayPlan>, month: YearMonth, today: LocalDa
 private fun MonthCell(day: DayPlan, inMonth: Boolean, today: LocalDate, modifier: Modifier, onClick: () -> Unit) {
     val absence = day.absences.firstOrNull()
     val faded = if (inMonth) 1f else 0.35f
+    val otherMonth = stringResource(R.string.home_other_month)
+    val absenceState = absence?.let { stringResource(R.string.home_absence_state, it.name) }
     Column(
         modifier
             .heightIn(min = 54.dp)
             .padding(1.dp)
             .clip(RoundedCornerShape(6.dp))
             .hatched(absence?.hatch)
-            .clickable(onClickLabel = "Voir le jour", onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.home_see_day), onClick = onClick)
             .semantics {
                 contentDescription = day.date.dayMonthLabel()
                 val states = listOfNotNull(
-                    if (!inMonth) "autre mois" else null,
-                    absence?.let { "absence « ${it.name} »" },
+                    if (!inMonth) otherMonth else null,
+                    absenceState,
                 )
                 if (states.isNotEmpty()) stateDescription = states.joinToString(", ")
             },

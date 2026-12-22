@@ -25,7 +25,6 @@ import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.ui.home.TAG_ECLAT_CONFETTI
 import com.idoz.taskmanager.ui.home.TAG_ECLAT_HILLS
 import com.idoz.taskmanager.ui.home.TAG_SLOT_BADGE
-import com.idoz.taskmanager.ui.home.CATCH_UP_MESSAGE
 import com.idoz.taskmanager.ui.settings.TAG_NAME_COUNTER
 import com.idoz.taskmanager.ui.settings.TAG_NAME_SAVED
 import com.idoz.taskmanager.ui.settings.backgroundTag
@@ -177,7 +176,7 @@ class Increment13ScenarioTest {
         compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Rattrapable jusqu'au 22 déc."), 5_000)
         compose.onNodeWithContentDescription("Je l'ai faite").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(CATCH_UP_MESSAGE), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.getString(R.string.home_catch_up_message)), 5_000)
         compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("faite")) == 1 }
         compose.onNodeWithText("Annuler").performClick()
         compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("manquée")) == 1 }
@@ -186,7 +185,7 @@ class Increment13ScenarioTest {
         compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
         compose.onNodeWithContentDescription("Je l'ai faite").performClick()
         compose.waitUntil(5_000) { count(hasContentDescription("Vitres") and stateIs("faite")) == 1 }
-        compose.waitUntilDoesNotExist(hasText(CATCH_UP_MESSAGE), 10_000)
+        compose.waitUntilDoesNotExist(hasText(app.getString(R.string.home_catch_up_message)), 10_000)
         compose.onNodeWithContentDescription("Lundi 14 décembre").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Rattrapée le 15 déc. à 12 h 00"), 5_000)
         compose.onNodeWithContentDescription("Je l'ai faite").assertDoesNotExist()

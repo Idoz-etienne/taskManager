@@ -3,18 +3,14 @@ package com.idoz.taskmanager.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.text.style.TextAlign
-import com.idoz.taskmanager.core.Planner
-import com.idoz.taskmanager.core.StickerOutline
-import com.idoz.taskmanager.ui.dayMonthLabel
-import com.idoz.taskmanager.ui.shortLabel
-import com.idoz.taskmanager.ui.stickerState
-import java.time.LocalDate
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,27 +28,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import com.idoz.taskmanager.ui.components.HatchSwatch
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
-import com.idoz.taskmanager.core.Absence
-import com.idoz.taskmanager.ui.components.hatched
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.R
+import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.DayPlan
+import com.idoz.taskmanager.core.Planner
+import com.idoz.taskmanager.core.StickerOutline
+import com.idoz.taskmanager.ui.components.HatchSwatch
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.components.hatched
 import com.idoz.taskmanager.ui.dayInitial
+import com.idoz.taskmanager.ui.dayMonthLabel
+import com.idoz.taskmanager.ui.shortLabel
+import com.idoz.taskmanager.ui.stickerState
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
+import java.time.LocalDate
 
 private const val MAX_STICKERS_PER_DAY = 4
 
@@ -62,8 +64,9 @@ const val TAG_SLOT_BADGE = "slot_badge"
 /** Jours restants d'un créneau, collés à sa gommette (« 4j »), comme sur la maquette validée. */
 @Composable
 private fun SlotBadge(days: Long) {
+    val description = if (days == 1L) stringResource(R.string.home_slot_badge_last) else stringResource(R.string.home_slot_badge_days, days.toInt())
     Text(
-        "${days}j",
+        stringResource(R.string.home_slot_badge, days.toInt()),
         fontSize = 9.sp,
         fontWeight = FontWeight.Bold,
         color = Ink,
@@ -75,7 +78,7 @@ private fun SlotBadge(days: Long) {
             .padding(horizontal = 3.dp)
             .clearAndSetSemantics {
                 testTag = TAG_SLOT_BADGE
-                contentDescription = if (days == 1L) "dernier jour" else "$days jours restants"
+                contentDescription = description
             },
     )
 }
@@ -87,8 +90,8 @@ internal fun WeekHeader(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onToday: () -> Unit,
-    previousLabel: String = "Semaine précédente",
-    nextLabel: String = "Semaine suivante",
+    previousLabel: String = stringResource(R.string.home_previous_week),
+    nextLabel: String = stringResource(R.string.home_next_week),
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         TextButton(onClick = onPrevious, modifier = Modifier.semantics { contentDescription = previousLabel }) {
@@ -101,7 +104,7 @@ internal fun WeekHeader(
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         if (showToday) {
-            TextButton(onClick = onToday) { Text("Aujourd'hui") }
+            TextButton(onClick = onToday) { Text(stringResource(R.string.home_today)) }
         }
         TextButton(onClick = onNext, modifier = Modifier.semantics { contentDescription = nextLabel }) {
             Text("›", fontSize = 22.sp)
@@ -126,15 +129,16 @@ internal fun WeekStrip(days: List<DayPlan>, today: LocalDate, onDayClick: (Local
 @Composable
 private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClick: () -> Unit) {
     val absence = day.absences.firstOrNull()
+    val absenceState = absence?.let { stringResource(R.string.home_absence_state, it.name) }
     Column(
         modifier
             // 2 dp de chaque côté : 4 dp entre deux jours hachurés voisins, comme en vue Mois (inc.14 C1).
             .padding(horizontal = 2.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClickLabel = "Voir le jour", onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.home_see_day), onClick = onClick)
             .semantics {
                 contentDescription = day.date.dayMonthLabel()
-                if (absence != null) stateDescription = "absence « ${absence.name} »"
+                if (absenceState != null) stateDescription = absenceState
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -228,7 +232,7 @@ internal fun AbsenceLegend(
     if (hidden) {
         TextButton(onClick = { onHiddenChange(false) }, modifier = Modifier.testTag(TAG_LEGEND_SHOW)) {
             val n = absences.size
-            Text("Afficher la légende des absences ($n)", color = Muted, fontSize = 13.sp)
+            Text(stringResource(R.string.home_legend_show, n), color = Muted, fontSize = 13.sp)
         }
         return
     }
@@ -236,25 +240,26 @@ internal fun AbsenceLegend(
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { onHiddenChange(true) }) { Text("Masquer", color = Muted) }
+                TextButton(onClick = { onHiddenChange(true) }) { Text(stringResource(R.string.home_legend_hide), color = Muted) }
             }
             absences.forEach { a ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
                     HatchSwatch(a.hatch)
                     Spacer(Modifier.width(10.dp))
-                    Text("${a.name} : ${legendDates(a, periodStart)}", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.home_legend_entry, a.name, legendDates(a, periodStart)), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Text("Touchez un jour pour voir ses tâches.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(R.string.home_legend_hint), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
 
 /** « ven. 11 déc. – dim. 13 déc. », « jusqu'au mer. 2 déc. » si l'absence a commencé avant la période. */
+@Composable
 private fun legendDates(a: Absence, periodStart: LocalDate): String = when {
-    a.start.isBefore(periodStart) -> "jusqu'au ${a.end.shortLabel()}"
+    a.start.isBefore(periodStart) -> stringResource(R.string.home_until, a.end.shortLabel())
     a.start == a.end -> a.start.shortLabel()
-    else -> "${a.start.shortLabel()} – ${a.end.shortLabel()}"
+    else -> stringResource(R.string.range_from_to, a.start.shortLabel(), a.end.shortLabel())
 }
 
 const val TAG_CALENDAR = "home_calendar"
