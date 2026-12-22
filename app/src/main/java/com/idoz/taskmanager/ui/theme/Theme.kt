@@ -5,11 +5,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.idoz.taskmanager.core.EclatLook
@@ -270,7 +271,8 @@ val DarkPalette = Palette(
     divider = Color(0xFF2E3442),
 )
 
-val LocalPalette = staticCompositionLocalOf { LightPalette }
+/** Pas « static » : au changement de mode, la palette change à chaque image et seuls ses lecteurs se redessinent. */
+val LocalPalette = compositionLocalOf { LightPalette }
 
 /** Couleurs du thème en cours (clair ou sombre). */
 val palette: Palette
@@ -304,15 +306,65 @@ private fun Palette.colorScheme() = if (dark) {
     )
 }
 
+/**
+ * Palette pendant un changement de mode : 0 = claire, 1 = sombre, une part par groupe. Le fond
+ * change d'abord, puis les textes, puis les blocs (retour du 22 déc.).
+ */
+internal fun paletteBetween(background: Float, text: Float, blocks: Float): Palette {
+    if (background == 0f && text == 0f && blocks == 0f) return LightPalette
+    if (background == 1f && text == 1f && blocks == 1f) return DarkPalette
+    val a = LightPalette
+    val b = DarkPalette
+    return Palette(
+        dark = text >= 0.5f,
+        background = lerp(a.background, b.background, background),
+        warmBackground = lerp(a.warmBackground, b.warmBackground, background),
+        stickerEdge = lerp(a.stickerEdge, b.stickerEdge, background),
+        ink = lerp(a.ink, b.ink, text),
+        muted = lerp(a.muted, b.muted, text),
+        cancelled = lerp(a.cancelled, b.cancelled, text),
+        outline = lerp(a.outline, b.outline, text),
+        hatch = lerp(a.hatch, b.hatch, text),
+        warn = lerp(a.warn, b.warn, text),
+        error = lerp(a.error, b.error, text),
+        note = lerp(a.note, b.note, text),
+        tabText = lerp(a.tabText, b.tabText, text),
+        pastText = lerp(a.pastText, b.pastText, text),
+        faultyText = lerp(a.faultyText, b.faultyText, text),
+        card = lerp(a.card, b.card, blocks),
+        chip = lerp(a.chip, b.chip, blocks),
+        button = lerp(a.button, b.button, blocks),
+        onButton = lerp(a.onButton, b.onButton, blocks),
+        field = lerp(a.field, b.field, blocks),
+        border = lerp(a.border, b.border, blocks),
+        band = lerp(a.band, b.band, blocks),
+        faultyFill = lerp(a.faultyFill, b.faultyFill, blocks),
+        divider = lerp(a.divider, b.divider, blocks),
+    )
+}
+
+private const val MODE_STEP_MILLIS = 300
+
+@Composable
+private fun modeShare(dark: Boolean, delayMillis: Int, label: String): Float {
+    val share by animateFloatAsState(if (dark) 1f else 0f, tween(MODE_STEP_MILLIS, delayMillis), label = label)
+    return share
+}
+
 @Composable
 fun TaskManagerTheme(eclat: EclatTheme = EclatTheme(), dark: Boolean = false, content: @Composable () -> Unit) {
-    val p = if (dark) DarkPalette else LightPalette
-    // Fondu doux du fond quand il devient plus chaud (« l'éclat qui arrive »).
-    val background by animateColorAsState(
-        if (eclat.look.warmBackground) p.warmBackground else p.background,
-        animationSpec = tween(800),
-        label = "fond",
+    val p = paletteBetween(
+        background = modeShare(dark, 0, "mode fond"),
+        text = modeShare(dark, MODE_STEP_MILLIS / 2, "mode textes"),
+        blocks = modeShare(dark, MODE_STEP_MILLIS, "mode blocs"),
     )
+    // Fondu doux du fond quand il devient plus chaud (« l'éclat qui arrive »).
+    val warm by animateFloatAsState(if (eclat.look.warmBackground) 1f else 0f, tween(800), label = "fond chaud")
+    val background = when (warm) {
+        0f -> p.background
+        1f -> p.warmBackground
+        else -> lerp(p.background, p.warmBackground, warm)
+    }
     val colors = p.colorScheme().copy(background = background)
     CompositionLocalProvider(LocalEclat provides eclat, LocalPalette provides p) {
         MaterialTheme(colorScheme = colors, content = content)
