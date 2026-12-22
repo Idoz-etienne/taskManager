@@ -327,3 +327,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 ## 1.14.0 : éclat, paliers 14 et 15
 
 - `core` : `Eclat.SILENT_PALIERS`. `app` : `EclatDecor` enveloppe les écrans dans `MainActivity` ; la bande y est fixe, le contenu défile dessus. Le palier 16 n'est pas défini.
+
+## 1.14.1 : retours de test (tâches, mode sombre)
+
+- `app` : `DarkModeSection` (Réglages) et `paletteBetween` (Theme.kt) : trois groupes de couleurs animés l'un après l'autre, 0,6 s au total. `EditTaskBlocks` : catégorie en deuxième bloc.

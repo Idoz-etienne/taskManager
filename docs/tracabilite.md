@@ -463,3 +463,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `EclatTest` (paliers 13 à 15) | Seuils 57, 63 et 68, silence au palier 13, niveaux 9 et 10, texte final |
 | `EclatPaliersScenarioTest` (paliers 14 et 15) | Dégradé en semaine et en mois, décor des autres écrans, formulaire sans décor |
 | M100 (manuel) | Rendu réel, clair et sombre |
+
+## Retours de test (tâches, mode sombre) (1.14.1)
+
+| Test | Couvre |
+|---|---|
+| `EditBlocksScenarioTest` | Même ordre qu'à la création : Nom, Catégorie, Date, Répétition |
+| `DarkThemeScenarioTest` | Interrupteur du mode sombre, retour au paramètre système, accueil sombre |
+| `app` `f8.DarkPaletteTest` (changement de mode) | Le fond change avant les blocs, dans les deux sens |
+| M101 (manuel) | Rendu réel, fluidité du changement de mode |

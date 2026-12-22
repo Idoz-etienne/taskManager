@@ -2,6 +2,17 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.14.1] – retours de test (tâches, mode sombre)
+
+**Nouveau**
+- **Réglages › Mode sombre** : un interrupteur jour/nuit remplace « Apparence », juste au-dessus d'Éclat. Il suit votre téléphone tant que vous n'y avez pas touché ; ensuite, « Prendre en compte le paramètre système » permet d'y revenir. Votre choix actuel est gardé.
+- Au changement de mode, le fond change d'abord, puis les textes, puis les blocs.
+- **Modifier la tâche** : la catégorie passe juste après le nom, comme à la création.
+- **Mes tâches** : le filtre « Ponctuelles » s'appelle « Sans répétition ».
+- Légende des absences : le contour a la couleur des hachures.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
+
 ## [1.14.0] – éclat, paliers 14 et 15
 
 **Nouveau**
