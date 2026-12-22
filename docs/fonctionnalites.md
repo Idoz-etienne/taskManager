@@ -15,7 +15,7 @@ Détail de ce qui a été livré à chaque version (le résumé est dans le [REA
 - **Créneau** (US-04) : période début → fin, combinable avec la récurrence ; par défaut la semaine lundi → dimanche. Un créneau ne peut pas être plus long que l'écart entre deux occurrences.
 - **Affichage d'un créneau** (US-14) : gommette sur chaque jour de la période, « Il vous reste X j » dans la liste du jour (aujourd'hui compris).
 - **Jour fixé** (US-15) : toucher un jour de la semaine › « Fixer ce jour » ; la gommette ne reste que ce jour-là, avec un contour noir. Valable pour cette période seulement ; « Retirer le jour fixé » l'annule. Avant le jour fixé, la tâche n'apparaît pas dans « À faire aujourd'hui ».
-- **Mes tâches** (US-08) : menu ☰ › Tâches, recherche (sans tenir compte des accents) et filtres Toutes / Créneaux / Dates fixes / Ponctuelles.
+- **Mes tâches** (US-08) : menu ☰ › Tâches, recherche (sans tenir compte des accents) et filtres Toutes / Créneaux / Dates fixes / Sans répétition.
 - **Modifier** (US-09) : le nom change partout ; la planification ne change que les occurrences à venir non faites (une période en cours déjà faite n'est pas recréée).
 - **Supprimer** (US-10) : les occurrences à venir disparaissent, l'historique reste, la gommette redevient libre.
 - **Exporter** (US-34) : menu ☰ › Réglages › Sauvegarde › Exporter (depuis la 0.12.0), fichier JSON versionné (`formatVersion`) enregistré via le sélecteur de fichiers Android.

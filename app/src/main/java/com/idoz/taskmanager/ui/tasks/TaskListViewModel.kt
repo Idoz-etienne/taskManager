@@ -22,7 +22,7 @@ enum class TaskFilter(val label: String) {
     ALL("Toutes"),
     SLOTS("Créneaux"),
     FIXED("Dates fixes"),
-    ONE_OFF("Ponctuelles"),
+    ONE_OFF("Sans répétition"),
     ;
 
     fun accepts(task: Task): Boolean = when (this) {
