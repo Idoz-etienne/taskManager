@@ -22,9 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.data.BackupData
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
@@ -46,11 +48,10 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TextButton(onClick = onBack) { Text("‹ Retour") }
-        Text("Sauvegarde", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
+        Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Exportez vos tâches, leur historique, leurs catégories et vos absences dans un fichier JSON (non chiffré), " +
-                "à conserver hors du téléphone.",
+            stringResource(R.string.backup_intro),
             color = Muted,
         )
         Button(
@@ -58,32 +59,31 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
             enabled = !state.exporting && !state.importing,
             colors = ButtonDefaults.buttonColors(containerColor = Ink),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Exporter mes données") }
+        ) { Text(stringResource(R.string.backup_export)) }
         when (val r = state.result) {
-            ExportResult.Success -> Text("Export enregistré.", color = Ink, fontWeight = FontWeight.Bold)
-            is ExportResult.Failure -> Text("Échec de l'export : ${r.message}", color = MaterialTheme.colorScheme.error)
+            ExportResult.Success -> Text(stringResource(R.string.backup_export_done), color = Ink, fontWeight = FontWeight.Bold)
+            is ExportResult.Failure -> Text(stringResource(R.string.backup_export_failed, r.message), color = MaterialTheme.colorScheme.error)
             null -> Unit
         }
 
-        Text("Restaurer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.backup_restore), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Restaurez un export (par exemple sur un nouveau téléphone). Les données actuelles " +
-                "seront remplacées, après confirmation.",
+            stringResource(R.string.backup_restore_intro),
             color = Muted,
         )
         OutlinedButton(
             onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) },
             enabled = !state.exporting && !state.importing,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Importer une sauvegarde") }
+        ) { Text(stringResource(R.string.backup_import)) }
         when (val r = state.importResult) {
             is ImportResult.Success -> Text(
-                "Données restaurées : ${plural(r.tasks, "tâche")}, ${plural(r.absences, "absence")}.",
+                stringResource(R.string.backup_restored, tasksLabel(r.tasks), absencesLabel(r.absences)),
                 color = Ink,
                 fontWeight = FontWeight.Bold,
             )
             is ImportResult.Failure -> Text(
-                "Fichier refusé : ${r.message}. Vos données n'ont pas changé.",
+                stringResource(R.string.backup_refused, r.message),
                 color = MaterialTheme.colorScheme.error,
             )
             null -> Unit
@@ -100,24 +100,26 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
     }
 }
 
-private fun plural(n: Int, word: String) = "$n $word${if (n > 1) "s" else ""}"
+@Composable
+private fun tasksLabel(n: Int) = stringResource(if (n > 1) R.string.backup_task_many else R.string.backup_task_one, n)
+
+@Composable
+private fun absencesLabel(n: Int) = stringResource(if (n > 1) R.string.backup_absence_many else R.string.backup_absence_one, n)
 
 @Composable
 private fun ConfirmImportDialog(data: BackupData, importing: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Remplacer vos données ?") },
+        title = { Text(stringResource(R.string.backup_confirm_title)) },
         text = {
-            val from = data.exportedAt?.take(10)?.let { " du $it" } ?: ""
+            val from = data.exportedAt?.take(10)?.let { stringResource(R.string.backup_confirm_from, it) } ?: ""
             Text(
-                "La sauvegarde$from contient ${plural(data.activeTasks, "tâche")} et " +
-                    "${plural(data.absences.size, "absence")}. Toutes vos données actuelles seront " +
-                    "remplacées. Pensez à exporter d'abord si vous voulez les garder.",
+                stringResource(R.string.backup_confirm_text, from, tasksLabel(data.activeTasks), absencesLabel(data.absences.size)),
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = !importing) { Text("Remplacer") }
+            TextButton(onClick = onConfirm, enabled = !importing) { Text(stringResource(R.string.backup_replace)) }
         },
-        dismissButton = { TextButton(onClick = onCancel, enabled = !importing) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onCancel, enabled = !importing) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

@@ -27,9 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.ui.components.CategoryDialog
 import com.idoz.taskmanager.ui.components.CategoryShapeView
@@ -48,26 +50,26 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit) {
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp)) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text("‹ Retour") }
+        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.common_back)) }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
-                "Catégories",
+                stringResource(R.string.categories_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { editingId = NEW }) {
-                Text("+ Nouvelle catégorie", color = Ink, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.categories_new), color = Ink, fontWeight = FontWeight.Bold)
             }
         }
         Text(
-            "Regroupez vos tâches (par pièce, par thème…) pour vérifier d'un coup d'œil que rien n'est oublié.",
+            stringResource(R.string.categories_intro),
             color = Muted,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(vertical = 8.dp),
         )
         if (state.loaded && state.categories.isEmpty()) {
-            Text("Aucune catégorie pour l'instant.", color = Muted, modifier = Modifier.padding(vertical = 16.dp))
+            Text(stringResource(R.string.categories_none), color = Muted, modifier = Modifier.padding(vertical = 16.dp))
         }
         LazyColumn(
             contentPadding = PaddingValues(bottom = 24.dp),
@@ -102,13 +104,13 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit) {
             val count = state.taskCounts[id] ?: 0
             AlertDialog(
                 onDismissRequest = { deletingId = null },
-                title = { Text("Supprimer « ${category.name} » ?") },
+                title = { Text(stringResource(R.string.categories_delete_title, category.name)) },
                 text = {
                     Text(
                         when (count) {
-                            0 -> "Aucune tâche n'est dans cette catégorie."
-                            1 -> "Sa tâche passera dans « Sans catégorie » et gardera sa gommette."
-                            else -> "Ses $count tâches passeront dans « Sans catégorie » et garderont leur gommette."
+                            0 -> stringResource(R.string.categories_delete_empty)
+                            1 -> stringResource(R.string.categories_delete_one)
+                            else -> stringResource(R.string.categories_delete_many, count)
                         },
                     )
                 },
@@ -116,9 +118,9 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit) {
                     TextButton(onClick = {
                         viewModel.delete(id)
                         deletingId = null
-                    }) { Text("Supprimer") }
+                    }) { Text(stringResource(R.string.common_delete)) }
                 },
-                dismissButton = { TextButton(onClick = { deletingId = null }) { Text("Annuler") } },
+                dismissButton = { TextButton(onClick = { deletingId = null }) { Text(stringResource(R.string.common_cancel)) } },
             )
         }
     }
@@ -139,9 +141,9 @@ private fun CategoryRow(category: Category, tasks: Int, onClick: () -> Unit) {
                 Text(category.name, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     when (tasks) {
-                        0 -> "Aucune tâche"
-                        1 -> "1 tâche"
-                        else -> "$tasks tâches"
+                        0 -> stringResource(R.string.categories_tasks_none)
+                        1 -> stringResource(R.string.categories_tasks_one)
+                        else -> stringResource(R.string.categories_tasks_many, tasks)
                     },
                     color = Muted,
                     style = MaterialTheme.typography.bodySmall,

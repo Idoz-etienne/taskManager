@@ -70,4 +70,65 @@
     <string name="conflict_state_chosen">choisi</string>
     <string name="conflict_state_unavailable">indisponible</string>
     <string name="conflict_state_not_chosen">non choisi</string>
+
+    <!-- backup -->
+    <string name="backup_title">Sauvegarde</string>
+    <string name="backup_intro">Exportez vos tâches, leur historique, leurs catégories et vos absences dans un fichier JSON (non chiffré), à conserver hors du téléphone.</string>
+    <string name="backup_export">Exporter mes données</string>
+    <string name="backup_export_done">Export enregistré.</string>
+    <string name="backup_export_failed">Échec de l\'export : %1$s</string>
+    <string name="backup_restore">Restaurer</string>
+    <string name="backup_restore_intro">Restaurez un export (par exemple sur un nouveau téléphone). Les données actuelles seront remplacées, après confirmation.</string>
+    <string name="backup_import">Importer une sauvegarde</string>
+    <string name="backup_restored">Données restaurées : %1$s, %2$s.</string>
+    <string name="backup_refused">Fichier refusé : %1$s. Vos données n\'ont pas changé.</string>
+    <string name="backup_task_one">%1$d tâche</string>
+    <string name="backup_task_many">%1$d tâches</string>
+    <string name="backup_absence_one">%1$d absence</string>
+    <string name="backup_absence_many">%1$d absences</string>
+    <string name="backup_confirm_title">Remplacer vos données ?</string>
+    <string name="backup_confirm_text">La sauvegarde%1$s contient %2$s et %3$s. Toutes vos données actuelles seront remplacées. Pensez à exporter d\'abord si vous voulez les garder.</string>
+    <string name="backup_confirm_from">\u0020du %1$s</string>
+    <string name="backup_replace">Remplacer</string>
+
+    <!-- categories -->
+    <string name="categories_title">Catégories</string>
+    <string name="categories_new">+ Nouvelle catégorie</string>
+    <string name="categories_intro">Regroupez vos tâches (par pièce, par thème…) pour vérifier d\'un coup d\'œil que rien n\'est oublié.</string>
+    <string name="categories_none">Aucune catégorie pour l\'instant.</string>
+    <string name="categories_delete_title">Supprimer « %1$s » ?</string>
+    <string name="categories_delete_empty">Aucune tâche n\'est dans cette catégorie.</string>
+    <string name="categories_delete_one">Sa tâche passera dans « Sans catégorie » et gardera sa gommette.</string>
+    <string name="categories_delete_many">Ses %1$d tâches passeront dans « Sans catégorie » et garderont leur gommette.</string>
+    <string name="categories_tasks_none">Aucune tâche</string>
+    <string name="categories_tasks_one">1 tâche</string>
+    <string name="categories_tasks_many">%1$d tâches</string>
+
+    <!-- category -->
+    <string name="category_new">Nouvelle catégorie</string>
+    <string name="category_edit">Modifier la catégorie</string>
+    <string name="category_name">Nom de la catégorie</string>
+    <string name="category_name_hint">Ex. Cuisine</string>
+    <string name="category_name_empty">Donnez un nom à la catégorie.</string>
+    <string name="category_name_duplicate">Une catégorie porte déjà ce nom.</string>
+    <string name="category_shapes">Forme des gommettes</string>
+    <string name="category_shape">Forme %1$s</string>
+    <string name="category_shape_chosen">choisie</string>
+    <string name="category_shape_free">libre</string>
+    <string name="category_shape_propagation">Une nouvelle forme s\'applique aux tâches de la catégorie, sauf à celles dont vous avez changé la forme.</string>
+    <string name="category_delete">Supprimer la catégorie</string>
+
+    <!-- common -->
+    <string name="common_save">Enregistrer</string>
+
+    <!-- tasks -->
+    <string name="tasks_title">Mes tâches</string>
+    <string name="tasks_new">+ Nouvelle tâche</string>
+    <string name="tasks_search">Rechercher</string>
+    <string name="tasks_all_categories">Toutes catégories</string>
+    <string name="tasks_none">Aucune tâche pour l\'instant.</string>
+    <string name="tasks_no_match">Aucune tâche ne correspond.</string>
+    <string name="tasks_uncategorized">Sans catégorie</string>
+    <string name="tasks_section">%1$s (%2$d)</string>
+    <string name="tasks_firm_suffix">\u0020· date ferme</string>
 </resources>
