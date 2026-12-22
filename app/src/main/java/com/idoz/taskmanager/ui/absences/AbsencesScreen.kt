@@ -61,6 +61,7 @@ import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import kotlinx.coroutines.delay
+import com.idoz.taskmanager.ui.theme.palette
 
 /** Libellé d'une absence : « lun. 21 déc. – dim. 27 déc. · 7 jours ». */
 @Composable
@@ -166,14 +167,14 @@ fun AbsencesScreen(
         } else {
             Button(
                 onClick = viewModel::startEntry,
-                colors = ButtonDefaults.buttonColors(containerColor = Ink),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) { Text(stringResource(R.string.absences_new)) }
         }
         Spacer(Modifier.height(4.dp))
         Text(
             stringResource(R.string.absences_intro),
-            color = Muted,
+            color = palette.muted,
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -187,11 +188,11 @@ fun AbsencesScreen(
                     n > 1 -> stringResource(R.string.absences_folded_many, n)
                     else -> stringResource(R.string.absences_folded_one, n)
                 },
-                color = Muted,
+                color = palette.muted,
                 modifier = Modifier.testTag(TAG_FOLDED),
             )
         }
-        if (!entering && state.loaded && state.shown.isEmpty()) Text(stringResource(R.string.absences_none), color = Muted)
+        if (!entering && state.loaded && state.shown.isEmpty()) Text(stringResource(R.string.absences_none), color = palette.muted)
         if (!entering) state.shown.forEach { row ->
             AbsenceCard(row, onEdit = { viewModel.startEdit(row.absence) }, onDelete = { confirmDelete = row.absence.id }, onOpenConflicts)
         }
@@ -252,7 +253,7 @@ fun AbsencesScreen(
 @Composable
 private fun AbsenceCard(row: AbsenceRow, onEdit: () -> Unit, onDelete: () -> Unit, onOpenConflicts: () -> Unit) {
     val a = row.absence
-    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp) {
+    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -268,14 +269,14 @@ private fun AbsenceCard(row: AbsenceRow, onEdit: () -> Unit, onDelete: () -> Uni
                 TextButton(
                     onClick = onDelete,
                     modifier = Modifier.semantics { contentDescription = deleteLabel },
-                ) { Text("✕", color = Muted) }
+                ) { Text("✕", color = palette.muted) }
             }
             Text(a.periodLabel(), style = MaterialTheme.typography.bodyMedium)
             if (row.conflicts > 0) {
                 TextButton(onClick = onOpenConflicts) {
                     Text(
                         if (row.conflicts == 1) stringResource(R.string.conflicts_count_one) else stringResource(R.string.conflicts_count_many, row.conflicts),
-                        color = Color(0xFF8A3E1E),
+                        color = if (palette.dark) Color(0xFFF2B48F) else Color(0xFF8A3E1E),
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -296,7 +297,7 @@ private fun AbsenceFormCard(
     onFocus: () -> Unit = {},
     nameModifier: Modifier = Modifier,
 ) {
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), color = palette.card, shadowElevation = 2.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 stringResource(if (form.editingId == null) R.string.absences_new else R.string.absences_edit),
@@ -314,7 +315,7 @@ private fun AbsenceFormCard(
                 modifier = Modifier.fillMaxWidth().then(nameModifier).onFocusChanged { if (it.isFocused) onFocus() },
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.absences_dates), style = MaterialTheme.typography.labelLarge, color = Muted)
+                Text(stringResource(R.string.absences_dates), style = MaterialTheme.typography.labelLarge, color = palette.muted)
                 OutlinedButton(onClick = onPickRange, modifier = Modifier.fillMaxWidth()) {
                     Text(rangeLabel(form.start, form.end), maxLines = 1)
                 }
@@ -333,7 +334,7 @@ private fun AbsenceFormCard(
             Button(
                 onClick = onSave,
                 enabled = !saving,
-                colors = ButtonDefaults.buttonColors(containerColor = Ink),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) { Text(stringResource(if (form.editingId == null) R.string.absences_add else R.string.absences_save)) }
             if (form.editingId != null) {

@@ -30,6 +30,7 @@ import com.idoz.taskmanager.R
 import com.idoz.taskmanager.data.BackupData
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
+import com.idoz.taskmanager.ui.theme.palette
 
 @Composable
 fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
@@ -52,16 +53,16 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
             stringResource(R.string.backup_intro),
-            color = Muted,
+            color = palette.muted,
         )
         Button(
             onClick = { exportLauncher.launch(viewModel.suggestedFileName()) },
             enabled = !state.exporting && !state.importing,
-            colors = ButtonDefaults.buttonColors(containerColor = Ink),
+            colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text(stringResource(R.string.backup_export)) }
         when (val r = state.result) {
-            ExportResult.Success -> Text(stringResource(R.string.backup_export_done), color = Ink, fontWeight = FontWeight.Bold)
+            ExportResult.Success -> Text(stringResource(R.string.backup_export_done), color = palette.ink, fontWeight = FontWeight.Bold)
             is ExportResult.Failure -> Text(stringResource(R.string.backup_export_failed, r.message), color = MaterialTheme.colorScheme.error)
             null -> Unit
         }
@@ -69,7 +70,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         Text(stringResource(R.string.backup_restore), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
             stringResource(R.string.backup_restore_intro),
-            color = Muted,
+            color = palette.muted,
         )
         OutlinedButton(
             onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) },
@@ -79,7 +80,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         when (val r = state.importResult) {
             is ImportResult.Success -> Text(
                 stringResource(R.string.backup_restored, tasksLabel(r.tasks), absencesLabel(r.absences)),
-                color = Ink,
+                color = palette.ink,
                 fontWeight = FontWeight.Bold,
             )
             is ImportResult.Failure -> Text(

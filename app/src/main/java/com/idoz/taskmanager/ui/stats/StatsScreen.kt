@@ -51,6 +51,8 @@ import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.toColor
 import java.time.format.DateTimeFormatter
+import com.idoz.taskmanager.ui.theme.palette
+import androidx.compose.runtime.ReadOnlyComposable
 
 const val TAG_STATS_TOTAL = "stats_total"
 const val TAG_STATS_WEEK = "stats_week"
@@ -61,7 +63,8 @@ const val TAG_STATS_ABSENCE = "stats_bar_absence"
 const val TAG_STATS_MOMENT = "stats_moment"
 
 private val BarColor = StickerColor.BLUE.toColor()
-private val TrackColor = Color(0xFFF0F0EC)
+private val TrackColor: Color
+    @Composable @ReadOnlyComposable get() = palette.chip
 private val BarHeight = 96.dp
 private val weekLabel = DateTimeFormatter.ofPattern("d/MM")
 
@@ -98,7 +101,7 @@ fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit) {
                             if (c.category != null) {
                                 CategoryShapeView(c.category!!.shape, size = 20.dp)
                             } else {
-                                Box(Modifier.size(20.dp).padding(5.dp).clip(CircleShape).background(Muted.copy(alpha = 0.4f)))
+                                Box(Modifier.size(20.dp).padding(5.dp).clip(CircleShape).background(palette.muted.copy(alpha = 0.4f)))
                             }
                         },
                         label = c.category?.name ?: stringResource(R.string.tasks_uncategorized),
@@ -121,13 +124,13 @@ fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun Hero(total: Int) {
-    Surface(shape = RoundedCornerShape(18.dp), color = Color.White, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(18.dp), color = palette.card, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp)) {
             Text(
                 total.toString(),
                 fontSize = 56.sp,
                 fontWeight = FontWeight.Bold,
-                color = Ink,
+                color = palette.ink,
                 modifier = Modifier.testTag(TAG_STATS_TOTAL),
             )
             Text(
@@ -136,7 +139,7 @@ private fun Hero(total: Int) {
                     1 -> stringResource(R.string.stats_total_one)
                     else -> stringResource(R.string.stats_total_many)
                 },
-                color = Muted,
+                color = palette.muted,
                 textAlign = TextAlign.Center,
             )
         }
@@ -146,23 +149,23 @@ private fun Hero(total: Int) {
 @Composable
 private fun Counter(label: String, value: Int, tag: String, modifier: Modifier) {
     val description = stringResource(R.string.stats_counter_desc, label, value)
-    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp, modifier = modifier) {
+    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp, modifier = modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 12.dp)) {
             Text(
                 value.toString(),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Ink,
+                color = palette.ink,
                 modifier = Modifier.testTag(tag).semantics { contentDescription = description },
             )
-            Text(label, color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text(label, color = palette.muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 @Composable
 private fun Card(title: String, content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             content()
@@ -187,7 +190,7 @@ private fun Bars(weeks: List<WeekBar>) {
                 w.done,
             ) + if (w.absentDays > 0) stringResource(R.string.stats_week_absence, w.absentDays) else ""
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                Text(w.done.toString(), style = MaterialTheme.typography.labelSmall, color = if (w.done == 0) Muted else Ink)
+                Text(w.done.toString(), style = MaterialTheme.typography.labelSmall, color = if (w.done == 0) palette.muted else palette.ink)
                 Box(
                     contentAlignment = Alignment.BottomCenter,
                     modifier = Modifier
@@ -221,7 +224,7 @@ private fun Bars(weeks: List<WeekBar>) {
                 Text(
                     if (current) stringResource(R.string.stats_current_week) else w.weekStart.format(weekLabel),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Muted,
+                    color = palette.muted,
                     maxLines = 1,
                     fontSize = 9.sp,
                 )
@@ -232,7 +235,7 @@ private fun Bars(weeks: List<WeekBar>) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HatchSwatch(Hatch.SLASH)
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.stats_absence_days), color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.stats_absence_days), color = palette.muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -243,7 +246,7 @@ private fun Line(icon: @Composable () -> Unit, label: String, count: Int, unit: 
         icon()
         Spacer(Modifier.width(12.dp))
         Text(label, modifier = Modifier.weight(1f), maxLines = 1)
-        Text(if (unit) stringResource(R.string.stats_times, count) else count.toString(), fontWeight = FontWeight.Bold, color = Ink)
+        Text(if (unit) stringResource(R.string.stats_times, count) else count.toString(), fontWeight = FontWeight.Bold, color = palette.ink)
     }
 }
 
@@ -257,7 +260,7 @@ private fun Moment(s: StatsSummary) {
             val n = s.tasksBeforeMoment
             stringResource(if (n > 1) R.string.stats_moment_wait_many else R.string.stats_moment_wait_one, n)
         },
-        color = if (moment != null) Ink else Muted,
+        color = if (moment != null) palette.ink else palette.muted,
         modifier = Modifier.testTag(TAG_STATS_MOMENT),
     )
 }
