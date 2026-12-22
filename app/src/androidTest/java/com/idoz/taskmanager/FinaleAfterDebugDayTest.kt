@@ -5,6 +5,7 @@ import android.provider.Settings
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -76,7 +77,11 @@ class FinaleAfterDebugDayTest {
         while (Settings.Global.getFloat(app.contentResolver, key, 1f) != scale && System.currentTimeMillis() < end) Thread.sleep(50)
     }
 
-    private fun tap(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
+    /** Les Outils de test désactivent leurs boutons le temps de l'action précédente : attendre avant de toucher. */
+    private fun tap(label: String) {
+        compose.waitUntilAtLeastOneExists(hasText(label) and isEnabled(), 10_000)
+        compose.onNodeWithText(label).performScrollTo().performClick()
+    }
 
     private fun shown(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
 
@@ -118,6 +123,7 @@ class FinaleAfterDebugDayTest {
         tools = ActivityScenario.launch(DebugToolsActivity::class.java)
         compose.waitUntilAtLeastOneExists(hasText("Outils de test"), 5_000)
         tap("Palier 8")
+        compose.waitUntilAtLeastOneExists(hasText("Palier forcé : 8"), 5_000)
         val names = listOf("Balai", "Poubelles", "Courses", "Lessive")
         names.forEachIndexed { i, name ->
             runBlocking { repository.createTask(name, Schedule.Fixed(clock.today())) }
