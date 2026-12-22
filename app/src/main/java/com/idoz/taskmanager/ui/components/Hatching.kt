@@ -2,6 +2,7 @@ package com.idoz.taskmanager.ui.components
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -85,7 +86,9 @@ fun HatchSwatch(hatch: Hatch, modifier: Modifier = Modifier) {
         modifier
             .size(width = 26.dp, height = 16.dp)
             .clip(shape)
-            .border(1.dp, if (LocalPalette.current.dark) LocalPalette.current.muted else Color(0xFFD5D6D2), shape)
+            // Même couleur que les hachures (retour du 22 déc.) ; la marge évite qu'elles se superposent au contour.
+            .border(1.dp, LocalPalette.current.hatch, shape)
+            .padding(1.dp)
             .hatched(hatch),
     )
 }
