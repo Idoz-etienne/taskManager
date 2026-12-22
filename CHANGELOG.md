@@ -2,6 +2,15 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.14.2] – retours de test sur l'éclat
+
+**Nouveau**
+- **Décor (palier 15)** : il reste toujours derrière. Champs, boutons et puces ont un fond plein sur tous les écrans, et les réglages d'une nouvelle tâche sont posés sur des blocs.
+- **Accueil** : la couleur de l'en-tête ne bouge plus quand on fait défiler, comme le décor du bas.
+- « Collines » s'appelle « Vagues » dans Réglages. Votre choix est gardé.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
+
 ## [1.14.1] – retours de test (tâches, mode sombre)
 
 **Nouveau**

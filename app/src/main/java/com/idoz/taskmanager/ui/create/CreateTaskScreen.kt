@@ -24,7 +24,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -63,6 +62,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.ui.components.mainButtonColors
+import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.history.HistoryButton
@@ -156,6 +157,7 @@ fun CreateTaskScreen(
 
             val nameField: @Composable () -> Unit = {
                 OutlinedTextField(
+                    colors = opaqueFieldColors(),
                     value = state.name,
                     onValueChange = viewModel::onNameChange,
                     label = { Text(stringResource(R.string.form_name)) },
@@ -218,7 +220,7 @@ fun CreateTaskScreen(
                         errorDay = if (state.isSlot) state.pick.end else state.pick.start,
                         tip = tip,
                     )
-                    Row(verticalAlignment = Alignment.Top) {
+                    Row(verticalAlignment = Alignment.Top, modifier = if (state.isEditing) Modifier else Modifier.overDecor()) {
                         Column(Modifier.weight(1f)) {
                             Text(FormTexts.summaryTitle(state.pick, state.today), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                             Text(FormTexts.summarySub(state.pick), color = palette.muted, fontSize = 13.sp)
@@ -261,12 +263,14 @@ fun CreateTaskScreen(
             } else {
                 nameField()
 
-                CategoryField(
-                    categories = categories,
-                    selected = state.categoryId,
-                    onSelect = viewModel::onCategoryChange,
-                    onNew = { newCategory = true },
-                )
+                Box(Modifier.overDecor()) {
+                    CategoryField(
+                        categories = categories,
+                        selected = state.categoryId,
+                        onSelect = viewModel::onCategoryChange,
+                        onNew = { newCategory = true },
+                    )
+                }
 
                 dateSection()
 
@@ -276,7 +280,7 @@ fun CreateTaskScreen(
                 }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.alpha(if (state.hasDate) 1f else 0.45f),
+                    modifier = Modifier.overDecor().alpha(if (state.hasDate) 1f else 0.45f),
                 ) {
                     RepetitionField(state, viewModel, enabled = state.hasDate)
                     if (state.isFixed) FirmDateRow(firm = state.firm, onChange = viewModel::onFirmChange)
@@ -314,7 +318,7 @@ fun CreateTaskScreen(
                 val shown = state.sticker ?: nextSticker?.sticker
                 if (shown != null) {
                     val category = categories.firstOrNull { it.id == state.categoryId }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.overDecor()) {
                         StickerView(shown, size = 28.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -347,7 +351,7 @@ fun CreateTaskScreen(
                 Button(
                     onClick = viewModel::save,
                     enabled = state.canSave,
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
+                    colors = mainButtonColors(),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) { Text(stringResource(R.string.common_save)) }
             } else {

@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.ActivityFormat
@@ -124,7 +125,7 @@ internal fun ActivityField(state: CreateTaskUiState, viewModel: CreateTaskViewMo
             ActivityMode.PAUSE -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.edit_activity_resume), fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = { picking = true }) {
+                    OutlinedButton(colors = opaqueOutlinedButtonColors(), onClick = { picking = true }) {
                         Text(state.resumeOn?.let { ActivityFormat.resume(it) } ?: stringResource(R.string.edit_activity_pick_date), color = palette.ink)
                     }
                 }

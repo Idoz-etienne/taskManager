@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,6 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.ui.components.mainButtonColors
+import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.data.BackupData
 import com.idoz.taskmanager.ui.theme.Ink
@@ -58,7 +59,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         Button(
             onClick = { exportLauncher.launch(viewModel.suggestedFileName()) },
             enabled = !state.exporting && !state.importing,
-            colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
+            colors = mainButtonColors(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text(stringResource(R.string.backup_export)) }
         when (val r = state.result) {
@@ -73,6 +74,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
             color = palette.muted,
         )
         OutlinedButton(
+            colors = opaqueOutlinedButtonColors(),
             onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) },
             enabled = !state.exporting && !state.importing,
             modifier = Modifier.fillMaxWidth().height(52.dp),

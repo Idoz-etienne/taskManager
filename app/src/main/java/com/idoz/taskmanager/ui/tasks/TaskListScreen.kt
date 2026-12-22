@@ -1,5 +1,6 @@
 package com.idoz.taskmanager.ui.tasks
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.idoz.taskmanager.ui.components.opaqueChipColors
+import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.ui.ActivityFormat
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -71,6 +74,7 @@ fun TaskListScreen(
         }
         Spacer(Modifier.width(8.dp))
         OutlinedTextField(
+            colors = opaqueFieldColors(),
             value = state.query,
             onValueChange = viewModel::onQueryChange,
             label = { Text(stringResource(R.string.tasks_search)) },
@@ -83,6 +87,7 @@ fun TaskListScreen(
         ) {
             TaskFilter.entries.forEach { f ->
                 FilterChip(
+                    colors = opaqueChipColors(),
                     selected = state.filter == f,
                     onClick = { viewModel.onFilterChange(f) },
                     label = { Text(f.label) },
@@ -96,12 +101,14 @@ fun TaskListScreen(
                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
             ) {
                 FilterChip(
+                    colors = opaqueChipColors(),
                     selected = state.categoryFilter == CategoryFilter.All,
                     onClick = { viewModel.onCategoryFilterChange(CategoryFilter.All) },
                     label = { Text(stringResource(R.string.tasks_all_categories)) },
                 )
                 state.categories.forEach { c ->
                     FilterChip(
+                        colors = opaqueChipColors(),
                         selected = state.categoryFilter == CategoryFilter.Of(c.id),
                         onClick = { viewModel.onCategoryFilterChange(CategoryFilter.Of(c.id)) },
                         label = { Text(c.name) },
@@ -109,6 +116,7 @@ fun TaskListScreen(
                     )
                 }
                 FilterChip(
+                    colors = opaqueChipColors(),
                     selected = state.categoryFilter == CategoryFilter.Uncategorized,
                     onClick = { viewModel.onCategoryFilterChange(CategoryFilter.Uncategorized) },
                     label = { Text(stringResource(R.string.tasks_uncategorized)) },
@@ -160,7 +168,7 @@ private fun TaskRow(task: Task, today: java.time.LocalDate?, onClick: () -> Unit
         shape = RoundedCornerShape(14.dp),
         color = palette.card,
         shadowElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth().alpha(if (dormant) 0.55f else 1f).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, RoundedCornerShape(14.dp)).alpha(if (dormant) 0.55f else 1f).clickable(onClick = onClick),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
             StickerView(task.sticker, size = 22.dp)

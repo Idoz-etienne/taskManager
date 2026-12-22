@@ -207,13 +207,13 @@
     <string name="settings_color">Couleur</string>
     <string name="settings_color_named">Couleur %1$s</string>
     <string name="settings_background">Fond du bas de l\'accueil</string>
-    <string name="settings_background_hills">Collines</string>
+    <string name="settings_background_hills">Vagues</string>
     <string name="settings_background_stickers">Gommettes</string>
     <string name="settings_background_named">Fond %1$s</string>
     <string name="settings_finale">Fin de journée</string>
     <string name="settings_finale_help">L\'animation de l\'accueil quand tout est fait.</string>
     <string name="settings_finale_stickers">Pluie de gommettes</string>
-    <string name="settings_finale_hills">Collines</string>
+    <string name="settings_finale_hills">Vagues</string>
     <string name="settings_finale_sun">Petit soleil</string>
     <string name="settings_finale_none">Aucune</string>
     <string name="settings_sparks">Étincelles</string>

@@ -52,7 +52,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.R
@@ -171,27 +170,24 @@ fun rememberEclatArrival(arrivals: Set<EclatElement>, blocked: Boolean, onPlayed
 }
 
 /**
- * Bande d'en-tête teintée (éclat 2) : pleine largeur et jusqu'en haut de l'écran (variante B
- * validée). Dessinée derrière le premier élément de l'accueil, au-delà de ses marges ([sides],
- * [top]) ; vers le bas, elle descend de [bottom] px (incrément 13, FIN-01 : jusqu'au milieu du
- * sélecteur Semaine / Mois). Le reflet la traverse à l'arrivée de l'éclat.
+ * Bande d'en-tête teintée (éclat 2) : pleine largeur, du haut de l'écran jusqu'à [bottom] px
+ * (incrément 13, FIN-01 : milieu du sélecteur Semaine / Mois). Fixe derrière l'accueil, comme le
+ * fond du bas (retour du 22 déc.). Le reflet la traverse à l'arrivée de l'éclat.
  */
 fun Modifier.headerBand(
     color: Color,
     alpha: () -> Float,
     sheen: () -> Float,
-    sides: Dp,
-    top: Dp,
     bottom: () -> Float,
     /** Couleur du motif (palier 9), ou null. */
     motif: Color? = null,
     motifSeconds: () -> Float = { 0f },
 ): Modifier =
     drawBehind {
-        val left = -sides.toPx()
-        val t = -top.toPx()
-        val w = size.width + 2 * sides.toPx()
-        val h = size.height + top.toPx() + bottom()
+        val left = 0f
+        val t = 0f
+        val w = size.width
+        val h = bottom()
         drawRect(color.copy(alpha = alpha()), topLeft = Offset(left, t), size = Size(w, h))
         if (motif != null) drawMotif(motif, left, t, w, h, motifSeconds())
         val p = sheen()
