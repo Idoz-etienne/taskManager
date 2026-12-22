@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
 import com.idoz.taskmanager.core.OccurrenceStatus
+import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.ui.home.HomeUiState
 import com.idoz.taskmanager.ui.home.HomeViewModel
 import androidx.lifecycle.viewModelScope
@@ -88,6 +89,26 @@ class HomeViewModelTest {
         vm.undoDone(id)
         val back = awaitState { it.todayItems.isNotEmpty() }
         assertEquals(OccurrenceStatus.TODO, back.days[1].entries.single().status)
+    }
+
+    /** 1.9.0 : « Tout est fait » seulement quand la dernière tâche prévue est faite ; annuler la retire. */
+    @Test
+    fun `tout est fait - apres la derniere coche, avec les taches faites aujourd'hui`() {
+        // Heure de réalisation au jour de la démo (l'horloge de TestEnv répond 1970).
+        val repo = TaskRepository(env.db, env.clock)
+        runBlocking {
+            repo.createOneOffTask("Payer le loyer", DEMO_DAY)
+            repo.createOneOffTask("Arroser", DEMO_DAY)
+        }
+        val (first, second) = awaitState { it.todayItems.size == 2 }.todayItems.map { it.occurrenceId }
+        runBlocking { repo.markDone(first) }
+        assertEquals(false, awaitState { it.todayItems.size == 1 }.allDone)
+        runBlocking { repo.markDone(second) }
+        val done = awaitState { it.allDone && it.doneToday.size == 2 }
+        assertTrue(done.todayItems.isEmpty())
+        assertTrue(done.doneToday.all { it.doneDay == DEMO_DAY && it.doneAt != null })
+        runBlocking { repo.undoDone(second) }
+        awaitState { !it.allDone && it.todayItems.size == 1 && it.doneToday.size == 1 }
     }
 
     @Test

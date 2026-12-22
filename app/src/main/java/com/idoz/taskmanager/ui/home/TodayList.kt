@@ -1,6 +1,7 @@
 package com.idoz.taskmanager.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,14 +22,18 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.DelayEngine
+import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.StickerOutline
 import com.idoz.taskmanager.ui.components.StickerView
@@ -36,6 +41,51 @@ import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.DoneGreen
 import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.Muted
+
+const val TAG_HOME_LIST = "home_list"
+const val TAG_ALL_DONE = "home_all_done"
+const val TAG_DONE_TODAY = "home_done_today"
+
+/** Carte « Tout est fait pour aujourd'hui. » (maquette des paliers 7 à 16, B1) : texte seul, pour tous. */
+@Composable
+internal fun AllDoneCard() {
+    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp, modifier = Modifier.testTag(TAG_ALL_DONE)) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
+        ) {
+            Text(
+                stringResource(R.string.home_all_done),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(stringResource(R.string.home_all_done_detail), color = palette.muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Une tâche de « Fait aujourd'hui » : estompée, gommette verte, heure ; rien à glisser. */
+@Composable
+internal fun DoneTodayRow(item: OccurrenceView) {
+    Surface(shape = RoundedCornerShape(14.dp), color = palette.card, modifier = Modifier.alpha(0.55f).testTag(TAG_DONE_TODAY)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            StickerView(item.sticker, size = 22.dp, status = OccurrenceStatus.DONE)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.taskName, style = MaterialTheme.typography.bodyLarge)
+                item.doneAt?.let { at ->
+                    val text = if (item.caughtUpAt != null) R.string.home_caught_up_at else R.string.home_done_at
+                    Text(stringResource(text, at.toLocalTime().hourLabel()), color = palette.muted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

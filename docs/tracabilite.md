@@ -410,3 +410,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `core` `BadgeEngineTest` | R31 : 4 rattrapées = pas encore, 5 = gagné ; compte au jour du rattrapage (série de janvier) ; date du gain ; tiré seulement après un 1er rattrapage ; atteignabilité en septembre ; catalogue de 51 badges |
 | `app` `r31.BadgeAssetsTest` | Chaque badge du catalogue a ses images et son animation ; R31 a ses 3 calques |
 | M94 (manuel) | Rendu réel du badge et de son animation |
+
+## « Tout est fait pour aujourd'hui » (1.9.0)
+
+| Test | Couvre |
+|---|---|
+| `core` `DayDoneTest` | Règle : au moins une tâche prévue, toutes faites ; annulée ignorée ; créneau : jour fixé seulement ; créneau restant qui peut attendre, au dernier jour, en retard |
+| `app` `ui.HomeViewModelTest` (tout est fait) | Carte après la dernière coche seulement, tâches faites du jour, « Annuler » retire la carte |
+| `AllDoneScenarioTest` | Carte et « Faite à 9 h 12 » sur l'accueil ; créneau en cours proposé dessous |
+| M95 (manuel) | Rendu réel, clair et sombre |

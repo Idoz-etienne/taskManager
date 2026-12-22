@@ -149,7 +149,7 @@ fun HomeScreen(
         val density = androidx.compose.ui.platform.LocalDensity.current
         val fallback = with(density) { 12.dp.toPx() }
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().testTag(TAG_HOME_LIST),
             // Marges intérieures (et non `padding`) : la bande d'en-tête peut monter jusqu'en haut de l'écran.
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top, bottom = padding.calculateBottomPadding() + 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -264,9 +264,18 @@ fun HomeScreen(
                     )
                 }
             }
-            item {
+            // « Tout est fait » (1.9.0) : la carte remplace la liste du jour ; un créneau en cours, qui
+            // peut attendre, reste proposé dessous sans être présenté comme « à faire aujourd'hui ».
+            if (state.allDone) {
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    AllDoneCard()
+                }
+            }
+            if (!state.allDone || state.todayItems.isNotEmpty()) item {
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.home_today_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                val title = if (state.allDone) R.string.home_open_slots_title else R.string.home_today_title
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             if (state.absentToday.isNotEmpty()) {
                 item {
@@ -277,7 +286,7 @@ fun HomeScreen(
                     )
                 }
             }
-            if (state.loaded && state.todayItems.isEmpty()) {
+            if (state.loaded && state.todayItems.isEmpty() && !state.allDone) {
                 item {
                     Text(
                         if (state.absentToday.isNotEmpty()) {
@@ -308,6 +317,13 @@ fun HomeScreen(
                         }
                     },
                 )
+            }
+            if (state.allDone && state.doneToday.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.home_done_today_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                items(state.doneToday, key = { "faite-${it.occurrenceId}" }) { DoneTodayRow(it) }
             }
         }
         }

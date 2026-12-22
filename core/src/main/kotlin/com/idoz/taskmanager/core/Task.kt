@@ -123,6 +123,8 @@ data class OccurrenceView(
     val missedOn: LocalDate? = null,
     /** Heure du rattrapage d'une manquée (RAT-01) ; null si elle n'a pas été rattrapée. */
     val caughtUpAt: java.time.LocalDateTime? = null,
+    /** Heure de réalisation (« Fait aujourd'hui ») ; null si elle n'est pas faite. */
+    val doneAt: java.time.LocalDateTime? = null,
 ) {
     /** Dernier jour de rattrapage d'une manquée (RAT-02). */
     val catchUpUntil: LocalDate?
