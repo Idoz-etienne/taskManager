@@ -150,7 +150,7 @@ object BadgeEngine {
             "S08", "S09" -> daysAllDone(c, year)
             "S10" -> rs.filter { it.task?.recurring == true }.map { it.occ.taskId }.distinct().size
             "S11", "R29" -> returns(c, year)
-            "S12" -> rs.map { (it.plannedDay.monthValue - 1) / 3 }.distinct().size
+            "S12" -> rs.map { season(it.plannedDay) }.distinct().size
             "R01" -> rs.count { r -> r.ideal || c.afterMissed(r.doneDay) }
             "R02" -> rs.count { it.task?.slot == true && (it.ideal || it.doneDay == it.occ.endDate) }
             "R03" -> rs.count { it.ideal || it.doneDay.isBefore(it.occ.date) }
@@ -158,7 +158,9 @@ object BadgeEngine {
                 c.tasks[it.taskId]?.slot == true && it.status != OccurrenceStatus.CANCELLED &&
                     (it.pinnedDate?.year == year || (it.ideal && it.date.year == year))
             }
-            "R05" -> rs.count { it.occ.alreadyDone || (it.ideal && it.task.flexible) }
+            // « Déjà faite » de la notification, ou coche depuis un jour passé du calendrier (décision
+            // du 22 déc.) : toute tâche peut le faire, R05 n'est plus exclu du tirage.
+            "R05" -> rs.count { it.occ.alreadyDone || it.ideal }
             "R06" -> rs.groupingBy { it.plannedDay }.eachCount().values.maxOrNull() ?: 0
             "R07" -> weeksAllDone(c, year)
             "R08" -> rs.filter { it.task?.weekly == true }.groupingBy { it.occ.taskId }.eachCount().values.maxOrNull() ?: 0
@@ -198,6 +200,25 @@ object BadgeEngine {
     private val TWENTY = LocalTime.of(20, 0)
     private val SPRING_START = MonthDay.of(3, 20)
     private val SPRING_END = MonthDay.of(6, 20)
+
+    /**
+     * Saison astronomique (S12, décision du 22 déc.) : printemps à partir du 20 mars, été du
+     * 21 juin, automne du 22 septembre, hiver du 21 décembre (et jusqu'au 19 mars).
+     */
+    internal fun season(day: LocalDate): Int {
+        val md = MonthDay.from(day)
+        return when {
+            md < SPRING_START -> 0
+            md < SUMMER_START -> 1
+            md < AUTUMN_START -> 2
+            md < WINTER_START -> 3
+            else -> 0
+        }
+    }
+
+    private val SUMMER_START = MonthDay.of(6, 21)
+    private val AUTUMN_START = MonthDay.of(9, 22)
+    private val WINTER_START = MonthDay.of(12, 21)
 
     /** Occurrences qui comptent pour les « tout est fait » : ni annulées. */
     private fun counted(c: Ctx) = c.h.occurrences.filter { it.status != OccurrenceStatus.CANCELLED }

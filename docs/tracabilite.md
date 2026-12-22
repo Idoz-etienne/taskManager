@@ -360,3 +360,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `EditBlocksScenarioTest` | Date ferme enregistrée + barre, « Annuler » ; nom vide refusé puis nom enregistré ; plus d'« Enregistrer » |
 | `Increment2ScenarioTest`, `PastDateScenarioTest` | Modification sans « Enregistrer » (barre puis Retour) |
 | M89 (manuel) | Clavier réel, barre 5 s, Retour système |
+
+## Badges R05 et S12 (1.3.1)
+
+| Test | Couvre |
+|---|---|
+| `core` `BadgeEngineTest` (R05, S12) | R05 tirable sans date flexible ; S12 sur les dates de bascule des saisons |
+| `app` `BadgeRepositoryTest.coche_depuis_un_jour_passe_compte_pour_deja_fait_R05` | Coche d'un jour passé : `already_done`, compte pour R05 ; coche du jour : non |
+| M90 (manuel) | Coche depuis un jour passé sur le téléphone |
