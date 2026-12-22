@@ -1,6 +1,7 @@
 package com.idoz.taskmanager
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -19,13 +20,21 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.FixedClock
 import com.idoz.taskmanager.core.Schedule
+import com.idoz.taskmanager.core.SparkChoice
+import com.idoz.taskmanager.core.SparkColor
+import com.idoz.taskmanager.core.SparkShape
+import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.ui.home.TAG_ALL_DONE
 import com.idoz.taskmanager.ui.home.TAG_FINALE
 import com.idoz.taskmanager.ui.home.TAG_SPARKS
+import com.idoz.taskmanager.ui.settings.TAG_ECLAT_LEVEL
 import com.idoz.taskmanager.ui.settings.TAG_ECLAT_SWITCH
 import com.idoz.taskmanager.ui.settings.finaleTag
+import com.idoz.taskmanager.ui.settings.sparkColorTag
+import com.idoz.taskmanager.ui.settings.sparkShapeTag
+import com.idoz.taskmanager.ui.settings.sparkStickerTag
 import com.idoz.taskmanager.ui.stats.TAG_DETAIL_PERIOD
 import com.idoz.taskmanager.ui.stats.TAG_STATS_TOTAL
 import kotlinx.coroutines.flow.first
@@ -171,5 +180,32 @@ class EclatPaliersScenarioTest {
         launchAt(7)
         openSettings()
         compose.onNodeWithTag(finaleTag(EclatFinale.NONE)).assertDoesNotExist()
+    }
+
+    /** Paliers 9 à 12 : l'accueil s'ouvre et se coche ; étincelles réglables dès le palier 11. */
+    @Test
+    fun palier_12_accueil_et_choix_des_etincelles() {
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
+        launchAt(12)
+        waitForText("Balai")
+        openSettings()
+        compose.onNodeWithTag(TAG_ECLAT_LEVEL).assertTextContains("Éclat 8", substring = true)
+        compose.onNodeWithTag(sparkStickerTag(StickerShape.HEART)).performScrollTo().performClick()
+        compose.waitUntil(5_000) { app.settings.sparks.value.shape == SparkShape.STICKER }
+        compose.onNodeWithTag(sparkColorTag(SparkColor.TASK)).performScrollTo().performClick()
+        compose.waitUntil(5_000) { app.settings.sparks.value == SparkChoice(SparkShape.STICKER, StickerShape.HEART, SparkColor.TASK) }
+        compose.onNodeWithTag(sparkShapeTag(SparkShape.TASK)).performScrollTo().performClick()
+        compose.waitUntil(5_000) { app.settings.sparks.value.shape == SparkShape.TASK }
+        compose.onNodeWithText("‹ Retour").performScrollTo().performClick()
+        waitForText("Balai")
+        compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
+        waitForTag(TAG_ALL_DONE)
+    }
+
+    @Test
+    fun palier_10_pas_de_choix_des_etincelles() {
+        launchAt(10)
+        openSettings()
+        compose.onNodeWithTag(sparkColorTag(SparkColor.TASK)).assertDoesNotExist()
     }
 }

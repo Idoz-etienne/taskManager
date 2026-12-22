@@ -319,3 +319,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 ## 1.12.0 : animation de fin de journée (éclat, palier 8)
 
 - `core` : `EclatFinale` ; `app` : `Finale.kt`. Le jour joué est retenu dans les réglages (non exporté) ; l'animation attend 0,9 s, la fermeture d'une popin de badge et l'arrivée d'un nouvel éclat.
+
+## 1.13.0 : éclat, paliers 9 à 12
+
+- `core` : `SparkChoice` (forme, gommette, couleur). `app` : motif dessiné dans `headerBand`, `Palette.tint(…, vivid)`, `rememberStickerSheen`. Le décor sombre des paliers 9 et 10 est déduit des couleurs claires, sans maquette.

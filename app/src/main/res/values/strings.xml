@@ -216,6 +216,12 @@
     <string name="settings_finale_hills">Collines</string>
     <string name="settings_finale_sun">Petit soleil</string>
     <string name="settings_finale_none">Aucune</string>
+    <string name="settings_sparks">Étincelles</string>
+    <string name="settings_sparks_star">Étoile</string>
+    <string name="settings_sparks_task">De la tâche</string>
+    <string name="settings_sparks_gold">Dorée</string>
+    <string name="settings_sparks_shape_named">Forme des étincelles : %1$s</string>
+    <string name="settings_sparks_color_named">Couleur des étincelles : %1$s</string>
     <string name="settings_tint">Teinte de l\'en-tête</string>
     <string name="settings_tint_named">Teinte %1$s</string>
     <string name="settings_badge_one">%1$d badge</string>

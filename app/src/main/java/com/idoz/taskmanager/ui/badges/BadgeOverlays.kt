@@ -53,7 +53,6 @@ import com.idoz.taskmanager.core.EclatAnnouncement
 import com.idoz.taskmanager.ui.components.Sparkle
 import com.idoz.taskmanager.ui.fullDateLabel
 import com.idoz.taskmanager.ui.theme.Ink
-import com.idoz.taskmanager.ui.theme.tint
 import com.idoz.taskmanager.ui.theme.palette
 
 const val TAG_BADGE_POPIN = "badge_popin"
@@ -260,7 +259,7 @@ const val TAG_POPIN_ECLAT = "badge_popin_eclat"
 @Composable
 private fun EclatLine(announcement: EclatAnnouncement) {
     Row(
-        Modifier.fillMaxWidth().background(com.idoz.taskmanager.ui.theme.LocalEclat.current.headerTint.tint(), RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().background(palette.tint(com.idoz.taskmanager.ui.theme.LocalEclat.current.headerTint), RoundedCornerShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp).testTag(TAG_POPIN_ECLAT),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
