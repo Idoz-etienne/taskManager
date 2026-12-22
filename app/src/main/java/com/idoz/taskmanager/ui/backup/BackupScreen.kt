@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -25,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.ui.home.rememberDecorScroll
 import com.idoz.taskmanager.ui.components.mainButtonColors
 import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
 import com.idoz.taskmanager.R
@@ -47,7 +47,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberDecorScroll()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.ui.home.rememberDecorScroll
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.BadgeCell
 import com.idoz.taskmanager.core.BadgeFamily
@@ -73,7 +73,7 @@ fun BadgesScreen(
 ) {
     val gallery by viewModel.gallery.collectAsStateWithLifecycle()
     Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberDecorScroll()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {

@@ -2,6 +2,14 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.15.1] – l'en-tête défile avec le contenu
+
+**Nouveau**
+- **Accueil** : la couleur de l'en-tête défile de nouveau avec le contenu ; seul le décor du bas reste fixe (annule la bande fixe de la 1.14.2).
+- **Autres écrans (palier 15)**, formulaire de tâche compris : même règle. Dans Mes tâches et Catégories, le titre ne défile pas : sa couleur reste avec lui.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
+
 ## [1.15.0] – coche, soleil et vagues
 
 **Nouveau**

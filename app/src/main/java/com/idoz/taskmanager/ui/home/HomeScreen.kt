@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +75,12 @@ import kotlinx.coroutines.launch
 
 /** « 9 h 05 » */
 internal fun java.time.LocalTime.hourLabel(): String = "$hour h %02d".format(minute)
+
+private const val TOGGLE_KEY = "selecteur"
+
+/** Milieu du sélecteur Semaine / Mois à l'écran, en px ; 0 une fois sorti par le haut. [top] : marge haute de la liste. */
+private fun LazyListState.bandBottom(top: Float): Float =
+    layoutInfo.visibleItemsInfo.firstOrNull { it.key == TOGGLE_KEY }?.let { (top + it.offset + it.size / 2f).coerceAtLeast(0f) } ?: 0f
 
 @Composable
 fun HomeScreen(
@@ -171,10 +179,12 @@ fun HomeScreen(
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
-        // Bande teintée : fixe, du haut de l'écran au milieu du sélecteur Semaine / Mois, bandeaux
-        // compris (FIN-01), mesuré tant que la liste est tout en haut.
+        // Bande teintée : du haut de l'écran au milieu du sélecteur Semaine / Mois, bandeaux compris
+        // (FIN-01). Elle défile avec la liste ; seul le fond du bas est fixe (retour du 22 déc.).
         val list = rememberLazyListState()
-        var bandBottom by rememberSaveable { mutableStateOf(0f) }
+        val topPx = with(LocalDensity.current) { top.toPx() }
+        /** Bas de la bande quand la liste est tout en haut. */
+        var bandAtTop by rememberSaveable { mutableStateOf(0f) }
         if (look.tintedHeader) {
             val motifSeconds = rememberBackdropSeconds(look.headerMotif && look.animatedBackground)
             Box(
@@ -182,7 +192,8 @@ fun HomeScreen(
                     palette.tint(eclat.headerTint, look.vividDecor),
                     alpha = { arrival.headerAlpha.value },
                     sheen = { arrival.sheen.value },
-                    bottom = { bandBottom },
+                    bottom = { list.bandBottom(topPx) },
+                    scrolled = { (bandAtTop - list.bandBottom(topPx)).coerceAtLeast(0f) },
                     motif = if (look.headerMotif) palette.motif(eclat.headerTint, look.vividDecor) else null,
                     motifSeconds = { motifSeconds?.value ?: 0f },
                 ),
@@ -248,12 +259,12 @@ fun HomeScreen(
             if (state.pendingConflicts > 0) {
                 item { ConflictsBanner(state.pendingConflicts, onOpenConflicts) }
             }
-            item {
+            item(key = TOGGLE_KEY) {
                 ViewToggle(
                     state.view,
                     onSelect = viewModel::showView,
                     modifier = Modifier.onGloballyPositioned {
-                        if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) bandBottom = it.boundsInWindow().center.y
+                        if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) bandAtTop = it.boundsInWindow().center.y
                     },
                 )
             }

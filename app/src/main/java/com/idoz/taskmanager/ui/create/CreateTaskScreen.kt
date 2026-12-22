@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,6 +61,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.idoz.taskmanager.ui.home.rememberDecorScroll
 import com.idoz.taskmanager.ui.components.mainButtonColors
 import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.R
@@ -129,7 +129,7 @@ fun CreateTaskScreen(
                 .systemBarsPadding()
                 .imePadding()
                 .clearFocusOnTapOutside(focusManager) { nameBounds }
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberDecorScroll())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
