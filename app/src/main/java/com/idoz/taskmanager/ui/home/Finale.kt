@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,30 +54,25 @@ class FinaleState internal constructor() {
     internal val sway: Float get() = if (playing == EclatFinale.HILLS) 0.1f * sin(2 * PI * progress.value).toFloat() else 0f
 }
 
-/** [due] : tout est fait et l'animation du jour n'a pas été jouée ; [onPlayed] la note comme jouée. */
+/** [due] : tout est fait et l'animation du jour n'a pas été vue ; [onPlayed] la note comme vue. */
 @Composable
 fun rememberFinale(finale: EclatFinale, due: Boolean, onPlayed: () -> Unit): FinaleState {
     val state = remember { FinaleState() }
     val context = LocalContext.current
-    var runs by remember { mutableIntStateOf(0) }
-    var next by remember { mutableStateOf(EclatFinale.NONE) }
     LaunchedEffect(finale, due) {
-        if (due && finale != EclatFinale.NONE) {
-            delay(FINALE_DELAY_MILLIS)
-            next = finale
-            runs++
-            onPlayed()
+        if (!due || finale == EclatFinale.NONE) return@LaunchedEffect
+        delay(FINALE_DELAY_MILLIS)
+        if (!BadgeAssets.animationsOff(context)) {
+            state.progress.snapTo(0f)
+            state.playing = finale
+            try {
+                state.progress.animateTo(1f, tween(FINALE_MILLIS, easing = LinearEasing))
+            } finally {
+                state.playing = null
+            }
         }
-    }
-    LaunchedEffect(runs) {
-        if (runs == 0 || BadgeAssets.animationsOff(context)) return@LaunchedEffect
-        state.progress.snapTo(0f)
-        state.playing = next
-        try {
-            state.progress.animateTo(1f, tween(FINALE_MILLIS, easing = LinearEasing))
-        } finally {
-            state.playing = null
-        }
+        // Seulement une fois vue en entier : interrompue (popin de badge, accueil quitté), elle se rejouera.
+        onPlayed()
     }
     return state
 }

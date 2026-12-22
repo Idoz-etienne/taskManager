@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
             // Réglages des notifications (inc.14 C4) : bandeau d'accueil et recalcul du rappel.
             val reminderOn by app.settings.reminderEnabled.collectAsState()
             val shiftNoticesOn by app.settings.shiftNotices.collectAsState()
-            // Thème sombre (F8) : Réglages › Apparence, « Comme le téléphone » par défaut.
+            // Thème sombre (F8) : Réglages › Mode sombre, qui suit le téléphone par défaut.
             val appearance by app.settings.appearance.collectAsState()
             val dark = when (appearance) {
                 Appearance.SYSTEM -> isSystemInDarkTheme()
@@ -280,8 +280,8 @@ class MainActivity : ComponentActivity() {
                     val legendHidden by app.settings.absenceLegendHidden.collectAsState()
                     val finalePlayedOn by app.settings.finalePlayedOn.collectAsState()
                     Box(Modifier.fillMaxSize()) {
-                    // Palier 15 : bande et fond du bas partout, sauf sur l'accueil (qui a les siens) et le formulaire.
-                    EclatDecor(on = screen != Nav.HOME && screen != Nav.CREATE && !screen.startsWith("EDIT:")) {
+                    // Palier 15 : bande et fond du bas partout, sauf sur l'accueil (qui a les siens).
+                    EclatDecor(on = screen != Nav.HOME) {
                     when {
                         screen == Nav.HOME -> HomeScreen(
                             home,

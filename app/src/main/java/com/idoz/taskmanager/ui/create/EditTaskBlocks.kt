@@ -46,8 +46,8 @@ import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 
-/** Blocs de « Modifier la tâche », dans l'ordre de la maquette validée le 22 déc. */
-internal enum class EditBlock { NAME, DATE, REPETITION, MISSED, CATEGORY, ACTIVITY }
+/** Blocs de « Modifier la tâche », dans l'ordre de l'écran (le même qu'à la création). */
+internal enum class EditBlock { NAME, CATEGORY, DATE, REPETITION, MISSED, ACTIVITY }
 
 /**
  * « Modifier la tâche » en blocs repliés (maquette validée le 22 déc.) : chaque réglage montre
@@ -82,6 +82,22 @@ internal fun EditTaskBlocks(
             error = state.nameError != null,
             onToggle = { toggle(EditBlock.NAME) },
         ) { nameField() }
+
+        // Catégorie juste après le nom, comme à la création (retour du 22 déc.).
+        val category = categories.firstOrNull { it.id == state.categoryId }
+        BlockCard(
+            title = stringResource(R.string.edit_block_category),
+            value = category?.name ?: stringResource(R.string.form_category_none),
+            open = open == EditBlock.CATEGORY,
+            onToggle = { toggle(EditBlock.CATEGORY) },
+        ) {
+            CategoryField(
+                categories = categories,
+                selected = state.categoryId,
+                onSelect = viewModel::onCategoryChange,
+                onNew = onNewCategory,
+            )
+        }
 
         BlockCard(
             title = stringResource(R.string.edit_block_date),
@@ -145,21 +161,6 @@ internal fun EditTaskBlocks(
                         .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-        }
-
-        val category = categories.firstOrNull { it.id == state.categoryId }
-        BlockCard(
-            title = stringResource(R.string.edit_block_category),
-            value = category?.name ?: stringResource(R.string.form_category_none),
-            open = open == EditBlock.CATEGORY,
-            onToggle = { toggle(EditBlock.CATEGORY) },
-        ) {
-            CategoryField(
-                categories = categories,
-                selected = state.categoryId,
-                onSelect = viewModel::onCategoryChange,
-                onNew = onNewCategory,
-            )
         }
 
         // Gommette : le toucher ouvre directement le choix (boîte de dialogue existante).

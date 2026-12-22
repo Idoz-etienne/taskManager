@@ -15,7 +15,7 @@ Détail de ce qui a été livré à chaque version (le résumé est dans le [REA
 - **Créneau** (US-04) : période début → fin, combinable avec la récurrence ; par défaut la semaine lundi → dimanche. Un créneau ne peut pas être plus long que l'écart entre deux occurrences.
 - **Affichage d'un créneau** (US-14) : gommette sur chaque jour de la période, « Il vous reste X j » dans la liste du jour (aujourd'hui compris).
 - **Jour fixé** (US-15) : toucher un jour de la semaine › « Fixer ce jour » ; la gommette ne reste que ce jour-là, avec un contour noir. Valable pour cette période seulement ; « Retirer le jour fixé » l'annule. Avant le jour fixé, la tâche n'apparaît pas dans « À faire aujourd'hui ».
-- **Mes tâches** (US-08) : menu ☰ › Tâches, recherche (sans tenir compte des accents) et filtres Toutes / Créneaux / Dates fixes / Ponctuelles.
+- **Mes tâches** (US-08) : menu ☰ › Tâches, recherche (sans tenir compte des accents) et filtres Toutes / Créneaux / Dates fixes / Sans répétition.
 - **Modifier** (US-09) : le nom change partout ; la planification ne change que les occurrences à venir non faites (une période en cours déjà faite n'est pas recréée).
 - **Supprimer** (US-10) : les occurrences à venir disparaissent, l'historique reste, la gommette redevient libre.
 - **Exporter** (US-34) : menu ☰ › Réglages › Sauvegarde › Exporter (depuis la 0.12.0), fichier JSON versionné (`formatVersion`) enregistré via le sélecteur de fichiers Android.
@@ -327,3 +327,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 ## 1.14.0 : éclat, paliers 14 et 15
 
 - `core` : `Eclat.SILENT_PALIERS`. `app` : `EclatDecor` enveloppe les écrans dans `MainActivity` ; la bande y est fixe, le contenu défile dessus. Le palier 16 n'est pas défini.
+
+## 1.14.1 : retours de test (tâches, mode sombre)
+
+- `app` : `DarkModeSection` (Réglages) et `paletteBetween` (Theme.kt) : trois groupes de couleurs animés l'un après l'autre, 0,6 s au total. `EditTaskBlocks` : catégorie en deuxième bloc.
+- Éclat : `SwipeToDoneRow` dessine elle-même ses étincelles, au rythme du glissement, et ne coche qu'une fois la ligne au bout (ou si l'accueil est quitté en route). `rememberFinale` ne note la fin de journée comme vue qu'à la fin de l'animation. `EclatDecor` couvre aussi le formulaire de tâche.
+- Outils de test : changer de jour ou « Rejouer la fin de journée » oublie que l'animation a été vue.

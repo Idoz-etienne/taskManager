@@ -2,6 +2,24 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.14.1] – retours de test (tâches, mode sombre)
+
+**Nouveau**
+- **Réglages › Mode sombre** : un interrupteur jour/nuit remplace « Apparence », juste au-dessus d'Éclat. Il suit votre téléphone tant que vous n'y avez pas touché ; ensuite, « Prendre en compte le paramètre système » permet d'y revenir. Votre choix actuel est gardé.
+- Au changement de mode, le fond change d'abord, puis les textes, puis les blocs.
+- **Modifier la tâche** : la catégorie passe juste après le nom, comme à la création.
+- **Mes tâches** : le filtre « Ponctuelles » s'appelle « Sans répétition ».
+- Légende des absences : le contour a la couleur des hachures.
+- **Palier 15** : la bande et le fond du bas habillent aussi le formulaire de tâche (création et modification).
+
+**Corrigé**
+- **Étincelles (palier 7)** : elles accompagnent la ligne pendant qu'elle glisse et finissent avec elle. La tâche est cochée quand la ligne arrive au bout.
+- **Fin de journée (palier 8)** : une animation interrompue (popin de badge qui s'ouvre, accueil quitté) n'est plus comptée comme vue ; elle se rejoue au retour sur l'accueil.
+- Outils de test : changer de jour permet de revoir la fin de journée, même pour un jour déjà simulé ; nouveau bouton « Rejouer la fin de journée ».
+- Hokori-debug : le raccourci « Outils de test » (appui long sur l'icône) s'ouvre de nouveau. Il visait encore l'ancien nom de paquet.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
+
 ## [1.14.0] – éclat, paliers 14 et 15
 
 **Nouveau**

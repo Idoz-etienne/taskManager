@@ -1,5 +1,6 @@
 package com.idoz.taskmanager
 
+import android.provider.Settings
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
@@ -13,18 +14,22 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.lifecycle.Lifecycle
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.idoz.taskmanager.core.EclatFinale
 import com.idoz.taskmanager.core.FixedClock
+import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.SparkChoice
 import com.idoz.taskmanager.core.SparkColor
 import com.idoz.taskmanager.core.SparkShape
 import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.data.AppDatabase
+import com.idoz.taskmanager.data.BadgeEntity
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.ui.badges.TAG_BADGE_POPIN
 import com.idoz.taskmanager.ui.home.TAG_ALL_DONE
@@ -49,6 +54,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -82,6 +88,46 @@ class EclatPaliersScenarioTest {
         db.close()
         app.badgePopins = false
         app.settings.setEclatForced(null)
+        setAnimations(on = false)
+    }
+
+    /** Durée des animations du téléphone : coupées par la CI, rétablies pour voir la fin de journée. */
+    private fun setAnimations(on: Boolean) {
+        val scale = if (on) 1f else 0f
+        val key = Settings.Global.ANIMATOR_DURATION_SCALE
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("settings put global $key $scale").close()
+        val end = System.currentTimeMillis() + 5_000
+        while (Settings.Global.getFloat(app.contentResolver, key, 1f) != scale && System.currentTimeMillis() < end) Thread.sleep(50)
+    }
+
+    /** Tous les badges déjà gagnés et vus : aucune popin ne vient retarder l'animation. */
+    private fun noMoreBadges() = runBlocking {
+        repository.badges.unlockAll()
+        repository.badges.markAllSeen()
+    }
+
+    /**
+     * Avance image par image (l'attente ordinaire des tests saute les animations jusqu'à leur fin)
+     * jusqu'à ce que [tag] soit affiché, ou absent si [shown] est faux.
+     */
+    private fun stepUntil(tag: String, shown: Boolean = true): Boolean {
+        compose.mainClock.autoAdvance = false
+        repeat(500) {
+            compose.mainClock.advanceTimeByFrame()
+            if (compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() == shown) return true
+            Thread.sleep(5)
+        }
+        return false
+    }
+
+    /** Coche [task] d'un geste, puis regarde l'animation de fin de journée du début à la fin. */
+    private fun finishDayWith(task: String) {
+        waitForText(task)
+        compose.onNodeWithText(task).performTouchInput { swipeRight() }
+        assertTrue(stepUntil(TAG_FINALE), "l'animation se joue après « $task »")
+        assertTrue(stepUntil(TAG_FINALE, shown = false), "elle se termine")
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(5_000) { app.settings.finalePlayedOn.value == clock.date }
     }
 
     /** Palier forcé, déjà annoncé et animé : l'accueil s'ouvre dans son état stable. */
@@ -106,6 +152,31 @@ class EclatPaliersScenarioTest {
         compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
         waitForTag(TAG_ALL_DONE)
         compose.onNodeWithTag(TAG_SPARKS).assertDoesNotExist()
+    }
+
+    /**
+     * Palier 7, retour de test du 22 déc. : la ligne glisse jusqu'au bout avant que la tâche soit
+     * cochée (les étincelles l'accompagnent) ; « Annuler » la remet à sa place, sans la recocher.
+     */
+    @Test
+    fun palier_7_la_ligne_finit_de_glisser_avant_la_coche() {
+        setAnimations(on = true)
+        fun status() = runBlocking { repository.observeBetween(today, today).first().single().status }
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
+        noMoreBadges()
+        launchAt(7)
+        waitForText("Balai")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
+        assertEquals(OccurrenceStatus.TODO, status(), "encore en train de glisser")
+        assertTrue(stepUntil(TAG_ALL_DONE), "cochée une fois au bout")
+        assertEquals(OccurrenceStatus.DONE, status())
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Annuler").performClick()
+        compose.waitUntilDoesNotExist(hasTestTag(TAG_ALL_DONE), 5_000)
+        waitForText("Balai")
+        compose.waitForIdle()
+        assertEquals(OccurrenceStatus.TODO, status())
     }
 
     private fun openStats() {
@@ -186,6 +257,55 @@ class EclatPaliersScenarioTest {
         assertNull(app.settings.finalePlayedOn.value, "le nouveau choix se voit au retour sur l'accueil")
     }
 
+    /**
+     * Retour de test du 22 déc. : l'animation se rejoue le lendemain, app restée ouverte (comme après
+     * « +1 jour » dans les Outils de test), puis le surlendemain, app relancée.
+     */
+    @Test
+    fun palier_8_fin_de_journee_rejouee_chaque_jour() {
+        setAnimations(on = true)
+        runBlocking {
+            repository.createTask("Balai", Schedule.Fixed(today))
+            repository.createTask("Poubelles", Schedule.Fixed(today.plusDays(1)))
+            repository.createTask("Courses", Schedule.Fixed(today.plusDays(2)))
+        }
+        noMoreBadges()
+        launchAt(8)
+        finishDayWith("Balai")
+
+        scenario?.moveToState(Lifecycle.State.CREATED)
+        clock.date = today.plusDays(1)
+        runBlocking { repository.refreshDay() }
+        scenario?.moveToState(Lifecycle.State.RESUMED)
+        finishDayWith("Poubelles")
+
+        scenario?.close()
+        clock.date = today.plusDays(2)
+        launchAt(8)
+        finishDayWith("Courses")
+    }
+
+    /** Un badge arrivé pendant l'animation la cache : elle se rejoue une fois la popin fermée. */
+    @Test
+    fun palier_8_fin_de_journee_rejouee_apres_une_popin_tardive() {
+        setAnimations(on = true)
+        app.badgePopins = true
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
+        noMoreBadges()
+        launchAt(8)
+        waitForText("Balai")
+        compose.onNodeWithText("Balai").performTouchInput { swipeRight() }
+        assertTrue(stepUntil(TAG_FINALE), "l'animation commence")
+        runBlocking { db.badgeDao().insertAll(listOf(BadgeEntity("S01", 2025, today.toEpochDay(), seen = false))) }
+        assertTrue(stepUntil(TAG_BADGE_POPIN), "la popin s'ouvre")
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Fermer").performScrollTo().performClick()
+        assertTrue(stepUntil(TAG_FINALE), "l'animation reprend une fois la popin fermée")
+        assertTrue(stepUntil(TAG_FINALE, shown = false), "elle se termine")
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(5_000) { app.settings.finalePlayedOn.value == today }
+    }
+
     /** Avant le palier 8, pas de choix dans Réglages. */
     @Test
     fun palier_7_pas_de_choix_de_fin_de_journee() {
@@ -233,7 +353,7 @@ class EclatPaliersScenarioTest {
         compose.onNodeWithTag(TAG_ECLAT_DECOR).assertDoesNotExist()
     }
 
-    /** Palier 15 : décor sur les autres écrans, pas sur le formulaire ; annonce du dernier niveau. */
+    /** Palier 15 : décor sur tous les autres écrans, formulaire compris ; annonce du dernier niveau. */
     @Test
     fun palier_15_eclat_partout_et_annonce() {
         launchAt(15, announced = 14)
@@ -251,6 +371,6 @@ class EclatPaliersScenarioTest {
         compose.onNodeWithText("Nouvelle tâche").performClick()
         compose.waitUntilDoesNotExist(hasTestTag(TAG_CALENDAR), 5_000)
         waitForText("Nouvelle tâche")
-        compose.onNodeWithTag(TAG_ECLAT_DECOR).assertDoesNotExist()
+        compose.onNodeWithTag(TAG_ECLAT_DECOR).assertExists()
     }
 }

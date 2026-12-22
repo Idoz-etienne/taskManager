@@ -399,8 +399,8 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 
 | Test | Couvre |
 |---|---|
-| `app` `f8.DarkPaletteTest` | Contrastes des textes et boutons en clair et en sombre ; gommettes et statuts visibles sur le fond sombre ; bande et collines assombries ; réglage « Apparence » par défaut et retenu |
-| `DarkThemeScenarioTest` | Réglages › Apparence › Sombre : réglage enregistré, accueil sombre |
+| `app` `f8.DarkPaletteTest` | Contrastes des textes et boutons en clair et en sombre ; gommettes et statuts visibles sur le fond sombre ; bande et collines assombries ; réglage « Mode sombre » par défaut et retenu ; au changement de mode, fond avant blocs |
+| `DarkThemeScenarioTest` | Réglages › Mode sombre : interrupteur, lien vers le paramètre système, accueil sombre |
 | M93 (manuel) | Tous les écrans en sombre, suivi du mode du téléphone |
 
 ## Surprise R31 « Jamais trop tard » (1.8.0)
@@ -461,5 +461,16 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | Test | Couvre |
 |---|---|
 | `core` `EclatTest` (paliers 13 à 15) | Seuils 57, 63 et 68, silence au palier 13, niveaux 9 et 10, texte final |
-| `EclatPaliersScenarioTest` (paliers 14 et 15) | Dégradé en semaine et en mois, décor des autres écrans, formulaire sans décor |
+| `EclatPaliersScenarioTest` (paliers 14 et 15) | Dégradé en semaine et en mois, décor des autres écrans, formulaire compris depuis la 1.14.1 |
 | M100 (manuel) | Rendu réel, clair et sombre |
+
+## Retours de test (tâches, mode sombre) (1.14.1)
+
+| Test | Couvre |
+|---|---|
+| `EditBlocksScenarioTest` | Même ordre qu'à la création : Nom, Catégorie, Date, Répétition |
+| `DarkThemeScenarioTest` | Interrupteur du mode sombre, retour au paramètre système, accueil sombre |
+| `app` `f8.DarkPaletteTest` (changement de mode) | Le fond change avant les blocs, dans les deux sens |
+| `EclatPaliersScenarioTest` (paliers 7 et 8, animations actives) | Tâche cochée en fin de glissement, « Annuler » ; fin de journée rejouée le lendemain (app ouverte, puis relancée) et après une popin tardive |
+| `DebugToolsSystemTest` | « +1 jour » : la fin de journée peut être rejouée |
+| M101 (manuel) | Rendu réel, fluidité du changement de mode |

@@ -301,7 +301,8 @@ class Increment7ScenarioTest {
         waitForText("Vaisselle")
         assertEquals(0, occurrence("Arroser").shifts)
         compose.onNodeWithText("Vaisselle").performTouchInput { swipeRight() }
-        waitUntil { occurrence("Vaisselle").status == OccurrenceStatus.DONE }
+        // Cochée une fois la ligne au bout (1.14.1) : attente de Compose, qui fait avancer le glissement.
+        compose.waitUntil(10_000) { occurrence("Vaisselle").status == OccurrenceStatus.DONE }
         assertEquals(today, occurrence("Vaisselle").date)
 
         // 4 h : mercredi commence, « Arroser » glisse au mercredi.

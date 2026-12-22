@@ -11,6 +11,7 @@ import com.idoz.taskmanager.ui.theme.DarkPalette
 import com.idoz.taskmanager.ui.theme.DoneGreen
 import com.idoz.taskmanager.ui.theme.LightPalette
 import com.idoz.taskmanager.ui.theme.MissedRed
+import com.idoz.taskmanager.ui.theme.paletteBetween
 import com.idoz.taskmanager.ui.theme.tint
 import com.idoz.taskmanager.ui.theme.toColor
 import org.junit.Test
@@ -20,7 +21,7 @@ import kotlin.math.min
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** F8 : palette sombre lisible, gommettes visibles sur le fond sombre, réglage « Apparence ». */
+/** F8 : palette sombre lisible, gommettes visibles sur le fond sombre, réglage « Mode sombre ». */
 @RunWith(AndroidJUnit4::class)
 class DarkPaletteTest {
 
@@ -65,6 +66,22 @@ class DarkPaletteTest {
         assertTrue(contrast(DarkPalette.ink, back) >= 7.0)
         assertTrue(contrast(DarkPalette.ink, front) >= 7.0)
         assertEquals(StickerColor.BLUE.tint(), LightPalette.tint(StickerColor.BLUE))
+    }
+
+    @Test
+    fun `changement de mode - le fond d'abord, puis les textes, puis les blocs`() {
+        assertEquals(LightPalette, paletteBetween(0f, 0f, 0f))
+        assertEquals(DarkPalette, paletteBetween(1f, 1f, 1f))
+        // À mi-parcours vers le sombre : fond déjà sombre, blocs encore clairs.
+        with(paletteBetween(background = 1f, text = 0.5f, blocks = 0f)) {
+            assertEquals(DarkPalette.background, background)
+            assertEquals(LightPalette.card, card)
+        }
+        // Vers le clair : même ordre.
+        with(paletteBetween(background = 0f, text = 0.5f, blocks = 1f)) {
+            assertEquals(LightPalette.background, background)
+            assertEquals(DarkPalette.card, card)
+        }
     }
 
     @Test

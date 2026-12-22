@@ -250,6 +250,11 @@ class DebugToolsActivity : ComponentActivity() {
                 "Palier d'éclat calculé depuis les badges."
             }
 
+            Action("Rejouer la fin de journée") {
+                tools.replayFinale()
+                "Fin de journée : rejouée au retour sur l'accueil si « Tout est fait » est affiché (palier 8 ou plus)."
+            }
+
             HorizontalDivider()
             Action("Tout remettre au réel") { tools.resetAll(); "Date et alarme réelles." }
             Action("Ouvrir Hokori") {

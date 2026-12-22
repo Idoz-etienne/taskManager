@@ -59,8 +59,9 @@ data class SparkStyle(val shape: StickerShape?, val fill: Color, val edge: Color
 
 /**
  * Étincelles à la coche (éclat 5, palier 7, maquette validée le 21 déc.) : cinq petites étincelles
- * autour de la gommette, puis un fondu, en 0,8 s. Dessinées par-dessus l'accueil ([SparkOverlay]) :
- * la ligne cochée peut disparaître pendant ce temps. Rien si les animations sont coupées.
+ * autour de la gommette, puis un fondu. Ligne glissée : dessinées par la ligne, au rythme du
+ * glissement (voir SwipeToDoneRow). Fenêtre du jour : autour de la gommette du calendrier, en 0,8 s,
+ * par-dessus l'accueil ([SparkOverlay]). Rien si les animations sont coupées.
  */
 class Sparks internal constructor(private val animated: () -> Boolean) {
     internal data class Burst(val id: Long, val center: Offset, val style: SparkStyle)
@@ -71,14 +72,13 @@ class Sparks internal constructor(private val animated: () -> Boolean) {
     /** Centre des gommettes du calendrier, par occurrence (coordonnées de la fenêtre). */
     internal val anchors = mutableMapOf<Long, Offset>()
 
-    /** [center] : centre de la gommette, dans la fenêtre. */
-    fun burst(center: Offset, style: SparkStyle) {
-        if (animated()) bursts += Burst(nextId++, center, style)
-    }
+    /** Faux si « supprimer les animations » est activé. */
+    val enabled: Boolean get() = animated()
 
     /** Coche depuis le dialogue du jour : autour de la gommette du calendrier, si elle est visible. */
     fun burstAt(occurrenceId: Long, style: SparkStyle) {
-        anchors[occurrenceId]?.let { burst(it, style) }
+        val center = anchors[occurrenceId] ?: return
+        if (enabled) bursts += Burst(nextId++, center, style)
     }
 }
 
