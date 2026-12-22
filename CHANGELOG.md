@@ -2,6 +2,16 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.0.1] – raccourcis de l'icône (lot B, B12)
+
+**Nouveau**
+- **Appui long sur l'icône Hokori** : Mes tâches, Nouvelle tâche, Nouvelle absence (d'aujourd'hui au dimanche, comme le bouton + sur la semaine). Retour ramène à l'accueil. Le bouton + ne change pas.
+- Dans « Hokori-debug », « Outils de test » s'ajoute en 4e raccourci.
+
+**Interne** : textes des écrans dans `res/values/strings.xml` (lot B, B4 à B9), sans changement visible.
+
+**Base** : inchangée (v7). **Sauvegarde** : inchangée (format 6).
+
 ## [1.0.0] – première version signée (lot B, B11)
 
 **Nouveau**

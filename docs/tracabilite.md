@@ -324,3 +324,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | CI « Mise à jour par-dessus la dernière Release » | Debug installée par-dessus la Release (ou à côté au changement de paquet) ; APK release signé installé et lancé sans plantage |
 | Workflow Release | APK release signé avec la clé secrète, pas avec la clé de debug |
 | M85 (manuel) | Passage à la 1.0.0 (export, désinstallation, import), R8 sur téléphone, les deux apps côte à côte |
+
+## Lot B, B12 (1.0.1, raccourcis de l'icône)
+
+| Test | Couvre |
+|---|---|
+| `ShortcutsSystemTest` | Raccourcis Mes tâches, Nouvelle tâche, Nouvelle absence : déclarés dans cet ordre, vers MainActivity du bon paquet ; chacun ouvre son écran |
+| `lotb.ShortcutAbsenceTest` | Nouvelle absence : d'aujourd'hui au dimanche |
+| M86 (manuel) | Lanceur réel, raccourci épinglé, app déjà ouverte |
