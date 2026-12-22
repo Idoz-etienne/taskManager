@@ -13,12 +13,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.composed
 import com.idoz.taskmanager.core.Hatch
+import com.idoz.taskmanager.ui.theme.LocalPalette
 
-/** Hachures légères d'une absence (US-27). */
-private val HatchColor = Color(0x333C4048)
-
-fun Modifier.hatched(hatch: Hatch?): Modifier = if (hatch == null) this else drawBehind { drawHatch(hatch) }
+/** Hachures légères d'une absence (US-27) ; blanc translucide en thème sombre (F8). */
+fun Modifier.hatched(hatch: Hatch?): Modifier = if (hatch == null) {
+    this
+} else {
+    composed {
+        val color = LocalPalette.current.hatch
+        drawBehind { drawHatch(hatch, color) }
+    }
+}
 
 /**
  * Écart des hachures diagonales, mesuré à l'horizontale. Leur écart réel (perpendiculaire aux
@@ -28,7 +35,7 @@ fun Modifier.hatched(hatch: Hatch?): Modifier = if (hatch == null) this else dra
 private val DiagonalStep = 7.dp
 internal val StraightStep = 5.dp
 
-private fun DrawScope.drawHatch(hatch: Hatch) {
+private fun DrawScope.drawHatch(hatch: Hatch, color: Color) {
     val step = DiagonalStep.toPx()
     val straight = StraightStep.toPx()
     val stroke = 1.2.dp.toPx()
@@ -39,14 +46,14 @@ private fun DrawScope.drawHatch(hatch: Hatch) {
             Hatch.HORIZONTAL -> {
                 var y = straight / 2
                 while (y < h) {
-                    drawLine(HatchColor, Offset(0f, y), Offset(w, y), stroke)
+                    drawLine(color, Offset(0f, y), Offset(w, y), stroke)
                     y += straight
                 }
             }
             Hatch.VERTICAL -> {
                 var x = straight / 2
                 while (x < w) {
-                    drawLine(HatchColor, Offset(x, 0f), Offset(x, h), stroke)
+                    drawLine(color, Offset(x, 0f), Offset(x, h), stroke)
                     x += straight
                 }
             }
@@ -54,7 +61,7 @@ private fun DrawScope.drawHatch(hatch: Hatch) {
             Hatch.SLASH -> {
                 var c = 0f
                 while (c < w + h) {
-                    drawLine(HatchColor, Offset(c - h, h), Offset(c, 0f), stroke)
+                    drawLine(color, Offset(c - h, h), Offset(c, 0f), stroke)
                     c += step
                 }
             }
@@ -62,7 +69,7 @@ private fun DrawScope.drawHatch(hatch: Hatch) {
             Hatch.BACKSLASH -> {
                 var c = -h
                 while (c < w) {
-                    drawLine(HatchColor, Offset(c, 0f), Offset(c + h, h), stroke)
+                    drawLine(color, Offset(c, 0f), Offset(c + h, h), stroke)
                     c += step
                 }
             }
@@ -78,7 +85,7 @@ fun HatchSwatch(hatch: Hatch, modifier: Modifier = Modifier) {
         modifier
             .size(width = 26.dp, height = 16.dp)
             .clip(shape)
-            .border(1.dp, Color(0xFFD5D6D2), shape)
+            .border(1.dp, if (LocalPalette.current.dark) LocalPalette.current.muted else Color(0xFFD5D6D2), shape)
             .hatched(hatch),
     )
 }

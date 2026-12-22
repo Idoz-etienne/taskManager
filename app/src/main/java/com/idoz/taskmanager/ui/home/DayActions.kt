@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.palette
 
 /** Icône d'une action du dialogue du jour (inc.14 C3). */
 enum class DayActionIcon { PIN, UNPIN, EDIT, DONE }
@@ -40,7 +41,6 @@ data class DayAction(
     val onClick: () -> Unit,
 )
 
-private val ChipBackground = Color(0xFFF0F0EA)
 private val ChipShape = RoundedCornerShape(12.dp)
 private val ChipWidth = 56.dp
 private val ChipHeight = 48.dp
@@ -61,11 +61,11 @@ fun DayActionSlots(pin: DayAction?, edit: DayAction, done: DayAction?) {
 
 @Composable
 private fun DayActionChip(action: DayAction) {
-    val content = if (action.primary) Color.White else Ink
+    val content = if (action.primary) palette.onButton else palette.ink
     Surface(
         onClick = action.onClick,
         shape = ChipShape,
-        color = if (action.primary) Ink else ChipBackground,
+        color = if (action.primary) palette.button else palette.chip,
         modifier = Modifier
             .size(ChipWidth, ChipHeight)
             .semantics { contentDescription = action.description },

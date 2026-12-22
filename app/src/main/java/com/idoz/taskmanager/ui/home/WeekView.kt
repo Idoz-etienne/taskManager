@@ -53,6 +53,7 @@ import com.idoz.taskmanager.ui.dayMonthLabel
 import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.stickerState
 import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.Muted
 import java.time.LocalDate
 
@@ -69,12 +70,12 @@ private fun SlotBadge(days: Long) {
         stringResource(R.string.home_slot_badge, days.toInt()),
         fontSize = 9.sp,
         fontWeight = FontWeight.Bold,
-        color = Ink,
+        color = palette.ink,
         maxLines = 1,
         modifier = Modifier
             .padding(start = 1.dp)
-            .background(Color.White, RoundedCornerShape(6.dp))
-            .border(1.dp, Color(0xFFDCDCE2), RoundedCornerShape(6.dp))
+            .background(palette.card, RoundedCornerShape(6.dp))
+            .border(1.dp, if (palette.dark) palette.muted else Color(0xFFDCDCE2), RoundedCornerShape(6.dp))
             .padding(horizontal = 3.dp)
             .clearAndSetSemantics {
                 testTag = TAG_SLOT_BADGE
@@ -114,7 +115,7 @@ internal fun WeekHeader(
 
 @Composable
 internal fun WeekStrip(days: List<DayPlan>, today: LocalDate, onDayClick: (LocalDate) -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, tonalElevation = 0.dp, shadowElevation = 1.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), color = palette.card, tonalElevation = 0.dp, shadowElevation = 1.dp) {
         // Hauteur commune : les hachures d'un jour d'absence descendent jusqu'en bas du bloc (incrément 7).
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 12.dp, horizontal = 4.dp)) {
             days.forEach { day -> DayColumn(day, today, Modifier.weight(1f).fillMaxHeight(), onClick = { onDayClick(day.date) }) }
@@ -142,7 +143,7 @@ private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClic
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(day.date.dayInitial(), color = Muted, fontSize = 12.sp)
+        Text(day.date.dayInitial(), color = palette.muted, fontSize = 12.sp)
         Spacer(Modifier.height(4.dp))
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -158,11 +159,11 @@ private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClic
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(if (day.isToday) Ink else Color.Transparent),
+                    .background(if (day.isToday) palette.button else Color.Transparent),
             ) {
                 Text(
                     day.date.dayOfMonth.toString(),
-                    color = if (day.isToday) Color.White else Ink,
+                    color = if (day.isToday) palette.onButton else palette.ink,
                     fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
                 )
             }
@@ -190,7 +191,7 @@ private fun DayColumn(day: DayPlan, today: LocalDate, modifier: Modifier, onClic
                     }
                 }
                 val extra = stickers.size - MAX_STICKERS_PER_DAY
-                if (extra > 0) Text("+$extra", fontSize = 11.sp, color = Muted)
+                if (extra > 0) Text("+$extra", fontSize = 11.sp, color = palette.muted)
             }
         }
     }
@@ -232,15 +233,15 @@ internal fun AbsenceLegend(
     if (hidden) {
         TextButton(onClick = { onHiddenChange(false) }, modifier = Modifier.testTag(TAG_LEGEND_SHOW)) {
             val n = absences.size
-            Text(stringResource(R.string.home_legend_show, n), color = Muted, fontSize = 13.sp)
+            Text(stringResource(R.string.home_legend_show, n), color = palette.muted, fontSize = 13.sp)
         }
         return
     }
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp, modifier = Modifier.testTag(TAG_LEGEND)) {
+    Surface(shape = RoundedCornerShape(16.dp), color = palette.card, shadowElevation = 1.dp, modifier = Modifier.testTag(TAG_LEGEND)) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { onHiddenChange(true) }) { Text(stringResource(R.string.home_legend_hide), color = Muted) }
+                TextButton(onClick = { onHiddenChange(true) }) { Text(stringResource(R.string.home_legend_hide), color = palette.muted) }
             }
             absences.forEach { a ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
@@ -249,7 +250,7 @@ internal fun AbsenceLegend(
                     Text(stringResource(R.string.home_legend_entry, a.name, legendDates(a, periodStart)), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Text(stringResource(R.string.home_legend_hint), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(R.string.home_legend_hint), color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

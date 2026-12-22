@@ -39,6 +39,7 @@ import com.idoz.taskmanager.ui.components.hatched
 import com.idoz.taskmanager.ui.dayMonthLabel
 import com.idoz.taskmanager.ui.stickerState
 import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.Muted
 import java.time.LocalDate
 import java.time.YearMonth
@@ -51,11 +52,11 @@ private const val MAX_STICKERS_PER_CELL = 3
  */
 @Composable
 internal fun MonthGridView(days: List<DayPlan>, month: YearMonth, today: LocalDate, onDayClick: (LocalDate) -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), color = palette.card, shadowElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 4.dp)) {
             Row(Modifier.fillMaxWidth()) {
                 listOf("L", "M", "M", "J", "V", "S", "D").forEach {
-                    Text(it, color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    Text(it, color = palette.muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -99,15 +100,15 @@ private fun MonthCell(day: DayPlan, inMonth: Boolean, today: LocalDate, modifier
                 .padding(top = 2.dp)
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(if (day.isToday) Ink else Color.Transparent),
+                .background(if (day.isToday) palette.button else Color.Transparent),
         ) {
             Text(
                 day.date.dayOfMonth.toString(),
                 fontSize = 12.sp,
                 color = when {
-                    day.isToday -> Color.White
-                    inMonth -> Ink
-                    else -> Muted.copy(alpha = 0.5f)
+                    day.isToday -> palette.onButton
+                    inMonth -> palette.ink
+                    else -> palette.muted.copy(alpha = 0.5f)
                 },
                 fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
             )
@@ -132,6 +133,6 @@ private fun MonthCell(day: DayPlan, inMonth: Boolean, today: LocalDate, modifier
             }
         }
         val extra = stickers.size - MAX_STICKERS_PER_CELL
-        if (extra > 0) Text("+$extra", fontSize = 9.sp, color = Muted, modifier = Modifier.alpha(faded))
+        if (extra > 0) Text("+$extra", fontSize = 9.sp, color = palette.muted, modifier = Modifier.alpha(faded))
     }
 }

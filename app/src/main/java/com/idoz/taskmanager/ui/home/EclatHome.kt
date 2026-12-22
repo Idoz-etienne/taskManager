@@ -62,6 +62,7 @@ import com.idoz.taskmanager.ui.badges.BadgeAssets
 import com.idoz.taskmanager.ui.components.Sparkle
 import com.idoz.taskmanager.ui.components.shapePath
 import com.idoz.taskmanager.ui.theme.Ink
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.hillColors
 import com.idoz.taskmanager.ui.theme.toColor
@@ -227,6 +228,7 @@ fun EclatBackdrop(
     }
     val tag = if (background == EclatBackground.STICKERS) TAG_ECLAT_CONFETTI else TAG_ECLAT_HILLS
     val animatedLabel = stringResource(R.string.home_animated)
+    val hills = palette.hills(saturated)
     Canvas(
         modifier.fillMaxWidth().height(BACKDROP_HEIGHT).testTag(tag).semantics {
             if (moving) stateDescription = animatedLabel
@@ -234,7 +236,7 @@ fun EclatBackdrop(
     ) {
         val t = seconds?.value ?: 0f
         when (background) {
-            EclatBackground.HILLS -> drawHills(saturated, t, arrival.hillBack.value, arrival.hillFront.value)
+            EclatBackground.HILLS -> drawHills(hills, t, arrival.hillBack.value, arrival.hillFront.value)
             EclatBackground.STICKERS -> drawConfetti(t)
         }
     }
@@ -243,9 +245,10 @@ fun EclatBackdrop(
 /** Aperçu fixe d'un fond, pour le choix dans Réglages (ECL-11). */
 @Composable
 fun BackdropPreview(background: EclatBackground, modifier: Modifier = Modifier) {
+    val hills = palette.hills(saturated = true)
     Canvas(modifier) {
         when (background) {
-            EclatBackground.HILLS -> drawHills(saturated = true, seconds = 0f, back = 0f, front = 0f)
+            EclatBackground.HILLS -> drawHills(hills, seconds = 0f, back = 0f, front = 0f)
             EclatBackground.STICKERS -> drawConfetti(0f)
         }
     }
@@ -259,8 +262,8 @@ private const val BACKDROP_LOOP_SECONDS = 2200f
  * répète : décalée de [seconds] / période, elle glisse sans fin (arrière vers la gauche, avant vers
  * la droite). [back] et [front] : décalage vers le bas de l'arrivée (1 = cachée).
  */
-private fun DrawScope.drawHills(saturated: Boolean, seconds: Float, back: Float, front: Float) {
-    val (backColor, frontColor) = hillColors(saturated)
+private fun DrawScope.drawHills(colors: Pair<Color, Color>, seconds: Float, back: Float, front: Float) {
+    val (backColor, frontColor) = colors
     val w = size.width
     val h = size.height
     val sx = w / 390f
@@ -357,8 +360,8 @@ fun ArrivalSparkle(arrival: EclatArrival, modifier: Modifier = Modifier) {
 fun EclatBanner(announcement: EclatAnnouncement, onClose: () -> Unit, onChoose: () -> Unit) {
     val closeLabel = stringResource(R.string.home_close_announcement)
     Row(
-        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp))
-            .border(1.dp, Color(0xFFECE8DC), RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().background(palette.card, RoundedCornerShape(14.dp))
+            .border(1.dp, if (palette.dark) palette.chip else Color(0xFFECE8DC), RoundedCornerShape(14.dp))
             .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
             .testTag(TAG_ECLAT_BANNER),
         verticalAlignment = Alignment.CenterVertically,
@@ -366,9 +369,9 @@ fun EclatBanner(announcement: EclatAnnouncement, onClose: () -> Unit, onChoose: 
     ) {
         Sparkle(size = 18.dp)
         Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(announcement.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Ink)
+            Text(announcement.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.ink)
             announcement.detail?.let { detail ->
-                Text(detail.removeSuffix(" dans Réglages.") + ".", fontSize = 13.sp, color = Ink)
+                Text(detail.removeSuffix(" dans Réglages.") + ".", fontSize = 13.sp, color = palette.ink)
                 TextButton(onClick = onChoose, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                     Text(stringResource(R.string.home_choose), fontWeight = FontWeight.Bold)
                 }
@@ -379,7 +382,7 @@ fun EclatBanner(announcement: EclatAnnouncement, onClose: () -> Unit, onChoose: 
             modifier = Modifier.size(44.dp).semantics { contentDescription = closeLabel },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
         ) {
-            Text("✕", color = Muted, fontSize = 18.sp)
+            Text("✕", color = palette.muted, fontSize = 18.sp)
         }
     }
 }
