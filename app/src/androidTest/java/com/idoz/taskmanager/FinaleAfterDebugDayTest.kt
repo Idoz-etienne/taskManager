@@ -7,9 +7,11 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.room.Room
@@ -24,6 +26,7 @@ import com.idoz.taskmanager.debugtools.DebugSettings
 import com.idoz.taskmanager.debugtools.DebugToolsActivity
 import com.idoz.taskmanager.ui.badges.TAG_BADGE_POPIN
 import com.idoz.taskmanager.ui.home.TAG_FINALE
+import com.idoz.taskmanager.ui.home.TAG_HOME_LIST
 import com.idoz.taskmanager.variant.VariantHooks
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -87,7 +90,11 @@ class FinaleAfterDebugDayTest {
 
     /** Coche [task], ferme les popins de badge, et attend l'animation, image par image. */
     private fun finishDayWith(task: String, day: Int) {
-        compose.waitUntilAtLeastOneExists(hasText(task), 10_000)
+        // Le bandeau du nouveau palier peut repousser la tâche sous le bas de l'écran : la liste ne la crée qu'en défilant.
+        compose.waitUntilAtLeastOneExists(hasTestTag(TAG_HOME_LIST), 10_000)
+        compose.waitUntil(10_000) {
+            runCatching { compose.onNodeWithTag(TAG_HOME_LIST).performScrollToNode(hasText(task)) }.isSuccess
+        }
         compose.onNodeWithText(task).performTouchInput { swipeRight() }
         compose.mainClock.autoAdvance = false
         var seen = false
