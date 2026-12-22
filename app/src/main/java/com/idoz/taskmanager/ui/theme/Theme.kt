@@ -39,10 +39,6 @@ fun StickerColor.toColor(): Color = when (this) {
     StickerColor.MAUVE -> Color(0xFFD7A9CF)
 }
 
-/**
- * Pastel un cran plus saturé (éclat 4, palier 5 : incrément 12). Écart minimal entre deux couleurs
- * 12 → 17 (ΔE CIELAB), écart au rouge « manqué » ≥ 28, au vert « fait » ≥ 30 (EclatColorsTest).
- */
 /** Mélange composante par composante, comme les couleurs relevées sur la maquette ([lerp] passe par Oklab). */
 private fun Color.mix(other: Color, t: Float): Color =
     Color(red + (other.red - red) * t, green + (other.green - green) * t, blue + (other.blue - blue) * t)
@@ -50,6 +46,10 @@ private fun Color.mix(other: Color, t: Float): Color =
 /** Couleur assombrie, chaque composante multipliée par [k] (bords des gommettes : 0,8). */
 fun Color.shade(k: Float): Color = copy(red = red * k, green = green * k, blue = blue * k)
 
+/**
+ * Pastel un cran plus saturé (éclat 4, palier 5 : incrément 12). Écart minimal entre deux couleurs
+ * 12 → 17 (ΔE CIELAB), écart au rouge « manqué » ≥ 28, au vert « fait » ≥ 30 (EclatColorsTest).
+ */
 fun StickerColor.toColor(saturated: Boolean): Color = if (!saturated) toColor() else when (this) {
     StickerColor.BLUE -> Color(0xFF9BBEFF)
     StickerColor.LAVENDER -> Color(0xFFB99EF5)
