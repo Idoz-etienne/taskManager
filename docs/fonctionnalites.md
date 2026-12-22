@@ -310,3 +310,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - `core` : `Eclat.MAX_PALIER` suit le dernier palier codé (7 ici) ; un palier n'est annoncé que s'il montre quelque chose.
 - `app` : `Sparks.kt` ; un calque par-dessus l'accueil, car la ligne cochée peut disparaître avant la fin. Depuis la fenêtre du jour, elles partent de la gommette du calendrier (`sparkAnchor`).
+
+## 1.11.0 : écran Détail (éclat, palier 7)
+
+- `core` : `Detail.kt` ; une occurrence manquée compte à sa date (dernier jour d'un créneau), une faite au même jour que dans les Statistiques.
+- `app` : `DetailScreen`, `DetailViewModel` ; le lien ne dépend que du palier atteint, pas de l'interrupteur « Éclat ».

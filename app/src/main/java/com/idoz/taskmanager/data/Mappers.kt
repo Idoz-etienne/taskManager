@@ -4,11 +4,13 @@ import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.Activity
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.DateSpan
+import com.idoz.taskmanager.core.DetailOutcome
 import com.idoz.taskmanager.core.Occurrence
 import com.idoz.taskmanager.core.OccurrenceStatus
 import com.idoz.taskmanager.core.OccurrenceView
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
+import com.idoz.taskmanager.core.SettledRecord
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
 import com.idoz.taskmanager.core.StickerShape
@@ -206,3 +208,22 @@ internal fun DoneRow.toDoneRecord(zone: java.time.ZoneId = java.time.ZoneId.syst
     pinnedDate = pinnedDate?.toDate(),
     caughtUp = caughtUp,
 )
+
+/** Occurrence réglée pour l'écran Détail, au jour où elle compte. */
+internal fun SettledRow.toSettledRecord(): SettledRecord {
+    val record = row.toDoneRecord()
+    val outcome = when (OccurrenceStatus.valueOf(status)) {
+        OccurrenceStatus.MISSED -> DetailOutcome.MISSED
+        OccurrenceStatus.CANCELLED -> DetailOutcome.CANCELLED
+        else -> if (record.caughtUp) DetailOutcome.CAUGHT_UP else DetailOutcome.DONE
+    }
+    return SettledRecord(
+        taskId = record.taskId,
+        taskName = record.taskName,
+        sticker = record.sticker,
+        categoryId = record.categoryId,
+        outcome = outcome,
+        day = SettledRecord.dayOf(outcome, record),
+        doneAt = record.doneAt,
+    )
+}

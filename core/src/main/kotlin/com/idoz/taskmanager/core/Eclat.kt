@@ -23,6 +23,9 @@ object Eclat {
 
     const val MAX_PALIER = 7
 
+    /** Palier qui ouvre l'écran Détail, tout en bas des Statistiques. */
+    const val DETAIL_PALIER = 7
+
     /** Palier correspondant à un nombre de badges gagnés. */
     fun palierFor(badges: Int): Int = THRESHOLDS.count { badges >= it }
 

@@ -34,6 +34,9 @@ data class EclatUiState(
     val arrivals: Set<EclatElement> = emptySet(),
 ) {
     val look: EclatLook get() = theme.look
+
+    /** Lien vers l'écran Détail, dès le palier 7 ; l'interrupteur « Éclat » n'enlève que la couleur. */
+    val detail: Boolean get() = (forced ?: reached) >= Eclat.DETAIL_PALIER
 }
 
 /**

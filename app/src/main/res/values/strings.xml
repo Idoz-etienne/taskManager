@@ -413,4 +413,34 @@
     <string name="settings_appearance_system">Comme le téléphone</string>
     <string name="settings_appearance_light">Clair</string>
     <string name="settings_appearance_dark">Sombre</string>
+
+    <!-- Écran Détail (éclat, palier 7) -->
+    <string name="stats_open_detail">Voir le détail</string>
+    <string name="detail_back">‹ Statistiques</string>
+    <string name="detail_title">Détail</string>
+    <string name="detail_year">Année</string>
+    <string name="detail_week_of">Semaine du %1$s</string>
+    <string name="detail_previous">Période précédente</string>
+    <string name="detail_next">Période suivante</string>
+    <string name="detail_done_one">faite</string>
+    <string name="detail_done_many">faites</string>
+    <string name="detail_caught_up_one">rattrapée</string>
+    <string name="detail_caught_up_many">rattrapées</string>
+    <string name="detail_missed_one">manquée</string>
+    <string name="detail_missed_many">manquées</string>
+    <string name="detail_cancelled_one">annulée</string>
+    <string name="detail_cancelled_many">annulées</string>
+    <string name="detail_absent_day">Absent %1$d jour</string>
+    <string name="detail_absent_days">Absent %1$d jours</string>
+    <string name="detail_absence">(%1$d absence)</string>
+    <string name="detail_absences">(%1$d absences)</string>
+    <string name="detail_by_month">Mois par mois</string>
+    <string name="detail_by_task">Par tâche</string>
+    <string name="detail_nothing">Rien sur cette période.</string>
+    <string name="detail_hours">À quelle heure</string>
+    <string name="detail_hour">%1$d h</string>
+    <string name="detail_busiest_hour">Vous faites le plus de tâches entre %1$d h et %2$d h.</string>
+    <string name="detail_categories">Catégories et moments de la journée</string>
+    <string name="detail_mostly">Surtout %1$s</string>
+    <string name="detail_no_moment">Pas de moment préféré</string>
 </resources>

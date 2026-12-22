@@ -2,6 +2,13 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.11.0] – écran Détail (éclat, palier 7)
+
+**Nouveau**
+- **Écran Détail**, dès le palier 7 : lien discret « Voir le détail » tout en bas des Statistiques. Par semaine, mois ou année : tâches faites, rattrapées, manquées et annulées, jours d'absence, pastilles par tâche, bâtons par heure, catégories selon le moment de la journée. Aucun pourcentage.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 8).
+
 ## [1.10.0] – étincelles à la coche (éclat, palier 7)
 
 **Nouveau**
