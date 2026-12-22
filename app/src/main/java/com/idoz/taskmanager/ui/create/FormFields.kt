@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.ChipRows
 import com.idoz.taskmanager.core.MonthMode
@@ -66,7 +68,7 @@ internal fun SectionLabel(text: String) {
 @Composable
 internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskViewModel, enabled: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel("Répétition")
+        SectionLabel(stringResource(R.string.form_repetition))
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
@@ -75,7 +77,7 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
                 .background(Tint)
                 .padding(4.dp),
         ) {
-            listOf(Repetition.NONE to "Aucune", Repetition.WEEKS to "Semaines", Repetition.MONTH to "Mois").forEach { (tab, label) ->
+            listOf(Repetition.NONE to stringResource(R.string.form_rep_none), Repetition.WEEKS to stringResource(R.string.form_rep_weeks), Repetition.MONTH to stringResource(R.string.form_rep_month)).forEach { (tab, label) ->
                 val selected = state.repetition == tab
                 Box(
                     contentAlignment = Alignment.Center,
@@ -98,6 +100,8 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
             }
         }
         val start = state.pick.start
+        val fewerWeeks = stringResource(R.string.form_fewer_weeks)
+        val moreWeeks = stringResource(R.string.form_more_weeks)
         when (state.repetition) {
             Repetition.NONE -> Unit
             Repetition.WEEKS -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -105,7 +109,7 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
                     onClick = { viewModel.onWeeksChange(state.weeks - 1) },
                     enabled = enabled && state.weeks > maxOf(1, state.minWeeks),
                     contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(44.dp).semantics { contentDescription = "Moins de semaines" },
+                    modifier = Modifier.size(44.dp).semantics { contentDescription = fewerWeeks },
                 ) { Text("−", fontSize = 20.sp, color = Ink) }
                 Text(
                     FormTexts.weeksLabel(state.weeks),
@@ -118,7 +122,7 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
                     onClick = { viewModel.onWeeksChange(state.weeks + 1) },
                     enabled = enabled && state.weeks < TaskRules.MAX_WEEKS,
                     contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(44.dp).semantics { contentDescription = "Plus de semaines" },
+                    modifier = Modifier.size(44.dp).semantics { contentDescription = moreWeeks },
                 ) { Text("+", fontSize = 20.sp, color = Ink) }
             }
             Repetition.MONTH -> if (start != null) {
@@ -165,12 +169,12 @@ internal fun FirmDateRow(firm: Boolean, onChange: (Boolean) -> Unit) {
             .toggleable(value = firm, onValueChange = onChange, role = Role.Switch),
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Date ferme", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.form_firm), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             Text(
                 if (firm) {
-                    "Non faite ce jour-là, elle sera manquée."
+                    stringResource(R.string.form_firm_on)
                 } else {
-                    "Date flexible : non faite, elle glisse au lendemain (2 fois au plus)."
+                    stringResource(R.string.form_firm_off)
                 },
                 color = Muted,
                 style = MaterialTheme.typography.bodySmall,
@@ -193,12 +197,12 @@ internal fun AwayOkRow(awayOk: Boolean, forced: Boolean, enabled: Boolean, onCha
             .toggleable(value = awayOk, enabled = enabled, onValueChange = onChange, role = Role.Switch),
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Faisable hors domicile", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.form_away), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             Text(
                 when {
                     forced -> FormTexts.AWAY_FORCED
-                    awayOk -> "Restera prévue pendant vos absences."
-                    else -> "Domicile uniquement : mise en pause pendant vos absences."
+                    awayOk -> stringResource(R.string.form_away_on)
+                    else -> stringResource(R.string.form_away_off)
                 },
                 color = Muted,
                 style = MaterialTheme.typography.bodySmall,
@@ -223,8 +227,9 @@ internal fun CategoryField(
 ) {
     // null = « Aucune ».
     val rows = ChipRows.split(listOf<Category?>(null) + categories)
+    val newCategory = stringResource(R.string.category_new)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("Catégorie (facultative)", style = MaterialTheme.typography.labelLarge, color = Muted)
+        Text(stringResource(R.string.form_category), style = MaterialTheme.typography.labelLarge, color = Muted)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -233,7 +238,7 @@ internal fun CategoryField(
             OutlinedButton(
                 onClick = onNew,
                 contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.size(40.dp).semantics { contentDescription = "Nouvelle catégorie" },
+                modifier = Modifier.size(40.dp).semantics { contentDescription = newCategory },
             ) { Text("+", color = Ink, style = MaterialTheme.typography.titleLarge) }
             Column {
                 rows.forEach { row ->
@@ -242,7 +247,7 @@ internal fun CategoryField(
                             FilterChip(
                                 selected = selected == c?.id,
                                 onClick = { onSelect(c?.id) },
-                                label = { Text(c?.name ?: "Aucune") },
+                                label = { Text(c?.name ?: stringResource(R.string.form_category_none)) },
                                 leadingIcon = c?.let { { CategoryShapeView(it.shape, size = 16.dp) } },
                             )
                         }
@@ -267,14 +272,14 @@ internal fun StickerPickerDialog(
     val allTaken = choices.isNotEmpty() && choices.none { it.free }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Choisir la gommette") },
+        title = { Text(stringResource(R.string.form_pick_sticker)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     if (allTaken) {
-                        "Toutes les gommettes sont prises : la vôtre sera partagée avec une autre tâche."
+                        stringResource(R.string.form_pick_all_taken)
                     } else {
-                        "Les gommettes estompées sont déjà prises par une autre tâche."
+                        stringResource(R.string.form_pick_faded)
                     },
                     color = Muted,
                     style = MaterialTheme.typography.bodySmall,
@@ -284,6 +289,12 @@ internal fun StickerPickerDialog(
                         row.forEach { choice ->
                             val enabled = choice.free || allTaken
                             val isSelected = choice.sticker == selected
+                            val stickerLabel = stringResource(R.string.form_sticker_named, choice.sticker.label())
+                            val stickerState = when {
+                                isSelected -> stringResource(R.string.form_sticker_chosen)
+                                enabled -> stringResource(R.string.form_sticker_free)
+                                else -> stringResource(R.string.form_sticker_taken)
+                            }
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
@@ -292,12 +303,8 @@ internal fun StickerPickerDialog(
                                     .then(if (isSelected) Modifier.border(2.dp, Ink, CircleShape) else Modifier)
                                     .clickable(enabled = enabled) { onPick(choice.sticker) }
                                     .semantics(mergeDescendants = true) {
-                                        contentDescription = "Gommette ${choice.sticker.label()}"
-                                        stateDescription = when {
-                                            isSelected -> "choisie"
-                                            enabled -> "libre"
-                                            else -> "prise"
-                                        }
+                                        contentDescription = stickerLabel
+                                        stateDescription = stickerState
                                     },
                             ) {
                                 StickerView(choice.sticker, size = 20.dp, modifier = Modifier.alpha(if (enabled) 1f else 0.2f))
@@ -307,6 +314,6 @@ internal fun StickerPickerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
     )
 }
