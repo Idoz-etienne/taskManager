@@ -151,6 +151,19 @@ data class Palette(
     val stickerEdge: Color,
     /** Traits des hachures d'absence. */
     val hatch: Color,
+    /** Formulaires : fond des onglets, bordures, avertissement, erreur, notes. */
+    val field: Color,
+    val border: Color,
+    val warn: Color,
+    val error: Color,
+    val note: Color,
+    val tabText: Color,
+    /** Calendriers : bande d'un créneau, jours passés, jour en défaut. */
+    val band: Color,
+    val pastText: Color,
+    val faultyFill: Color,
+    val faultyText: Color,
+    val divider: Color,
 ) {
     /** Teinte de la bande d'en-tête (éclat 2) : 30 % du pastel en clair, 16 % sur le fond sombre. */
     fun tint(color: StickerColor): Color = if (dark) lerp(background, color.toColor(), 0.16f) else color.tint()
@@ -177,6 +190,17 @@ val LightPalette = Palette(
     outline = Ink,
     stickerEdge = Color.White,
     hatch = Color(0x333C4048),
+    field = Color(0xFFEEF1F6),
+    border = Color(0xFFC9CDD6),
+    warn = Color(0xFF9A3B2E),
+    error = Color(0xFFB3261E),
+    note = Color(0xFF5B6273),
+    tabText = Color(0xFF4A5163),
+    band = Color(0xFFE3E7F0),
+    pastText = Color(0xFF959BA8),
+    faultyFill = Color(0xFFF4D5D5),
+    faultyText = Color(0xFF8A1F1F),
+    divider = Color(0xFFEEF0F4),
 )
 
 val DarkPalette = Palette(
@@ -193,6 +217,17 @@ val DarkPalette = Palette(
     outline = Color(0xFFECEEF3),
     stickerEdge = Color(0xFF171B24),
     hatch = Color.White.copy(alpha = 0.28f),
+    field = Color(0xFF2A3040),
+    border = Color(0xFF465065),
+    warn = Color(0xFFF2A69A),
+    error = Color(0xFFF2B8B5),
+    note = Color(0xFFA3AABA),
+    tabText = Color(0xFFC2C7D3),
+    band = Color(0xFF343B4C),
+    pastText = Color(0xFF6E7586),
+    faultyFill = Color(0xFF4A2A2E),
+    faultyText = Color(0xFFF4C7C7),
+    divider = Color(0xFF2E3442),
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }

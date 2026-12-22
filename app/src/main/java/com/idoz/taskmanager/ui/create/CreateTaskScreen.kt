@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.delay
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.R
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.history.HistoryButton
 import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.TaskRules
@@ -72,9 +74,12 @@ import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 
-internal val Tint = Color(0xFFEEF1F6)
-internal val Border = Color(0xFFC9CDD6)
-internal val WarnText = Color(0xFF9A3B2E)
+internal val Tint: Color
+    @Composable @ReadOnlyComposable get() = palette.field
+internal val Border: Color
+    @Composable @ReadOnlyComposable get() = palette.border
+internal val WarnText: Color
+    @Composable @ReadOnlyComposable get() = palette.warn
 
 /**
  * Formulaire de tâche (incrément 10, maquettes validées le 17 déc.) : nom, catégorie, puis
@@ -146,7 +151,7 @@ fun CreateTaskScreen(
                 fontWeight = FontWeight.Bold,
             )
             if (state.isEditing) {
-                Text(stringResource(R.string.edit_autosave_note), color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.edit_autosave_note), color = palette.muted, style = MaterialTheme.typography.bodySmall)
             }
 
             val nameField: @Composable () -> Unit = {
@@ -216,7 +221,7 @@ fun CreateTaskScreen(
                     Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
                             Text(FormTexts.summaryTitle(state.pick, state.today), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                            Text(FormTexts.summarySub(state.pick), color = Muted, fontSize = 13.sp)
+                            Text(FormTexts.summarySub(state.pick), color = palette.muted, fontSize = 13.sp)
                             val next = state.nextSpans
                             if (next.isNotEmpty()) {
                                 Text(
@@ -267,7 +272,7 @@ fun CreateTaskScreen(
 
                 // ---------------------------------------------------------------- Réglages liés à la date
                 if (!state.hasDate) {
-                    Text(FormTexts.NO_DATE_NOTE, color = Muted, fontSize = 13.sp)
+                    Text(FormTexts.NO_DATE_NOTE, color = palette.muted, fontSize = 13.sp)
                 }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -284,12 +289,12 @@ fun CreateTaskScreen(
                     if (state.awayForced && state.awayLockMessage) {
                         Text(
                             FormTexts.AWAY_LOCKED,
-                            color = Color.White,
+                            color = palette.onButton,
                             fontSize = 13.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Ink)
+                                .background(palette.button)
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                         )
@@ -320,7 +325,7 @@ fun CreateTaskScreen(
                                     else -> stringResource(R.string.form_sticker)
                                 },
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Muted,
+                                color = palette.muted,
                             )
                             Text(
                                 if (state.sticker == null && nextSticker?.isDuplicate == true) {
@@ -342,7 +347,7 @@ fun CreateTaskScreen(
                 Button(
                     onClick = viewModel::save,
                     enabled = state.canSave,
-                    colors = ButtonDefaults.buttonColors(containerColor = Ink),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.button, contentColor = palette.onButton),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) { Text(stringResource(R.string.common_save)) }
             } else {
@@ -435,14 +440,14 @@ private fun UndoBar(text: String, onUndo: () -> Unit, modifier: Modifier = Modif
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Ink)
+            .background(palette.button)
             .padding(start = 16.dp, end = 4.dp)
             .heightIn(min = 52.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
-        Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(text, color = palette.onButton, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         TextButton(onClick = onUndo) {
-            Text(stringResource(R.string.common_cancel), color = Color.White, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.common_cancel), color = palette.onButton, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -37,10 +37,15 @@ import com.idoz.taskmanager.ui.components.HatchSwatch
 import com.idoz.taskmanager.ui.components.MonthCalendar
 import java.time.LocalDate
 import java.time.YearMonth
+import com.idoz.taskmanager.ui.theme.palette
+import androidx.compose.runtime.ReadOnlyComposable
 
-private val Divider = Color(0xFFEEF0F4)
-private val NoteGrey = Color(0xFF5B6273)
-private val ErrorRed = Color(0xFFB3261E)
+private val Divider: Color
+    @Composable @ReadOnlyComposable get() = palette.divider
+private val NoteGrey: Color
+    @Composable @ReadOnlyComposable get() = palette.note
+private val ErrorRed: Color
+    @Composable @ReadOnlyComposable get() = palette.error
 
 /** Zone d'aide / d'erreur sous le calendrier (FORM-02). */
 const val TAG_CALENDAR_NOTE = "calendar_note"
@@ -73,8 +78,8 @@ fun TaskDateCalendar(
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White)
-            .border(1.dp, Color(0xFFE1E4EA), shape)
+            .background(palette.card)
+            .border(1.dp, if (palette.dark) palette.chip else Color(0xFFE1E4EA), shape)
             .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         // Pas de retour avant le mois en cours (aucune date passée à choisir), sauf date d'origine.

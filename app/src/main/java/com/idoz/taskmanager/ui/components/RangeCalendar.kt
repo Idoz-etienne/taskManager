@@ -21,6 +21,7 @@ import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.Muted
 import java.time.LocalDate
 import java.time.YearMonth
+import com.idoz.taskmanager.ui.theme.palette
 
 /** « Du ven. 18 déc. au dim. 20 déc. », ou « Le ven. 18 déc. » pour un seul jour. */
 fun rangeLabel(start: LocalDate, end: LocalDate): String =
@@ -62,7 +63,7 @@ fun DateRangeDialog(
                     } else {
                         "Touchez le dernier jour"
                     },
-                    color = Muted,
+                    color = palette.muted,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 MonthCalendar(

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.R
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.core.Activity
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.MonthMode
@@ -90,7 +91,7 @@ internal fun EditTaskBlocks(
             onToggle = { toggle(EditBlock.DATE) },
         ) {
             dateSection()
-            Text(stringResource(R.string.form_edit_note), color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.form_edit_note), color = palette.muted, style = MaterialTheme.typography.bodySmall)
         }
 
         BlockCard(
@@ -134,12 +135,12 @@ internal fun EditTaskBlocks(
             if (state.awayForced && state.awayLockMessage) {
                 Text(
                     FormTexts.AWAY_LOCKED,
-                    color = Color.White,
+                    color = palette.onButton,
                     fontSize = 13.sp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Ink)
+                        .background(palette.button)
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                         .semantics { liveRegion = LiveRegionMode.Polite },
                 )
@@ -207,11 +208,12 @@ private fun repetitionSummary(state: CreateTaskUiState): String {
     }
 }
 
+@Composable
 private fun Modifier.blockFrame(error: Boolean): Modifier {
     val shape = RoundedCornerShape(14.dp)
     return fillMaxWidth()
         .clip(shape)
-        .background(Color.White)
+        .background(palette.card)
         .border(1.dp, if (error) WarnText else Border, shape)
 }
 
@@ -244,15 +246,15 @@ private fun BlockCard(
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.labelLarge, color = if (error) WarnText else Muted, fontWeight = FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.labelLarge, color = if (error) WarnText else palette.muted, fontWeight = FontWeight.Bold)
                 Text(
                     value,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (enabled) Ink else Muted,
+                    color = if (enabled) palette.ink else palette.muted,
                 )
             }
-            Text(if (open) "⌃" else "›", fontSize = 20.sp, color = Muted)
+            Text(if (open) "⌃" else "›", fontSize = 20.sp, color = palette.muted)
         }
         if (open) {
             Column(

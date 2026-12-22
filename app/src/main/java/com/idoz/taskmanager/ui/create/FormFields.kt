@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idoz.taskmanager.R
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.ChipRows
 import com.idoz.taskmanager.core.MonthMode
@@ -58,7 +59,7 @@ import com.idoz.taskmanager.ui.theme.label
 
 @Composable
 internal fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = Muted, fontWeight = FontWeight.Bold)
+    Text(text, style = MaterialTheme.typography.labelLarge, color = palette.muted, fontWeight = FontWeight.Bold)
 }
 
 /**
@@ -85,7 +86,7 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
                         .weight(1f)
                         .height(40.dp)
                         .clip(RoundedCornerShape(9.dp))
-                        .background(if (selected) Color.White else Color.Transparent)
+                        .background(if (selected) palette.card else Color.Transparent)
                         .selectable(selected = selected, enabled = enabled, role = Role.Tab) {
                             viewModel.onRepetitionChange(tab)
                         },
@@ -94,7 +95,7 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
                         label,
                         fontSize = 15.sp,
                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        color = if (selected) Ink else Color(0xFF4A5163),
+                        color = if (selected) palette.ink else palette.tabText,
                     )
                 }
             }
@@ -110,7 +111,7 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
                     enabled = enabled && state.weeks > maxOf(1, state.minWeeks),
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.size(44.dp).semantics { contentDescription = fewerWeeks },
-                ) { Text("−", fontSize = 20.sp, color = Ink) }
+                ) { Text("−", fontSize = 20.sp, color = palette.ink) }
                 Text(
                     FormTexts.weeksLabel(state.weeks),
                     fontSize = 16.sp,
@@ -123,7 +124,7 @@ internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskView
                     enabled = enabled && state.weeks < TaskRules.MAX_WEEKS,
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.size(44.dp).semantics { contentDescription = moreWeeks },
-                ) { Text("+", fontSize = 20.sp, color = Ink) }
+                ) { Text("+", fontSize = 20.sp, color = palette.ink) }
             }
             Repetition.MONTH -> if (start != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,12 +151,12 @@ private fun MonthChip(label: String, selected: Boolean, enabled: Boolean, modifi
         modifier = modifier
             .heightIn(min = 44.dp)
             .clip(shape)
-            .background(Color.White)
-            .border(if (selected) 2.dp else 1.dp, if (selected) Ink else Border, shape)
+            .background(palette.card)
+            .border(if (selected) 2.dp else 1.dp, if (selected) palette.ink else Border, shape)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
-        Text(label, fontSize = 14.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = Ink)
+        Text(label, fontSize = 14.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = palette.ink)
     }
 }
 
@@ -176,7 +177,7 @@ internal fun FirmDateRow(firm: Boolean, onChange: (Boolean) -> Unit) {
                 } else {
                     stringResource(R.string.form_firm_off)
                 },
-                color = Muted,
+                color = palette.muted,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -204,7 +205,7 @@ internal fun AwayOkRow(awayOk: Boolean, forced: Boolean, enabled: Boolean, onCha
                     awayOk -> stringResource(R.string.form_away_on)
                     else -> stringResource(R.string.form_away_off)
                 },
-                color = Muted,
+                color = palette.muted,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -229,7 +230,7 @@ internal fun CategoryField(
     val rows = ChipRows.split(listOf<Category?>(null) + categories)
     val newCategory = stringResource(R.string.category_new)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(R.string.form_category), style = MaterialTheme.typography.labelLarge, color = Muted)
+        Text(stringResource(R.string.form_category), style = MaterialTheme.typography.labelLarge, color = palette.muted)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -239,7 +240,7 @@ internal fun CategoryField(
                 onClick = onNew,
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.size(40.dp).semantics { contentDescription = newCategory },
-            ) { Text("+", color = Ink, style = MaterialTheme.typography.titleLarge) }
+            ) { Text("+", color = palette.ink, style = MaterialTheme.typography.titleLarge) }
             Column {
                 rows.forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -281,7 +282,7 @@ internal fun StickerPickerDialog(
                     } else {
                         stringResource(R.string.form_pick_faded)
                     },
-                    color = Muted,
+                    color = palette.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 choices.chunked(StickerColor.entries.size).forEach { row ->
@@ -300,7 +301,7 @@ internal fun StickerPickerDialog(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
-                                    .then(if (isSelected) Modifier.border(2.dp, Ink, CircleShape) else Modifier)
+                                    .then(if (isSelected) Modifier.border(2.dp, palette.ink, CircleShape) else Modifier)
                                     .clickable(enabled = enabled) { onPick(choice.sticker) }
                                     .semantics(mergeDescendants = true) {
                                         contentDescription = stickerLabel
