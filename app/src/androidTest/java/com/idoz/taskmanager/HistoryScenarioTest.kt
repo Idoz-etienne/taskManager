@@ -67,7 +67,7 @@ class HistoryScenarioTest {
     @Test
     fun historique_depuis_modifier_la_tache() = runBlocking<Unit> {
         repository.createTask("Plantes", Schedule.Fixed(today, Recurrence.EveryWeeks(1)))
-        repository.markDone(repository.observeBetween(today, today).first().single().id)
+        repository.markDone(repository.observeBetween(today, today).first().single().occurrenceId)
 
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.onNodeWithContentDescription("Menu").performClick()
