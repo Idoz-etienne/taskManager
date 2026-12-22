@@ -254,3 +254,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - `core` `Planner.appearsOn` : créneau fait → seulement le jour fait ramené dans le créneau (coché en avance : 1er jour) ; manqué → seulement son dernier jour (avant le filtre des jours d'absence, pour ne jamais disparaître). Jour fixé, annulé, en retard, à faire : inchangés. `slotStickerDay` : manqué → dernier jour (une gommette rouge dans la grille). Maquette validée le 22 déc.
 - `DailyReminder.sync` envoie toujours `showReminder` ; supprimés : `Notifier.showAbsenceStart`, `NotificationTexts.absenceStart`, `TaskRepository.absenceStartingToday`, `AbsenceCalendar.startingOn`.
+
+## 1.2.0 : « Modifier la tâche » en blocs (PR 1 sur 2)
+
+- `ui/create/EditTaskBlocks.kt` : blocs repliés (`BlockCard` : titre, valeur, chevron, état « ouvert / replié » pour TalkBack), un seul ouvert (`EditBlock`, `rememberSaveable`). Le nom en erreur garde son bloc ouvert ; une erreur de date ouvre le bloc « Date » quand aucun autre n'est ouvert. Maquette validée le 22 déc. (https://claude.ai/artifact/K7B9LWg2tkwtNcA6VTqTWL).
+- `CreateTaskScreen` : le champ du nom et la section date deviennent des contenus partagés entre la création (inchangée) et les blocs. `RepetitionField(showLabel)`.
+- Pas encore de sauvegarde automatique : « Enregistrer » reste (PR 2).

@@ -351,4 +351,14 @@
     <string name="shortcut_tasks">Mes tâches</string>
     <string name="shortcut_new_task">Nouvelle tâche</string>
     <string name="shortcut_new_absence">Nouvelle absence</string>
+    <!-- edit (Modifier la tâche en blocs) -->
+    <string name="edit_block_name">Nom</string>
+    <string name="edit_block_date">Date</string>
+    <string name="edit_block_missed">Si elle n\'est pas faite</string>
+    <string name="edit_missed_firm">Date ferme (manquée le lendemain)</string>
+    <string name="edit_missed_flexible">Date flexible (décalée au lendemain)</string>
+    <string name="edit_block_category">Catégorie</string>
+    <string name="edit_sticker_of_category">%1$s (celle de « %2$s »)</string>
+    <string name="edit_block_open">ouvert</string>
+    <string name="edit_block_closed">replié</string>
 </resources>

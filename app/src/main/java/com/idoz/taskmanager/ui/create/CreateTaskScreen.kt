@@ -117,173 +117,186 @@ fun CreateTaskScreen(
             fontWeight = FontWeight.Bold,
         )
 
-        OutlinedTextField(
-            value = state.name,
-            onValueChange = viewModel::onNameChange,
-            label = { Text(stringResource(R.string.form_name)) },
-            placeholder = { Text(stringResource(R.string.form_name_hint)) },
-            singleLine = true,
-            isError = state.nameError != null,
-            supportingText = {
-                when (state.nameError) {
-                    TaskRules.NameError.EMPTY -> Text(stringResource(R.string.form_name_empty))
-                    TaskRules.NameError.TOO_LONG -> Text(stringResource(R.string.common_max_chars, TaskRules.MAX_NAME_LENGTH))
-                    null -> Unit
-                }
-            },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Done,
-            ),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            modifier = Modifier.fillMaxWidth().onGloballyPositioned { nameBounds = it.boundsInWindow() },
-        )
-
-        CategoryField(
-            categories = categories,
-            selected = state.categoryId,
-            onSelect = viewModel::onCategoryChange,
-            onNew = { newCategory = true },
-        )
-
-        // ---------------------------------------------------------------- Quand
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionLabel(stringResource(R.string.form_when))
-            val touch = stringResource(R.string.form_hint_touch)
-            val oneDay = stringResource(R.string.form_hint_one_day)
-            val forFixed = stringResource(R.string.form_hint_fixed)
-            val twoDays = stringResource(R.string.form_hint_two_days)
-            val forSlot = stringResource(R.string.form_hint_slot)
-            Text(
-                buildAnnotatedString {
-                    append(touch)
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(oneDay) }
-                    append(forFixed)
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(twoDays) }
-                    append(forSlot)
+        val nameField: @Composable () -> Unit = {
+            OutlinedTextField(
+                value = state.name,
+                onValueChange = viewModel::onNameChange,
+                label = { Text(stringResource(R.string.form_name)) },
+                placeholder = { Text(stringResource(R.string.form_name_hint)) },
+                singleLine = true,
+                isError = state.nameError != null,
+                supportingText = {
+                    when (state.nameError) {
+                        TaskRules.NameError.EMPTY -> Text(stringResource(R.string.form_name_empty))
+                        TaskRules.NameError.TOO_LONG -> Text(stringResource(R.string.common_max_chars, TaskRules.MAX_NAME_LENGTH))
+                        null -> Unit
+                    }
                 },
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Tint)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                modifier = Modifier.fillMaxWidth().onGloballyPositioned { nameBounds = it.boundsInWindow() },
             )
-            val dateError = state.scheduleError?.let { FormTexts.dateError(it, state.isSlot) }
-            TaskDateCalendar(
-                month = state.month,
-                pick = state.pick,
-                today = state.today,
-                allowedPast = state.allowedPast,
-                absences = state.absences,
-                onMonthChange = viewModel::onMonthChange,
-                onTap = viewModel::onDayTap,
-                error = dateError,
-                errorDay = if (state.isSlot) state.pick.end else state.pick.start,
-                tip = tip,
-            )
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(FormTexts.summaryTitle(state.pick, state.today), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                    Text(FormTexts.summarySub(state.pick), color = Muted, fontSize = 13.sp)
-                    val next = state.nextSpans
-                    if (next.isNotEmpty()) {
-                        Text(
-                            if (showNext) FormTexts.HIDE_NEXT else FormTexts.SHOW_NEXT,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            textDecoration = TextDecoration.Underline,
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clickable(role = Role.Button) { showNext = !showNext }
-                                .padding(vertical = 8.dp),
-                        )
-                        if (showNext) Text(FormTexts.nextText(next), fontSize = 13.sp)
-                    }
-                }
-                if (state.hasDate) {
-                    TextButton(onClick = viewModel::onClearDates) {
-                        Text(FormTexts.CLEAR, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
-                    }
-                }
-            }
         }
-
-        // ---------------------------------------------------------------- Réglages liés à la date
-        if (!state.hasDate) {
-            Text(FormTexts.NO_DATE_NOTE, color = Muted, fontSize = 13.sp)
-        }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.alpha(if (state.hasDate) 1f else 0.45f),
-        ) {
-            RepetitionField(state, viewModel, enabled = state.hasDate)
-            if (state.isFixed) FirmDateRow(firm = state.firm, onChange = viewModel::onFirmChange)
-            AwayOkRow(
-                awayOk = state.awayOkEffective,
-                forced = state.awayForced,
-                enabled = state.hasDate,
-                onChange = viewModel::onAwayOkChange,
-            )
-            if (state.awayForced && state.awayLockMessage) {
+        // Calendrier et résumé de la date : section « Quand » en création, bloc « Date » en modification.
+        val dateSection: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!state.isEditing) SectionLabel(stringResource(R.string.form_when))
+                val touch = stringResource(R.string.form_hint_touch)
+                val oneDay = stringResource(R.string.form_hint_one_day)
+                val forFixed = stringResource(R.string.form_hint_fixed)
+                val twoDays = stringResource(R.string.form_hint_two_days)
+                val forSlot = stringResource(R.string.form_hint_slot)
                 Text(
-                    FormTexts.AWAY_LOCKED,
-                    color = Color.White,
-                    fontSize = 13.sp,
+                    buildAnnotatedString {
+                        append(touch)
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(oneDay) }
+                        append(forFixed)
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(twoDays) }
+                        append(forSlot)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Ink)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
+                        .background(Tint)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                 )
+                val dateError = state.scheduleError?.let { FormTexts.dateError(it, state.isSlot) }
+                TaskDateCalendar(
+                    month = state.month,
+                    pick = state.pick,
+                    today = state.today,
+                    allowedPast = state.allowedPast,
+                    absences = state.absences,
+                    onMonthChange = viewModel::onMonthChange,
+                    onTap = viewModel::onDayTap,
+                    error = dateError,
+                    errorDay = if (state.isSlot) state.pick.end else state.pick.start,
+                    tip = tip,
+                )
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(FormTexts.summaryTitle(state.pick, state.today), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        Text(FormTexts.summarySub(state.pick), color = Muted, fontSize = 13.sp)
+                        val next = state.nextSpans
+                        if (next.isNotEmpty()) {
+                            Text(
+                                if (showNext) FormTexts.HIDE_NEXT else FormTexts.SHOW_NEXT,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                textDecoration = TextDecoration.Underline,
+                                modifier = Modifier
+                                    .heightIn(min = 36.dp)
+                                    .clickable(role = Role.Button) { showNext = !showNext }
+                                    .padding(vertical = 8.dp),
+                            )
+                            if (showNext) Text(FormTexts.nextText(next), fontSize = 13.sp)
+                        }
+                    }
+                    if (state.hasDate) {
+                        TextButton(onClick = viewModel::onClearDates) {
+                            Text(FormTexts.CLEAR, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
+                        }
+                    }
+                }
             }
         }
 
-        // Les erreurs de date sont dans la zone sous le calendrier (FORM-02) ; ici, le nombre de semaines.
-        if (state.scheduleError == TaskRules.ScheduleError.INVALID_INTERVAL) {
-            Text(
-                stringResource(R.string.form_weeks_range, TaskRules.MAX_WEEKS),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-
         if (state.isEditing) {
-            Text(
-                stringResource(R.string.form_edit_note),
-                color = Muted,
-                style = MaterialTheme.typography.bodySmall,
+            // Modification (22 déc.) : un bloc replié par réglage, un seul ouvert à la fois.
+            EditTaskBlocks(
+                state = state,
+                viewModel = viewModel,
+                categories = categories,
+                shownSticker = state.sticker ?: nextSticker?.sticker,
+                nameField = nameField,
+                dateSection = dateSection,
+                onNewCategory = { newCategory = true },
+                onPickSticker = { stickerPicker = true },
             )
-        }
+        } else {
+            nameField()
 
-        // Gommette (US-02, US-07) : jamais grisée, elle dépend de la catégorie et pas de la date.
-        val shown = state.sticker ?: nextSticker?.sticker
-        if (shown != null) {
-            val category = categories.firstOrNull { it.id == state.categoryId }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StickerView(shown, size = 28.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
+            CategoryField(
+                categories = categories,
+                selected = state.categoryId,
+                onSelect = viewModel::onCategoryChange,
+                onNew = { newCategory = true },
+            )
+
+            dateSection()
+
+            // ---------------------------------------------------------------- Réglages liés à la date
+            if (!state.hasDate) {
+                Text(FormTexts.NO_DATE_NOTE, color = Muted, fontSize = 13.sp)
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.alpha(if (state.hasDate) 1f else 0.45f),
+            ) {
+                RepetitionField(state, viewModel, enabled = state.hasDate)
+                if (state.isFixed) FirmDateRow(firm = state.firm, onChange = viewModel::onFirmChange)
+                AwayOkRow(
+                    awayOk = state.awayOkEffective,
+                    forced = state.awayForced,
+                    enabled = state.hasDate,
+                    onChange = viewModel::onAwayOkChange,
+                )
+                if (state.awayForced && state.awayLockMessage) {
                     Text(
-                        when {
-                            category != null -> stringResource(R.string.form_sticker_category, category.name)
-                            state.sticker == null -> stringResource(R.string.form_sticker_assigned)
-                            else -> stringResource(R.string.form_sticker)
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Muted,
-                    )
-                    Text(
-                        if (state.sticker == null && nextSticker?.isDuplicate == true) {
-                            stringResource(R.string.form_sticker_shared)
-                        } else {
-                            shown.label()
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
+                        FormTexts.AWAY_LOCKED,
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Ink)
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
-                TextButton(onClick = { stickerPicker = true }) { Text(stringResource(R.string.form_change)) }
+            }
+
+            // Les erreurs de date sont dans la zone sous le calendrier (FORM-02) ; ici, le nombre de semaines.
+            if (state.scheduleError == TaskRules.ScheduleError.INVALID_INTERVAL) {
+                Text(
+                    stringResource(R.string.form_weeks_range, TaskRules.MAX_WEEKS),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            // Gommette (US-02, US-07) : jamais grisée, elle dépend de la catégorie et pas de la date.
+            val shown = state.sticker ?: nextSticker?.sticker
+            if (shown != null) {
+                val category = categories.firstOrNull { it.id == state.categoryId }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StickerView(shown, size = 28.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            when {
+                                category != null -> stringResource(R.string.form_sticker_category, category.name)
+                                state.sticker == null -> stringResource(R.string.form_sticker_assigned)
+                                else -> stringResource(R.string.form_sticker)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Muted,
+                        )
+                        Text(
+                            if (state.sticker == null && nextSticker?.isDuplicate == true) {
+                                stringResource(R.string.form_sticker_shared)
+                            } else {
+                                shown.label()
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    TextButton(onClick = { stickerPicker = true }) { Text(stringResource(R.string.form_change)) }
+                }
             }
         }
 

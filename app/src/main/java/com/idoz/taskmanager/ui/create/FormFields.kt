@@ -66,9 +66,9 @@ internal fun SectionLabel(text: String) {
  * Un rythme impossible pour la longueur du créneau est expliqué (et l'enregistrement bloqué).
  */
 @Composable
-internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskViewModel, enabled: Boolean) {
+internal fun RepetitionField(state: CreateTaskUiState, viewModel: CreateTaskViewModel, enabled: Boolean, showLabel: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.form_repetition))
+        if (showLabel) SectionLabel(stringResource(R.string.form_repetition))
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier

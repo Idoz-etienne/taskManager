@@ -138,7 +138,8 @@ class PastDateScenarioTest {
         waitForText("Rechercher")
         compose.onNodeWithText("Poubelles").performClick()
         waitForText("Modifier la tâche") // titre du formulaire
-        waitForText("Date fixe : mardi 1 décembre") // date d'origine passée, conservée
+        waitForText("Date fixe : mardi 1 décembre") // date d'origine passée, conservée (bloc « Date » replié)
+        click("Nom") // blocs repliés (1.2.0) : ouvrir le bloc « Nom »
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("Sortir les poubelles")
         click("Enregistrer")
