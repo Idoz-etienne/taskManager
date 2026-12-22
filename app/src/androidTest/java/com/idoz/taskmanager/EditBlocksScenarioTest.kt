@@ -93,6 +93,10 @@ class EditBlocksScenarioTest {
         assertEquals(0, count(hasContentDescription("Plus de semaines")))
         assertEquals(0, count(hasText("Date ferme")))
 
+        // Même ordre qu'à la création : la catégorie suit le nom.
+        val order = listOf("Nom", "Catégorie", "Date", "Répétition")
+        assertEquals(order, order.sortedBy { compose.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y })
+
         // Ouvrir « Répétition », puis « Si elle n'est pas faite » : le premier se referme.
         click("Répétition")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Plus de semaines"), 5_000)
