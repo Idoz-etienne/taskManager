@@ -262,12 +262,15 @@ class CreateTaskViewModel(
         _state.value = CreateTaskUiState(today = today, editingId = taskId, saving = true, absences = absences)
         viewModelScope.launch {
             val task = repository.task(taskId)
-            _state.value = if (task == null) {
+            val loaded = if (task == null) {
                 CreateTaskUiState(today = today, finished = true, absences = absences)
             } else {
                 stateOf(task, today).copy(absences = _state.value.absences)
             }
-            committed = if (task == null) null else _state.value.snapshot()
+            // Référence des enregistrements posée avant d'afficher : dès que le formulaire est
+            // visible, une modification doit pouvoir être comparée à la tâche enregistrée.
+            committed = if (task == null) null else loaded.snapshot()
+            _state.value = loaded
         }
     }
 
