@@ -2,6 +2,15 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.14.0] – éclat, paliers 14 et 15
+
+**Nouveau**
+- **Palier 14** (63 badges, « Éclat 9 ») : la semaine et le mois sont posés sur un dégradé, de la teinte de l'en-tête vers le fond.
+- **Palier 15** (68 badges, « Éclat 10 ») : la bande teintée et le fond du bas habillent aussi les autres écrans (sauf le formulaire de tâche). Annonce : « Hokori a trouvé tout son éclat. ».
+- Le palier 13 (57 badges) est franchi sans rien annoncer : son contenu est reporté.
+
+**Base** : inchangée (v8). **Sauvegarde** : format 11 (le palier exporté peut aller jusqu'à 15). Les anciennes sauvegardes restent importables.
+
 ## [1.13.0] – éclat, paliers 9 à 12
 
 **Nouveau**

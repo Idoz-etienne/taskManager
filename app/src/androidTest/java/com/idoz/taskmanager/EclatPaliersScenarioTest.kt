@@ -27,6 +27,9 @@ import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.ui.home.TAG_ALL_DONE
+import com.idoz.taskmanager.ui.home.TAG_CALENDAR
+import com.idoz.taskmanager.ui.home.TAG_CALENDAR_GRADIENT
+import com.idoz.taskmanager.ui.home.TAG_ECLAT_DECOR
 import com.idoz.taskmanager.ui.home.TAG_FINALE
 import com.idoz.taskmanager.ui.home.TAG_SPARKS
 import com.idoz.taskmanager.ui.settings.TAG_ECLAT_LEVEL
@@ -80,9 +83,9 @@ class EclatPaliersScenarioTest {
     }
 
     /** Palier forcé, déjà annoncé et animé : l'accueil s'ouvre dans son état stable. */
-    private fun launchAt(palier: Int) {
+    private fun launchAt(palier: Int, announced: Int = palier) {
         app.settings.setEclatForced(palier)
-        app.settings.setEclatAnnounced(palier)
+        app.settings.setEclatAnnounced(announced)
         app.settings.setEclatAnimated(palier)
         scenario = ActivityScenario.launch(MainActivity::class.java)
     }
@@ -207,5 +210,38 @@ class EclatPaliersScenarioTest {
         launchAt(10)
         openSettings()
         compose.onNodeWithTag(sparkColorTag(SparkColor.TASK)).assertDoesNotExist()
+    }
+
+    /** Palier 14 : calendrier sur son dégradé, en semaine et en mois ; les autres écrans sans décor. */
+    @Test
+    fun palier_14_degrade_du_calendrier() {
+        launchAt(14)
+        waitForTag(TAG_CALENDAR_GRADIENT)
+        compose.onNodeWithText("Mois").performClick()
+        waitForText("Décembre 2026")
+        compose.onNodeWithTag(TAG_CALENDAR_GRADIENT).assertExists()
+        openSettings()
+        compose.onNodeWithTag(TAG_ECLAT_DECOR).assertDoesNotExist()
+    }
+
+    /** Palier 15 : décor sur les autres écrans, pas sur le formulaire ; annonce du dernier niveau. */
+    @Test
+    fun palier_15_eclat_partout_et_annonce() {
+        launchAt(15, announced = 14)
+        waitForText("Hokori a trouvé tout son éclat.")
+        compose.onNodeWithTag(TAG_ECLAT_DECOR).assertDoesNotExist()
+        openSettings()
+        waitForTag(TAG_ECLAT_DECOR)
+        compose.onNodeWithTag(TAG_ECLAT_LEVEL).assertTextContains("Éclat 10", substring = true)
+        compose.onNodeWithText("‹ Retour").performScrollTo().performClick()
+        openStats()
+        compose.onNodeWithTag(TAG_ECLAT_DECOR).assertExists()
+        compose.onNodeWithText("‹ Retour").performScrollTo().performClick()
+        waitForText("Bonjour", substring = true)
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
+        compose.waitUntilDoesNotExist(hasTestTag(TAG_CALENDAR), 5_000)
+        waitForText("Nouvelle tâche")
+        compose.onNodeWithTag(TAG_ECLAT_DECOR).assertDoesNotExist()
     }
 }

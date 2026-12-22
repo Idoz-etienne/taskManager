@@ -323,3 +323,7 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 ## 1.13.0 : éclat, paliers 9 à 12
 
 - `core` : `SparkChoice` (forme, gommette, couleur). `app` : motif dessiné dans `headerBand`, `Palette.tint(…, vivid)`, `rememberStickerSheen`. Le décor sombre des paliers 9 et 10 est déduit des couleurs claires, sans maquette.
+
+## 1.14.0 : éclat, paliers 14 et 15
+
+- `core` : `Eclat.SILENT_PALIERS`. `app` : `EclatDecor` enveloppe les écrans dans `MainActivity` ; la bande y est fixe, le contenu défile dessus. Le palier 16 n'est pas défini.

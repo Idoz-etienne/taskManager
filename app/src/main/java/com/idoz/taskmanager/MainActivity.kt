@@ -46,6 +46,7 @@ import com.idoz.taskmanager.ui.backup.BackupViewModel
 import com.idoz.taskmanager.ui.create.CreateTaskScreen
 import com.idoz.taskmanager.ui.history.HistoryScreen
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
+import com.idoz.taskmanager.ui.home.EclatDecor
 import com.idoz.taskmanager.ui.home.HomeScreen
 import com.idoz.taskmanager.ui.home.HomeViewModel
 import com.idoz.taskmanager.ui.home.notificationsBannerText
@@ -279,6 +280,8 @@ class MainActivity : ComponentActivity() {
                     val legendHidden by app.settings.absenceLegendHidden.collectAsState()
                     val finalePlayedOn by app.settings.finalePlayedOn.collectAsState()
                     Box(Modifier.fillMaxSize()) {
+                    // Palier 15 : bande et fond du bas partout, sauf sur l'accueil (qui a les siens) et le formulaire.
+                    EclatDecor(on = screen != Nav.HOME && screen != Nav.CREATE && !screen.startsWith("EDIT:")) {
                     when {
                         screen == Nav.HOME -> HomeScreen(
                             home,
@@ -375,6 +378,7 @@ class MainActivity : ComponentActivity() {
                             onBack = ::pop,
                             onOpenYear = { push(Nav.badgesYear(it)) },
                         )
+                    }
                     }
                     if (popin.isNotEmpty()) {
                         BadgePopin(

@@ -15,8 +15,8 @@ android {
         applicationId = "com.idoz.taskmanager"
         minSdk = 26
         targetSdk = 36
-        versionCode = 43
-        versionName = "1.13.0"
+        versionCode = 44
+        versionName = "1.14.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

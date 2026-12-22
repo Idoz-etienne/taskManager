@@ -1,5 +1,7 @@
 package com.idoz.taskmanager.ui.home
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -253,25 +255,36 @@ fun HomeScreen(
                 )
             }
             item {
-                val month = state.view == PeriodKind.MONTH
-                WeekHeader(
-                    title = if (month) monthTitle(state.month) else weekTitle(state.weekStart),
-                    showToday = !state.showsToday,
-                    onPrevious = viewModel::previous,
-                    onNext = viewModel::next,
-                    onToday = viewModel::backToToday,
-                    previousLabel = if (month) stringResource(R.string.home_previous_month) else stringResource(R.string.home_previous_week),
-                    nextLabel = if (month) stringResource(R.string.home_next_month) else stringResource(R.string.home_next_week),
-                )
-            }
-            item {
-                // Glisser horizontalement sur le calendrier : période précédente / suivante (incrément 7).
-                Box(Modifier.testTag(TAG_CALENDAR).swipePeriod(onPrevious = viewModel::previous, onNext = viewModel::next)) {
-                    CompositionLocalProvider(LocalSparks provides sparks) {
-                        if (state.view == PeriodKind.MONTH) {
-                            MonthGridView(state.days, state.month, state.today, onDayClick = { selectedDay = it })
-                        } else {
-                            WeekStrip(state.days, state.today, onDayClick = { selectedDay = it })
+                // Palier 14 : titre et calendrier sur un dégradé, de la teinte de l'en-tête vers le fond.
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = if (look.calendarGradient) {
+                        Modifier.testTag(TAG_CALENDAR_GRADIENT).background(
+                            Brush.verticalGradient(listOf(palette.tint(eclat.headerTint), MaterialTheme.colorScheme.background)),
+                            RoundedCornerShape(16.dp),
+                        ).padding(10.dp)
+                    } else {
+                        Modifier
+                    },
+                ) {
+                    val month = state.view == PeriodKind.MONTH
+                    WeekHeader(
+                        title = if (month) monthTitle(state.month) else weekTitle(state.weekStart),
+                        showToday = !state.showsToday,
+                        onPrevious = viewModel::previous,
+                        onNext = viewModel::next,
+                        onToday = viewModel::backToToday,
+                        previousLabel = if (month) stringResource(R.string.home_previous_month) else stringResource(R.string.home_previous_week),
+                        nextLabel = if (month) stringResource(R.string.home_next_month) else stringResource(R.string.home_next_week),
+                    )
+                    // Glisser horizontalement sur le calendrier : période précédente / suivante (incrément 7).
+                    Box(Modifier.testTag(TAG_CALENDAR).swipePeriod(onPrevious = viewModel::previous, onNext = viewModel::next)) {
+                        CompositionLocalProvider(LocalSparks provides sparks) {
+                            if (state.view == PeriodKind.MONTH) {
+                                MonthGridView(state.days, state.month, state.today, onDayClick = { selectedDay = it })
+                            } else {
+                                WeekStrip(state.days, state.today, onDayClick = { selectedDay = it })
+                            }
                         }
                     }
                 }

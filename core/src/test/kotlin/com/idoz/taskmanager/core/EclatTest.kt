@@ -11,7 +11,7 @@ class EclatTest {
 
     @Test
     fun `ECL-01 seuils de chaque palier`() {
-        val expected = mapOf(0 to 0, 1 to 0, 2 to 1, 4 to 1, 5 to 2, 7 to 2, 8 to 3, 11 to 3, 12 to 4, 15 to 4, 16 to 5, 19 to 5, 20 to 6, 24 to 6, 25 to 7, 29 to 7, 30 to 8, 35 to 9, 40 to 10, 45 to 11, 50 to 11, 51 to 12, 200 to Eclat.MAX_PALIER)
+        val expected = mapOf(0 to 0, 1 to 0, 2 to 1, 4 to 1, 5 to 2, 7 to 2, 8 to 3, 11 to 3, 12 to 4, 15 to 4, 16 to 5, 19 to 5, 20 to 6, 24 to 6, 25 to 7, 29 to 7, 30 to 8, 35 to 9, 40 to 10, 45 to 11, 50 to 11, 51 to 12, 57 to 13, 63 to 14, 67 to 14, 68 to 15, 200 to Eclat.MAX_PALIER)
         expected.forEach { (badges, palier) -> assertEquals(palier, Eclat.palierFor(badges), "$badges badges") }
     }
 
@@ -122,6 +122,19 @@ class EclatTest {
         assertNull(SparkChoice().shapeFor(task), "étoile à 4 branches par défaut")
         assertEquals(StickerShape.HEART, SparkChoice(SparkShape.STICKER, StickerShape.HEART).shapeFor(task))
         assertEquals(StickerShape.DROP, SparkChoice(SparkShape.TASK, StickerShape.HEART).shapeFor(task))
+    }
+
+    @Test
+    fun `paliers 13 a 15 - silence, degrade du calendrier, eclat partout`() {
+        assertNull(Eclat.announcement(enabled = true, reached = 13, announced = 12), "rien de neuf au palier 13")
+        assertEquals(8, EclatLook(13).level)
+        assertFalse(EclatLook(13).calendarGradient)
+        assertTrue(EclatLook(14).calendarGradient)
+        assertEquals("Hokori s'illumine un peu.", Eclat.announcement(enabled = true, reached = 14, announced = 12)!!.title)
+        assertFalse(EclatLook(14).everywhere)
+        assertTrue(EclatLook(15).everywhere)
+        assertEquals(listOf(9, 10), listOf(14, 15).map { EclatLook(it).level })
+        assertEquals("Hokori a trouvé tout son éclat.", Eclat.announcement(enabled = true, reached = 15, announced = 14)!!.title)
     }
 
     @Test
