@@ -2,6 +2,8 @@ package com.idoz.taskmanager
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -24,6 +26,10 @@ import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.debugtools.DebugSettings
 import com.idoz.taskmanager.debugtools.DebugToolsActivity
+import com.idoz.taskmanager.notify.DailyReminder
+import com.idoz.taskmanager.notify.ReminderStore
+import com.idoz.taskmanager.notify.SystemNextAlarm
+import com.idoz.taskmanager.notify.SystemReminderAlarm
 import com.idoz.taskmanager.ui.badges.TAG_BADGE_POPIN
 import com.idoz.taskmanager.ui.home.TAG_FINALE
 import com.idoz.taskmanager.ui.home.TAG_HOME_LIST
@@ -61,6 +67,15 @@ class FinaleAfterDebugDayTest {
         repository = TaskRepository(db, clock, events = app.notifier)
         app.repository = repository
         app.badgePopins = true
+        // Rappel branché sur cette base : celui laissé par un autre scénario lit la sienne, déjà fermée.
+        app.reminder = DailyReminder(
+            repository = { repository },
+            store = ReminderStore(app),
+            alarms = VariantHooks.nextAlarm(app, SystemNextAlarm(app)),
+            scheduler = VariantHooks.scheduler(app, SystemReminderAlarm(app)),
+            notifier = app.notifier,
+            now = VariantHooks.now(app),
+        )
         setAnimations(1f)
     }
 
@@ -138,9 +153,14 @@ class FinaleAfterDebugDayTest {
             finishDayWith(name, i + 1)
             // Retour aux Outils de test, comme par l'appui long sur l'icône.
             app.startActivity(Intent(app, DebugToolsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            compose.waitUntilAtLeastOneExists(hasText("+1 jour"), 5_000)
+            val tomorrow = clock.today().plusDays(1)
             tap("+1 jour")
-            compose.waitUntilAtLeastOneExists(hasText("Date de l'app avancée d'un jour."), 5_000)
+            val moved = runCatching {
+                compose.waitUntil(10_000) { clock.today() == tomorrow && shown(DebugToolsActivity.TAG_MESSAGE) }
+            }.isSuccess
+            val message = compose.onAllNodes(hasTestTag(DebugToolsActivity.TAG_MESSAGE)).fetchSemanticsNodes()
+                .map { it.config.getOrNull(SemanticsProperties.Text) }
+            if (!moved || "Erreur" in "$message") fail("Jour ${i + 1}, « +1 jour » : jour de l'app ${clock.today()}, attendu $tomorrow, message $message")
         }
     }
 }
