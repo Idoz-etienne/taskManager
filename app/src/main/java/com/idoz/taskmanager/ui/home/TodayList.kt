@@ -116,8 +116,6 @@ internal fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?
     )
     SwipeToDismissBox(
         state = state,
-        // Position de la ligne au repos : elle ne bouge pas pendant le geste.
-        modifier = Modifier.onGloballyPositioned { stickerCenter = it.positionInWindow() + Offset(toSticker, it.size.height / 2f) },
         enableDismissFromEndToStart = false,
         backgroundContent = {
             Box(
@@ -130,7 +128,13 @@ internal fun SwipeToDoneRow(item: OccurrenceView, late: Boolean, daysLeft: Long?
             ) { Text(stringResource(R.string.home_swipe_done), color = Color.White, fontWeight = FontWeight.Bold) }
         },
     ) {
-        Surface(shape = RoundedCornerShape(14.dp), color = palette.card, shadowElevation = 1.dp) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = palette.card,
+            shadowElevation = 1.dp,
+            // Suit la ligne qui glisse : les étincelles partent de la gommette là où elle est.
+            modifier = Modifier.onGloballyPositioned { stickerCenter = it.positionInWindow() + Offset(toSticker, it.size.height / 2f) },
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
