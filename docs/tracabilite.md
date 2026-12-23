@@ -514,3 +514,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `Increment7ScenarioTest.absence_…` | Question avant de perdre une saisie, modification annulable, clavier fermé à l'ouverture (remplace la liste repliée de l'US-42) |
 | `Increment5ScenarioTest`, `Increment6ScenarioTest`, `Increment14ScenarioTest`, `ShortcutsSystemTest` | Parcours adaptés : calendrier dans la page, bouton + et raccourci |
 | `ScreenHeaderScenarioTest` | « Nouvelle absence » et « Modifier l'absence » ont le même en-tête que les autres écrans |
+
+## La catégorie a sa page (1.17.0)
+
+| Test | Couvre |
+|---|---|
+| `CategoryViewModelTest` (`modifier - …`, `creation, …`) | Forme et nom enregistrés seuls, « Annuler », nom refusé, « Retour » avec un nom en attente |
+| `CategoryRepositoryTest` (`essayer des formes…`) | Les gommettes d'origine reviennent avec la forme d'origine |
+| `Increment8ScenarioTest` | Parcours adaptés : page au lieu de la fenêtre, saisie de la tâche gardée, clavier fermé (remplace le curseur automatique de la 0.8.1) |
+| `TaskFormViewModelTest` (`saison ou pause retiree…`) | Un créneau garde ses périodes quand sa saison ou sa pause est retirée |

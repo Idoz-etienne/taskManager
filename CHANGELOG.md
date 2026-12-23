@@ -2,6 +2,19 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.17.0] – la catégorie a sa page
+
+**Nouveau**
+- **Mes catégories** (nouveau titre) : la création et la modification s'ouvrent dans leur page, sans fenêtre par-dessus.
+- **Modifier une catégorie** : la forme et le nom sont enregistrés tout de suite, avec « Annuler » pendant 5 secondes. Revenir à la forme d'origine rend leurs gommettes d'origine aux tâches.
+- **Supprimer une catégorie** : lien rouge en bas de sa page, avec confirmation.
+- **Retour** : si vous avez commencé à saisir une catégorie, l'app demande avant de la perdre.
+- **Depuis le formulaire de tâche** : « + » ouvre la même page ; au retour, la catégorie créée est choisie et votre saisie est gardée.
+- **Clavier** : il reste fermé à l'ouverture, comme dans les autres formulaires.
+- **Annuler** : en quittant une tâche puis en en rouvrant une aussitôt, la barre « Annuler » de la première ne peut plus s'afficher sur la seconde.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
+
 ## [1.16.0] – l'absence a sa page
 
 **Nouveau**

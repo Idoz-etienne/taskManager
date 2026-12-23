@@ -23,6 +23,7 @@ import com.idoz.taskmanager.core.Activity
 import com.idoz.taskmanager.core.isRecurring
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.core.CategoryRules
+import com.idoz.taskmanager.core.StickerColor
 import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.core.AbsenceCalendar
 import com.idoz.taskmanager.core.AbsenceEngine
@@ -585,8 +586,15 @@ class TaskRepository(
      * Renomme une catégorie ou change sa forme (US-46). Une nouvelle forme s'applique à ses
      * tâches actives, sauf à celles dont la forme a été changée à la main (US-49) ; chacune garde
      * sa couleur si le couple est libre, sinon prend une couleur libre de la nouvelle forme.
+     * [colors] : couleurs à retrouver quand c'est possible ([categoryColors] à l'ouverture de la
+     * page), pour qu'essayer plusieurs formes puis revenir à la première ne change rien.
      */
-    suspend fun updateCategory(id: Long, rawName: String, shape: StickerShape): CategoryResult = db.withTransaction {
+    suspend fun updateCategory(
+        id: Long,
+        rawName: String,
+        shape: StickerShape,
+        colors: Map<Long, StickerColor> = emptyMap(),
+    ): CategoryResult = db.withTransaction {
         val entity = categoryDao.byId(id) ?: return@withTransaction CategoryResult.Invalid(CategoryRules.NameError.EMPTY)
         val error = CategoryRules.validateName(rawName, categoryDao.all().map { it.toCategory() }, ownId = id)
         if (error != null) return@withTransaction CategoryResult.Invalid(error)
@@ -597,13 +605,17 @@ class TaskRepository(
             taskDao.activeInCategory(id).filter { !it.shapeCustom }.forEach { task ->
                 val own = task.sticker()
                 used.remove(own)
-                val sticker = CategoryRules.stickerFor(shape, own.color, used).sticker
+                val sticker = CategoryRules.stickerFor(shape, colors[task.id] ?: own.color, used).sticker
                 used.add(sticker)
                 taskDao.update(task.copy(shape = sticker.shape.name, color = sticker.color.name))
             }
         }
         CategoryResult.Saved(Category(id, name, shape))
     }
+
+    /** Couleurs des tâches actives de la catégorie [id] qui suivent sa forme. */
+    suspend fun categoryColors(id: Long): Map<Long, StickerColor> =
+        taskDao.activeInCategory(id).filter { !it.shapeCustom }.associate { it.id to it.sticker().color }
 
     /** Supprime une catégorie (US-51) : ses tâches passent « Sans catégorie » et gardent leur gommette. */
     suspend fun deleteCategory(id: Long) {

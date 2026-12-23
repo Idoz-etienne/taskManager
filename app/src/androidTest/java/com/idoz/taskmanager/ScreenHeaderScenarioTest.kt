@@ -134,7 +134,14 @@ class ScreenHeaderScenarioTest {
         back()
         waitForText("Mes absences")
         back()
-        fromMenu("Catégories", "Catégories", decorated)
+        fromMenu("Catégories", "Mes catégories", decorated)
+        compose.onNodeWithText("+ Nouvelle catégorie").performClick()
+        record("Nouvelle catégorie", decorated)
+        back()
+        compose.onNodeWithText("Cuisine").performScrollTo().performClick()
+        record("Modifier la catégorie", decorated)
+        back()
+        waitForText("Mes catégories")
         back()
         fromMenu("Badges", "Badges", decorated)
         back()
@@ -170,7 +177,7 @@ class ScreenHeaderScenarioTest {
             assertClose(expected.titleLeft, h.titleLeft, "$screen, bord gauche du titre")
             assertClose(expected.content, h.content, "$screen, début du contenu")
         }
-        assertEquals(if (decorated) 14 else 13, headers.size)
+        assertEquals(if (decorated) 16 else 15, headers.size)
     }
 
     @Test
@@ -190,7 +197,7 @@ class ScreenHeaderScenarioTest {
     fun categories_defile_avec_son_titre() {
         runBlocking { repeat(20) { repository.createCategory("Catégorie $it", StickerShape.HEART) } }
         launchAt(15)
-        fromMenu("Catégories", "Catégories", decorated = true)
+        fromMenu("Catégories", "Mes catégories", decorated = true)
         val title = bounds(TAG_SCREEN_TITLE).top
         val band = bounds(TAG_ECLAT_DECOR_BAND).top
         compose.onNodeWithText("Catégorie 19").performScrollTo()

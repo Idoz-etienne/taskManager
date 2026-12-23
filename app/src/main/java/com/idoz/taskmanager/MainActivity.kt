@@ -41,6 +41,7 @@ import com.idoz.taskmanager.ui.badges.BadgesScreen
 import com.idoz.taskmanager.ui.badges.BadgesViewModel
 import com.idoz.taskmanager.ui.categories.CategoriesScreen
 import com.idoz.taskmanager.ui.categories.CategoriesViewModel
+import com.idoz.taskmanager.ui.categories.CategoryFormScreen
 import com.idoz.taskmanager.ui.conflicts.ConflictsScreen
 import com.idoz.taskmanager.ui.conflicts.ConflictsViewModel
 import com.idoz.taskmanager.ui.backup.BackupViewModel
@@ -78,12 +79,17 @@ private object Nav {
     const val CONFLICTS = "CONFLICTS"
     const val SETTINGS = "SETTINGS"
     const val CATEGORIES = "CATEGORIES"
+    const val CATEGORY_NEW = "CATEGORY_NEW"
+
+    /** Nouvelle catégorie ouverte depuis le formulaire de tâche : elle y est choisie au retour. */
+    const val CATEGORY_NEW_FOR_TASK = "CATEGORY_NEW_FOR_TASK"
     const val STATS = "STATS"
     const val DETAIL = "DETAIL"
     const val BADGES = "BADGES"
     fun badgesYear(year: Int) = "BADGES_YEAR:$year"
     fun edit(id: Long) = "EDIT:$id"
     fun absenceEdit(id: Long) = "ABSENCE_EDIT:$id"
+    fun categoryEdit(id: Long) = "CATEGORY_EDIT:$id"
     fun history(id: Long) = "HISTORY:$id"
 }
 
@@ -266,6 +272,11 @@ class MainActivity : ComponentActivity() {
                         if (screen.startsWith("EDIT:") && id != null && form.state.value.editingId != id) form.startEdit(id)
                         val absenceId = screen.removePrefix("ABSENCE_EDIT:").toLongOrNull()
                         if (absenceId != null && absences.form.value.editingId != absenceId) absences.startEdit(absenceId)
+                        val categoryId = screen.removePrefix("CATEGORY_EDIT:").toLongOrNull()
+                        if (categoryId != null && categories.form.value.editingId != categoryId) categories.startEdit(categoryId)
+                        // Création : le formulaire est vide après une recréation de l'activité, sa forme proposée est relue.
+                        val creating = screen == Nav.CATEGORY_NEW || screen == Nav.CATEGORY_NEW_FOR_TASK
+                        if (creating && categories.form.value.let { it.shape == null || it.finished }) categories.startNew()
                     }
                     // Badges gagnés pas encore vus : popin juste après la coche, ou à l'ouverture (BAD-05).
                     val unseen by badges.unseen.collectAsState()
@@ -337,6 +348,10 @@ class MainActivity : ComponentActivity() {
                             onBack = ::pop,
                             onSaved = ::pop,
                             onOpenHistory = { id -> push(Nav.history(id)) },
+                            onNewCategory = {
+                                categories.startNew()
+                                push(Nav.CATEGORY_NEW_FOR_TASK)
+                            },
                         )
                         screen.startsWith("HISTORY:") -> {
                             val id = screen.removePrefix("HISTORY:").toLongOrNull() ?: -1L
@@ -386,7 +401,28 @@ class MainActivity : ComponentActivity() {
                                 push(Nav.BACKUP)
                             },
                         )
-                        screen == Nav.CATEGORIES -> CategoriesScreen(categories, onBack = ::pop)
+                        screen == Nav.CATEGORIES -> CategoriesScreen(
+                            categories,
+                            onBack = ::pop,
+                            onCreate = {
+                                categories.startNew()
+                                push(Nav.CATEGORY_NEW)
+                            },
+                            onEdit = {
+                                categories.startEdit(it)
+                                push(Nav.categoryEdit(it))
+                            },
+                        )
+                        screen == Nav.CATEGORY_NEW || screen == Nav.CATEGORY_NEW_FOR_TASK || screen.startsWith("CATEGORY_EDIT:") ->
+                            CategoryFormScreen(
+                                categories,
+                                onBack = ::pop,
+                                onDone = { created ->
+                                    val forTask = screen == Nav.CATEGORY_NEW_FOR_TASK
+                                    pop()
+                                    if (forTask && created != null) form.onCategoryCreated(created)
+                                },
+                            )
                         screen == Nav.STATS -> StatsScreen(
                             stats,
                             onBack = ::pop,

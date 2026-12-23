@@ -60,9 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.R
-import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.TaskRules
-import com.idoz.taskmanager.ui.components.CategoryDialog
 import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.components.UNDO_MS
@@ -92,6 +90,7 @@ fun CreateTaskScreen(
     onBack: () -> Unit,
     onSaved: () -> Unit,
     onOpenHistory: (Long) -> Unit = {},
+    onNewCategory: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val nextSticker by viewModel.nextSticker.collectAsStateWithLifecycle()
@@ -100,7 +99,6 @@ fun CreateTaskScreen(
     var showNext by rememberSaveable { mutableStateOf(false) }
     val stickerChoices by viewModel.stickerChoices.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
-    var newCategory by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.finished) { if (state.finished) onSaved() }
     // Astuce sous le calendrier : une autre à chaque ouverture du formulaire (FORM-02).
@@ -245,7 +243,12 @@ fun CreateTaskScreen(
                     shownSticker = state.sticker ?: nextSticker?.sticker,
                     nameField = nameField,
                     dateSection = dateSection,
-                    onNewCategory = { newCategory = true },
+                    onNewCategory = {
+                        // La page « Nouvelle catégorie » s'ouvre : le nom et la date en attente sont enregistrés.
+                        viewModel.commitName()
+                        viewModel.flush()
+                        onNewCategory()
+                    },
                     onPickSticker = { stickerPicker = true },
                 )
             } else {
@@ -256,7 +259,7 @@ fun CreateTaskScreen(
                         categories = categories,
                         selected = state.categoryId,
                         onSelect = viewModel::onCategoryChange,
-                        onNew = { newCategory = true },
+                        onNew = onNewCategory,
                     )
                 }
 
@@ -374,19 +377,6 @@ fun CreateTaskScreen(
             onPick = {
                 viewModel.onStickerChange(it)
                 stickerPicker = false
-            },
-        )
-    }
-
-    if (newCategory) {
-        CategoryDialog(
-            existing = categories,
-            editing = null,
-            defaultShape = CategoryRules.defaultShape(categories.map { it.shape }),
-            onDismiss = { newCategory = false },
-            onConfirm = { name, shape ->
-                viewModel.createCategory(name, shape)
-                newCategory = false
             },
         )
     }

@@ -245,6 +245,68 @@ class TaskFormViewModelTest {
     }
 
     @Test
+    fun `saison ou pause retiree - le creneau reste un creneau, avec les memes periodes`() {
+        val rhythms = listOf(
+            Recurrence.EveryWeeks(1), Recurrence.EveryWeeks(4), Recurrence.MonthlySameDate, Recurrence.MonthlySameWeekday,
+        )
+        rhythms.forEachIndexed { i, rhythm ->
+            val slot = Schedule.Slot(monday, monday.plusDays(6), rhythm)
+            runBlocking { env.repository.createTask("Créneau $i", slot) }
+            val id = tasks().single { it.name == "Créneau $i" }.id
+            fun task() = tasks().single { it.id == id }
+            fun periods() = runBlocking {
+                env.repository.observeBetween(DEMO_DAY.minusYears(1), DEMO_DAY.plusYears(2)).first()
+                    .filter { it.taskId == id }.map { Triple(it.date, it.endDate, it.isSlot) }
+            }
+            fun open() {
+                vm.startEdit(id)
+                await { it.editingId == id && !it.saving }
+            }
+            fun awaitActivity(expected: com.idoz.taskmanager.core.Activity) = runBlocking {
+                withTimeout(5_000) { env.repository.observeTasks().first { l -> l.single { it.id == id }.activity == expected } }
+            }
+            val before = periods()
+            val june = com.idoz.taskmanager.core.Activity(seasonMonths = setOf(java.time.Month.JUNE))
+            val always = com.idoz.taskmanager.core.Activity.ALWAYS
+
+            // Saison posée, formulaire quitté puis rouvert, « Toute l'année ».
+            open()
+            vm.onActivityModeChange(com.idoz.taskmanager.ui.create.ActivityMode.SEASON)
+            vm.onSeasonMonthToggle(java.time.Month.JUNE)
+            awaitActivity(june)
+            assertEquals(slot, task().schedule, "saison posée, $rhythm")
+            open()
+            assertTrue(vm.state.value.isSlot, "formulaire rouvert, $rhythm")
+            vm.onActivityModeChange(com.idoz.taskmanager.ui.create.ActivityMode.ALWAYS)
+            awaitActivity(always)
+            assertEquals(slot, task().schedule, "saison retirée, $rhythm")
+            assertEquals(before, periods(), "saison retirée, $rhythm")
+
+            // Saison posée puis retirée par « Annuler ».
+            open()
+            vm.onActivityModeChange(com.idoz.taskmanager.ui.create.ActivityMode.SEASON)
+            vm.onSeasonMonthToggle(java.time.Month.JUNE)
+            awaitActivity(june)
+            await { it.undo != null }
+            vm.undo()
+            awaitActivity(always)
+            assertEquals(slot, task().schedule, "saison annulée, $rhythm")
+            assertEquals(before, periods(), "saison annulée, $rhythm")
+
+            // Pause posée puis retirée.
+            open()
+            vm.onActivityModeChange(com.idoz.taskmanager.ui.create.ActivityMode.PAUSE)
+            vm.onResumeChange(DEMO_DAY.plusDays(60))
+            awaitActivity(com.idoz.taskmanager.core.Activity(resumeOn = DEMO_DAY.plusDays(60)))
+            open()
+            vm.onActivityModeChange(com.idoz.taskmanager.ui.create.ActivityMode.ALWAYS)
+            awaitActivity(always)
+            assertEquals(slot, task().schedule, "pause retirée, $rhythm")
+            assertEquals(before, periods(), "pause retirée, $rhythm")
+        }
+    }
+
+    @Test
     fun `modifier - formulaire pre-rempli puis enregistrement`() {
         runBlocking {
             env.repository.createTask("Poubelles", Schedule.Fixed(DEMO_DAY, Recurrence.EveryWeeks(3)))

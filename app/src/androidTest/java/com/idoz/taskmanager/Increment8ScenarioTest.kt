@@ -1,10 +1,8 @@
 package com.idoz.taskmanager
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -86,9 +85,10 @@ class Increment8ScenarioTest {
 
     private fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
 
-    /** Bouton de la boîte de dialogue ouverte (le formulaire derrière a aussi « Enregistrer »). */
-    private fun dialogButton(text: String) =
-        compose.onNode(hasText(text) and hasAnyAncestor(isDialog())).performClick()
+    private fun openCategories() {
+        openMenu("Catégories")
+        waitForText("Mes catégories")
+    }
 
     private fun typeCategoryName(name: String) =
         compose.onNode(hasSetTextAction() and hasText("Nom de la catégorie")).performTextInput(name)
@@ -108,15 +108,16 @@ class Increment8ScenarioTest {
         waitForText("Décembre 2026")
 
         // US-46, US-47 : menu « Catégories », création avec la forme proposée puis changée.
-        openMenu("Catégories")
+        openCategories()
         waitForText("Aucune catégorie pour l'instant.")
         compose.onNodeWithText("+ Nouvelle catégorie").performClick()
+        waitForText("Nom de la catégorie")
         typeCategoryName("Cuisine")
-        compose.onNodeWithContentDescription("Forme cœur").performClick()
-        dialogButton("Enregistrer")
+        compose.onNodeWithContentDescription("Forme cœur").performScrollTo().performClick()
+        click("Enregistrer")
         compose.waitUntil(5_000) { runBlocking { repository.categories() }.singleOrNull()?.shape == StickerShape.HEART }
         waitForText("Aucune tâche")
-        compose.onNodeWithText("‹ Retour").performClick()
+        click("‹ Retour")
 
         // US-48, US-49 : tâche dans une catégorie existante, elle en prend la forme.
         add("Nouvelle tâche")
@@ -126,14 +127,18 @@ class Increment8ScenarioTest {
         click("Enregistrer")
         waitForTask { it["Vaisselle"]?.sticker?.shape == StickerShape.HEART }
 
-        // US-48 : catégorie créée sans quitter le formulaire, aussitôt choisie.
+        // US-48 : catégorie créée depuis le formulaire (sa page depuis la 1.17.0), aussitôt choisie.
         add("Nouvelle tâche")
         compose.onNode(hasSetTextAction() and hasText("Nom de la tâche")).performTextInput("Balai")
         // Bouton « + » au début des puces (0.8.1).
         compose.onNodeWithContentDescription("Nouvelle catégorie").performScrollTo().performClick()
+        waitForText("Nom de la catégorie")
         typeCategoryName("Salon")
-        dialogButton("Enregistrer")
+        click("Enregistrer")
         compose.waitUntil(5_000) { runBlocking { repository.categories() }.size == 2 }
+        // Retour au formulaire, la saisie est gardée.
+        waitForText("Nom de la tâche")
+        waitForText("Balai")
         compose.tapDay(today)
         click("Enregistrer")
         waitForTask { it["Balai"]?.categoryId != null }
@@ -165,13 +170,25 @@ class Increment8ScenarioTest {
         }
         launch()
         waitForText("Décembre 2026")
-        openMenu("Catégories")
+        openCategories()
         waitForText("2 tâches")
         compose.onNodeWithText("Cuisine").performClick()
-        compose.onNodeWithContentDescription("Forme goutte").performClick()
-        dialogButton("Enregistrer")
+        waitForText("Modifier la catégorie")
+        val before = tasks().getValue("Vaisselle").sticker
+        assertEquals(0, compose.onAllNodes(hasText("Enregistrer")).fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("Forme goutte").performScrollTo().performClick()
+        // Enregistré tout de suite (1.17.0), annulable.
         waitForTask { it["Vaisselle"]?.sticker?.shape == StickerShape.DROP }
         assertEquals(Sticker(StickerShape.SQUARE, StickerColor.AQUA), tasks().getValue("Four").sticker)
+        waitForText("Forme enregistrée")
+        compose.onNodeWithText("Annuler").performClick()
+        waitForTask { it["Vaisselle"]?.sticker == before }
+        // Un nom encore en cours de saisie est enregistré par « Retour ».
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("Coin cuisine")
+        click("‹ Retour")
+        waitForText("Mes catégories")
+        waitForText("Coin cuisine")
+        assertEquals("Coin cuisine", runBlocking { repository.categories() }.single().name)
     }
 
     @Test
@@ -179,14 +196,20 @@ class Increment8ScenarioTest {
         category("Cuisine", StickerShape.HEART)
         launch()
         waitForText("Décembre 2026")
-        openMenu("Catégories")
+        openCategories()
         waitForText("Cuisine")
         compose.onNodeWithText("+ Nouvelle catégorie").performClick()
+        waitForText("Nom de la catégorie")
         typeCategoryName("cuisine")
         waitForText("Une catégorie porte déjà ce nom.")
-        dialogButton("Enregistrer")
+        click("Enregistrer")
         waitForText("Une catégorie porte déjà ce nom.")
         assertEquals(1, runBlocking { repository.categories() }.size)
+        // « Retour » demande avant de perdre la saisie.
+        click("‹ Retour")
+        waitForText("Quitter sans enregistrer ?")
+        compose.onNodeWithText("Quitter").performClick()
+        waitForText("Mes catégories")
     }
 
     @Test
@@ -196,9 +219,10 @@ class Increment8ScenarioTest {
         val sticker = tasks().getValue("Vaisselle").sticker
         launch()
         waitForText("Décembre 2026")
-        openMenu("Catégories")
+        openCategories()
         compose.onNodeWithText("Cuisine").performClick()
-        compose.onNodeWithText("Supprimer la catégorie").performClick()
+        waitForText("Modifier la catégorie")
+        click("Supprimer la catégorie")
         waitForText("Sa tâche passera dans « Sans catégorie » et gardera sa gommette.")
         compose.onNodeWithText("Supprimer").performClick()
         waitForText("Aucune catégorie pour l'instant.")
@@ -228,10 +252,8 @@ class Increment8ScenarioTest {
         assertEquals(0, compose.onAllNodes(hasText("+ Nouvelle catégorie")).fetchSemanticsNodes().size)
         compose.onNodeWithContentDescription("Nouvelle catégorie").performClick()
         waitForText("Nom de la catégorie")
-        // Le champ du nom a le focus : on tape directement.
-        compose.waitUntil(5_000) {
-            compose.onAllNodes(hasSetTextAction() and isFocused() and hasAnyAncestor(isDialog()), useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty()
-        }
+        // Clavier fermé à l'ouverture, comme les autres formulaires (choix du 23 déc.).
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodes(hasSetTextAction() and isFocused()).fetchSemanticsNodes().size)
     }
 }

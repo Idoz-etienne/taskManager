@@ -12,8 +12,6 @@ import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.MonthMode
 import com.idoz.taskmanager.core.Repetition
 import com.idoz.taskmanager.core.TaskForm
-import com.idoz.taskmanager.core.StickerShape
-import com.idoz.taskmanager.data.CategoryResult
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.Sticker
@@ -179,7 +177,7 @@ class CreateTaskViewModel(
     private var pendingDate: Job? = null
     private var undoCounter = 0L
 
-    /** Nombre d'appuis sur « Annuler » : un enregistrement demandé avant un appui est périmé. */
+    /** Augmente à chaque « Annuler » et à chaque ouverture : un enregistrement demandé avant est périmé. */
     private var undoneCount = 0
     private val saveLock = Mutex()
 
@@ -230,16 +228,8 @@ class CreateTaskViewModel(
         }
     }
 
-    /**
-     * Nouvelle catégorie créée depuis le formulaire, sans changer d'écran (US-48) : elle est
-     * aussitôt choisie pour la tâche. Un nom refusé (doublon créé entre-temps) ne change rien.
-     */
-    fun createCategory(name: String, shape: StickerShape) {
-        viewModelScope.launch {
-            val result = repository.createCategory(name, shape)
-            if (result is CategoryResult.Saved) applyCategory(result.category)
-        }
-    }
+    /** Catégorie tout juste créée depuis le formulaire, dans sa page (US-48) : aussitôt choisie. */
+    fun onCategoryCreated(category: Category) = applyCategory(category)
 
     /**
      * Formulaire neuf pour une création, sans date choisie (décision du 17 déc.) ; le calendrier
@@ -390,6 +380,7 @@ class CreateTaskViewModel(
         pendingDate?.cancel()
         pendingDate = null
         committed = null
+        undoneCount++
         _state.update { it.copy(undo = null) }
     }
 
@@ -437,9 +428,10 @@ class CreateTaskViewModel(
     /** « Annuler » : remet les valeurs d'avant le dernier enregistrement, et les enregistre. */
     fun undo() {
         val notice = _state.value.undo ?: return
+        val id = _state.value.editingId ?: return
         pendingDate?.cancel()
         pendingDate = null
-        undoneCount++
+        val asked = ++undoneCount
         val previous = notice.previous
         _state.update {
             it.copy(
@@ -465,9 +457,8 @@ class CreateTaskViewModel(
         }
         viewModelScope.launch {
             saveLock.withLock {
-                val id = _state.value.editingId ?: return@withLock
                 write(id, previous)
-                committed = previous
+                if (asked == undoneCount) committed = previous
             }
         }
     }
@@ -488,9 +479,9 @@ class CreateTaskViewModel(
         val next = s.snapshot().copy(name = name)
         if (next == base) return@withLock
         write(id, next)
-        committed = next
-        // « Annuler » touché pendant l'écriture : la barre ne doit pas revenir.
+        // « Annuler » touché ou autre tâche ouverte pendant l'écriture : la barre ne doit pas revenir.
         if (asked != undoneCount) return@withLock
+        committed = next
         // Plusieurs changements du même réglage à la suite : « Annuler » revient avant le premier.
         val previous = _state.value.undo?.takeIf { it.what == what }?.previous ?: base
         _state.update { it.copy(undo = UndoNotice(++undoCounter, what, previous)) }
