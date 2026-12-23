@@ -198,7 +198,6 @@
     <string name="settings_first_name_saved">Prénom enregistré.</string>
     <string name="settings_first_name_help">Affiché dans « Bonjour …, » sur l\'accueil. Laissez vide pour « Bonjour, ».</string>
     <string name="settings_counter">%1$d/%2$d</string>
-    <string name="settings_first_name_save">Enregistrer le prénom</string>
     <string name="settings_backup">Sauvegarde</string>
     <string name="settings_backup_sub">Exporter ou importer vos données</string>
     <string name="settings_eclat">Éclat</string>
@@ -399,11 +398,10 @@
     <string name="edit_activity_months">Active de :</string>
     <string name="edit_activity_pick_months">Touchez au moins un mois.</string>
     <string name="edit_activity_season_note">%1$s, chaque année. Hors saison : rien sur l\'accueil, pas de rappel.</string>
-    <string name="edit_activity_resume">Reprise le</string>
-    <string name="edit_activity_pick_date">Choisir</string>
-    <string name="edit_activity_pick_date_note">Choisissez la date de reprise.</string>
+    <string name="edit_activity_resume">Date de reprise</string>
+    <string name="edit_activity_resume_on">Reprise le %1$s</string>
+    <string name="edit_activity_pick_date_note">Touchez le jour de la reprise.</string>
     <string name="edit_activity_pause_note">Rien n\'est compté manqué pendant la pause. À la reprise, la tâche suit sa répétition.</string>
-    <string name="edit_activity_confirm">Valider</string>
     <!-- Historique d'une tâche (F3) -->
     <string name="history_button">Historique</string>
     <string name="history_title">Historique</string>
@@ -430,7 +428,6 @@
 
     <!-- Écran Détail (éclat, palier 7) -->
     <string name="stats_open_detail">Voir le détail</string>
-    <string name="detail_back">‹ Statistiques</string>
     <string name="detail_title">Détail</string>
     <string name="detail_year">Année</string>
     <string name="detail_week_of">Semaine du %1$s</string>

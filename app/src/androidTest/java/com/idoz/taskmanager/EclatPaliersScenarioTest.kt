@@ -280,7 +280,7 @@ class EclatPaliersScenarioTest {
         // Une semaine vide : rien à montrer, et retour aux Statistiques.
         compose.onNodeWithText("Semaine").performClick()
         waitForText("Semaine du", substring = true)
-        compose.onNodeWithText("‹ Statistiques").performScrollTo().performClick()
+        compose.onNodeWithText("‹ Retour").performScrollTo().performClick()
         waitForTag(TAG_STATS_TOTAL)
     }
 

@@ -358,6 +358,7 @@ fun HomeScreen(
                     sparks = if (look.sparks && sparks.enabled) SparkStyle.of(eclat.sparks, item.sticker) else null,
                     onLeaving = { leaving[item.occurrenceId] = LeavingRow(index, item) },
                     onLeft = { leaving.remove(item.occurrenceId) },
+                    onOpen = { onEditTask(item.taskId) },
                     onDone = {
                         viewModel.markDone(item.occurrenceId)
                         scope.launch {

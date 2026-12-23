@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.TaskRules
+import com.idoz.taskmanager.ui.components.QuitDialog
 import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.components.UNDO_MS
@@ -109,14 +110,19 @@ fun CreateTaskScreen(
 
     // Modification (1.3.0) : chaque changement est enregistré ; en partant, le nom et la date en
     // attente le sont aussi.
+    var confirmQuit by rememberSaveable { mutableStateOf(false) }
     val leave = {
-        if (state.isEditing) {
-            viewModel.commitName()
-            viewModel.flush()
+        if (state.dirty) {
+            confirmQuit = true
+        } else {
+            if (state.isEditing) {
+                viewModel.commitName()
+                viewModel.flush()
+            }
+            onBack()
         }
-        onBack()
     }
-    BackHandler(enabled = state.isEditing) { leave() }
+    BackHandler { leave() }
     state.undo?.let { notice -> LaunchedEffect(notice.id) { delay(UNDO_MS); viewModel.dismissUndo(notice.id) } }
 
     Box(Modifier.fillMaxSize()) {
@@ -379,6 +385,13 @@ fun CreateTaskScreen(
                 stickerPicker = false
             },
         )
+    }
+
+    if (confirmQuit) {
+        QuitDialog(onStay = { confirmQuit = false }) {
+            confirmQuit = false
+            onBack()
+        }
     }
 
     if (confirmDelete) {

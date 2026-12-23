@@ -91,7 +91,7 @@ private fun momentColor(m: DayMoment): Color = when (m) {
 @Composable
 fun DetailScreen(viewModel: DetailViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ScreenPage(stringResource(R.string.detail_title), onBack, spacing = 12.dp, back = stringResource(R.string.detail_back)) {
+    ScreenPage(stringResource(R.string.detail_title), onBack, spacing = 12.dp) {
         KindTabs(state.period.kind, viewModel::show)
         PeriodHeader(state, viewModel::previous, viewModel::next)
         val s = state.summary ?: return@ScreenPage

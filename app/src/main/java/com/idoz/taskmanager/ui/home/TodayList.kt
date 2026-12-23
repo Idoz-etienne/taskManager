@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,7 +128,7 @@ const val TAG_DONE_SKELETON = "home_done_skeleton"
 /**
  * Ligne à glisser vers la droite pour la cocher ; [onDone] est appelé quand elle a fini de glisser.
  * [sparks] (palier 7, null = aucune) : la ligne laisse alors son squelette, le temps des étincelles.
- * [onLeaving] est appelé juste avant [onDone], pour que l'accueil garde la ligne, et [onLeft] à la fin.
+ * Un toucher ouvre la tâche ([onOpen], 1.18.0). [onLeaving] est appelé juste avant [onDone], pour que l'accueil garde la ligne, et [onLeft] à la fin.
  */
 @Composable
 internal fun SwipeToDoneRow(
@@ -137,11 +138,12 @@ internal fun SwipeToDoneRow(
     sparks: SparkStyle?,
     onLeaving: () -> Unit,
     onLeft: () -> Unit,
+    onOpen: () -> Unit,
     onDone: () -> Unit,
 ) {
     // Rien à restaurer : après « Annuler », la ligne revient à sa place et non glissée au bout.
     CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
-        SwipeRow(item, late, daysLeft, sparks, onLeaving, onLeft, onDone)
+        SwipeRow(item, late, daysLeft, sparks, onLeaving, onLeft, onOpen, onDone)
     }
 }
 
@@ -180,6 +182,7 @@ private fun SwipeRow(
     sparks: SparkStyle?,
     onLeaving: () -> Unit,
     onLeft: () -> Unit,
+    onOpen: () -> Unit,
     onDone: () -> Unit,
 ) {
     val finish by rememberUpdatedState(onDone)
@@ -257,6 +260,7 @@ private fun SwipeRow(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clickable(onClickLabel = stringResource(R.string.home_edit_desc), onClick = onOpen)
                     .padding(horizontal = ROW_PADDING, vertical = 14.dp),
             ) {
                 StickerView(item.sticker, size = STICKER_SIZE, outline = if (late) StickerOutline.LATE else StickerOutline.PLAIN)

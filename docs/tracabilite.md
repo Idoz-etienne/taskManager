@@ -523,3 +523,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `CategoryRepositoryTest` (`essayer des formes…`) | Les gommettes d'origine reviennent avec la forme d'origine |
 | `Increment8ScenarioTest` | Parcours adaptés : page au lieu de la fenêtre, saisie de la tâche gardée, clavier fermé (remplace le curseur automatique de la 0.8.1) |
 | `TaskFormViewModelTest` (`saison ou pause retiree…`) | Un créneau garde ses périodes quand sa saison ou sa pause est retirée |
+
+## Passe d'ergonomie (1.18.0)
+
+| Test | Couvre |
+|---|---|
+| `EditBlocksScenarioTest.toucher_une_tache_du_jour_ouvre_modifier` | Toucher une tâche du jour |
+| `EditBlocksScenarioTest.nouvelle_tache_retour_demande_avant_de_perdre_la_saisie` | Question au « Retour » d'une création |
+| `EditBlocksScenarioTest.pause_calendrier_dans_la_page` | Date de reprise sur le calendrier du bloc |
+| `Increment13ScenarioTest.prenom_20_caracteres_enregistre_a_la_frappe` | Prénom sans bouton (remplace le bouton disquette de FIN-03) |

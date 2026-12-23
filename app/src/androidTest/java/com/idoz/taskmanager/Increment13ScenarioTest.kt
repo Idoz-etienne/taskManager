@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -38,7 +39,7 @@ import java.time.LocalDate
 import kotlin.test.assertEquals
 
 /**
- * Tests système de l'incrément 13 (PR 1) : prénom 20 caractères + bouton disquette (FIN-03),
+ * Tests système de l'incrément 13 (PR 1) : prénom 20 caractères + enregistré à la frappe (FIN-03),
  * fond du bas de l'accueil au palier 5 (ECL-11) ; PR 2 (0.13.1) : créneaux en une gommette (CRE) ;
  * PR 3 (0.13.2) : rattraper une manquée (RAT). L'animation n'est pas vérifiée ici : la CI coupe
  * les animations de l'émulateur.
@@ -94,16 +95,16 @@ class Increment13ScenarioTest {
 
     /** FIN-03 : 20 caractères au plus, compteur, « Prénom enregistré. » à la place de l'aide. */
     @Test
-    fun prenom_20_caracteres_et_bouton_disquette() {
+    fun prenom_20_caracteres_enregistre_a_la_frappe() {
         openSettings()
+        assertEquals(false, field(TAG_NAME_SAVED))
         compose.onNode(hasSetTextAction()).performTextInput("Marie-Charlotte-Eugénie")
         compose.waitUntil(5_000) { field(TAG_NAME_COUNTER, "20/20") }
-        assertEquals(false, field(TAG_NAME_SAVED))
-        compose.onNodeWithContentDescription("Enregistrer le prénom").performClick()
         compose.waitUntil(5_000) { field(TAG_NAME_SAVED) }
         assertEquals("Marie-Charlotte-Eugé", app.settings.firstName.value)
-        compose.onNode(hasSetTextAction()).performTextInput("x") // déjà 20 : refusé, mais l'aide revient
-        compose.waitUntil(5_000) { !field(TAG_NAME_SAVED) }
+        // Effacé : « Bonjour, » sans prénom.
+        compose.onNode(hasSetTextAction()).performTextClearance()
+        compose.waitUntil(5_000) { app.settings.firstName.value.isEmpty() }
     }
 
     /** ECL-11 : pas de choix avant le palier 5. */
