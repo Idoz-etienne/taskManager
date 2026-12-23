@@ -6,20 +6,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,8 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idoz.taskmanager.ui.home.rememberDecorScroll
-import com.idoz.taskmanager.ui.components.mainButtonColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.ConflictChoice
 import com.idoz.taskmanager.core.ConflictKind
@@ -46,7 +40,9 @@ import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.Unavailable
 import com.idoz.taskmanager.core.isRecurring
 import com.idoz.taskmanager.data.TaskRepository
+import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.components.mainButtonColors
 import com.idoz.taskmanager.ui.label
 import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.Ink
@@ -98,16 +94,7 @@ fun ConflictsScreen(viewModel: ConflictsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.finished) { if (state.finished) onBack() }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .systemBarsPadding()
-            .verticalScroll(rememberDecorScroll())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
-        Text(stringResource(R.string.conflicts_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    ScreenPage(stringResource(R.string.conflicts_title), onBack, spacing = 12.dp) {
         Text(
             stringResource(R.string.conflicts_intro),
             color = palette.muted,

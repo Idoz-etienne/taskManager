@@ -347,3 +347,8 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 ## 1.15.1 : l'en-tête défile avec le contenu
 
 - Bande d'en-tête : défile avec le contenu sur l'accueil (`LazyListState.bandBottom`) et les écrans du palier 15 (`rememberDecorScroll`) ; fond du bas fixe.
+
+## 1.15.2 : le même en-tête sur tous les écrans
+
+- En-tête commun à tous les écrans sauf l'accueil : « Retour », titre, lien d'ajout ; Catégories défile en entier.
+- `app` : `ScreenHeader` et `ScreenPage` (`ui/components/ScreenPage.kt`) ; la bande du palier 15 prend la hauteur mesurée de l'en-tête (`rememberDecorHeader`).

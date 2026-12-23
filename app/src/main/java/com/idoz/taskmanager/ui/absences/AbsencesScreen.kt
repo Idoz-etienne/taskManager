@@ -5,16 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -49,21 +45,22 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idoz.taskmanager.ui.home.rememberDecorScroll
-import com.idoz.taskmanager.ui.components.mainButtonColors
-import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
-import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.AbsenceRules
 import com.idoz.taskmanager.ui.components.DateRangeDialog
 import com.idoz.taskmanager.ui.components.HatchSwatch
+import com.idoz.taskmanager.ui.components.ScreenPage
+import com.idoz.taskmanager.ui.components.mainButtonColors
+import com.idoz.taskmanager.ui.components.opaqueFieldColors
+import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
 import com.idoz.taskmanager.ui.components.rangeLabel
+import com.idoz.taskmanager.ui.home.rememberDecorScroll
 import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
-import kotlinx.coroutines.delay
 import com.idoz.taskmanager.ui.theme.palette
+import kotlinx.coroutines.delay
 
 /** Libellé d'une absence : « lun. 21 déc. – dim. 27 déc. · 7 jours ». */
 @Composable
@@ -138,17 +135,7 @@ fun AbsencesScreen(
         if (entering) scroll.animateScrollTo(0)
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .systemBarsPadding()
-            .imePadding()
-            .verticalScroll(scroll)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
-        Text(stringResource(R.string.absences_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    ScreenPage(stringResource(R.string.absences_title), onBack, spacing = 14.dp, scroll = scroll) {
         // 0.7.1 : formulaire tout en haut, visible au-dessus du clavier.
         // 0.8.1 : hors saisie (arrivée par le menu, après Ajouter ou Annuler), un bouton à sa place.
         if (entering || form.editingId != null) {

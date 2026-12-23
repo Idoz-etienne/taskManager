@@ -9,17 +9,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +40,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idoz.taskmanager.ui.home.rememberDecorScroll
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.DayMoment
 import com.idoz.taskmanager.core.Detail
@@ -57,6 +53,7 @@ import com.idoz.taskmanager.core.DetailSummary
 import com.idoz.taskmanager.core.DetailTask
 import com.idoz.taskmanager.core.StickerColor
 import com.idoz.taskmanager.ui.French
+import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.monthTitle
 import com.idoz.taskmanager.ui.theme.DoneGreen
@@ -94,15 +91,10 @@ private fun momentColor(m: DayMoment): Color = when (m) {
 @Composable
 fun DetailScreen(viewModel: DetailViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberDecorScroll()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.detail_back)) }
-        Text(stringResource(R.string.detail_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    ScreenPage(stringResource(R.string.detail_title), onBack, spacing = 12.dp, back = stringResource(R.string.detail_back)) {
         KindTabs(state.period.kind, viewModel::show)
         PeriodHeader(state, viewModel::previous, viewModel::next)
-        val s = state.summary ?: return@Column
+        val s = state.summary ?: return@ScreenPage
         Totals(s.counts)
         if (s.absentDays > 0) {
             Text(
@@ -125,7 +117,6 @@ fun DetailScreen(viewModel: DetailViewModel, onBack: () -> Unit) {
         val busiest = s.busiestHour
         if (busiest != null) DetailCard(stringResource(R.string.detail_hours)) { Hours(s, busiest) }
         if (s.categories.isNotEmpty()) DetailCard(stringResource(R.string.detail_categories)) { Categories(s.categories) }
-        Spacer(Modifier.height(24.dp))
     }
 }
 

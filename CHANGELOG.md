@@ -2,6 +2,17 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.15.2] – le même en-tête sur tous les écrans
+
+**Nouveau**
+- **En-tête** : « Retour », le titre et le début du contenu sont à la même hauteur sur les 11 écrans, avec ou sans éclat. L'accueil garde le sien.
+- **Palier 15** : aucun texte n'est plus à cheval sur la limite de la couleur, même avec de très grands caractères.
+- **Téléphone étroit** : un titre à côté d'un lien d'ajout rapetisse au lieu de se couper sur deux lignes.
+- **Catégories** : la page défile en entier, titre compris, comme les autres. Mes tâches garde la recherche et les filtres en place.
+- **Historique d'une tâche** : le titre est « Historique », le nom de la tâche est dessous.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
+
 ## [1.15.1] – l'en-tête défile avec le contenu
 
 **Nouveau**

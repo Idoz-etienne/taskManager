@@ -8,18 +8,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,14 +30,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idoz.taskmanager.ui.home.rememberDecorScroll
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.BadgeCell
 import com.idoz.taskmanager.core.BadgeFamily
 import com.idoz.taskmanager.core.BadgeYear
+import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.palette
-import androidx.compose.runtime.ReadOnlyComposable
 
 const val TAG_BADGES_COUNT = "badges_count"
 const val TAG_BADGES_HERITAGE = "badges_heritage"
@@ -72,16 +67,9 @@ fun BadgesScreen(
     onOpenYear: (Int) -> Unit,
 ) {
     val gallery by viewModel.gallery.collectAsStateWithLifecycle()
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberDecorScroll()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
-            Text(stringResource(R.string.common_back), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = palette.ink)
-        }
-        Text(stringResource(R.string.badges_title), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = palette.ink)
-        val g = gallery ?: return@Column
-        val series = if (year == null) g.current else g.past.firstOrNull { it.year == year } ?: return@Column
+    ScreenPage(stringResource(R.string.badges_title), onBack, spacing = 18.dp) {
+        val g = gallery ?: return@ScreenPage
+        val series = if (year == null) g.current else g.past.firstOrNull { it.year == year } ?: return@ScreenPage
         YearHeader(series)
         Section(stringResource(R.string.badges_yearly), series.yearly, dark = false, onOpen = viewModel::openSheet)
         if (series.surprises.isNotEmpty()) {
@@ -96,7 +84,6 @@ fun BadgesScreen(
                 }
             }
         }
-        Spacer(Modifier.height(22.dp))
     }
 }
 

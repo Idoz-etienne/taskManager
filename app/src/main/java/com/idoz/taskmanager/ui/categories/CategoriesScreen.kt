@@ -1,18 +1,12 @@
 package com.idoz.taskmanager.ui.categories
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,13 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.ui.components.CategoryDialog
 import com.idoz.taskmanager.ui.components.CategoryShapeView
+import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.palette
@@ -50,35 +45,23 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit) {
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp)) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.common_back)) }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.categories_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { editingId = NEW }) {
-                Text(stringResource(R.string.categories_new), color = palette.ink, fontWeight = FontWeight.Bold)
-            }
-        }
+    ScreenPage(
+        stringResource(R.string.categories_title),
+        onBack,
+        spacing = 10.dp,
+        link = stringResource(R.string.categories_new),
+        onLink = { editingId = NEW },
+    ) {
         Text(
             stringResource(R.string.categories_intro),
             color = palette.muted,
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(vertical = 8.dp),
         )
         if (state.loaded && state.categories.isEmpty()) {
             Text(stringResource(R.string.categories_none), color = palette.muted, modifier = Modifier.padding(vertical = 16.dp))
         }
-        LazyColumn(
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(state.categories, key = { it.id }) { c ->
-                CategoryRow(c, state.taskCounts[c.id] ?: 0) { editingId = c.id }
-            }
+        state.categories.forEach { c ->
+            key(c.id) { CategoryRow(c, state.taskCounts[c.id] ?: 0) { editingId = c.id } }
         }
     }
 

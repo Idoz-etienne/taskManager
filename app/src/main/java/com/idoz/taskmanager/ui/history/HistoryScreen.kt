@@ -6,19 +6,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.idoz.taskmanager.ui.home.rememberDecorScroll
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.DayMoment
 import com.idoz.taskmanager.core.HistoryEntry
@@ -42,14 +39,14 @@ import com.idoz.taskmanager.core.MonthCount
 import com.idoz.taskmanager.core.TaskHistory
 import com.idoz.taskmanager.data.TaskHistoryView
 import com.idoz.taskmanager.ui.French
+import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.label
 import com.idoz.taskmanager.ui.shortLabel
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
+import com.idoz.taskmanager.ui.theme.palette
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import com.idoz.taskmanager.ui.theme.palette
-import androidx.compose.runtime.ReadOnlyComposable
 
 const val TAG_HISTORY_TOTAL = "history_total"
 const val TAG_HISTORY_YEAR = "history_year"
@@ -72,15 +69,10 @@ private val time = DateTimeFormatter.ofPattern("H 'h' mm", French)
 @Composable
 fun HistoryScreen(view: TaskHistoryView?, onBack: () -> Unit) {
     var all by rememberSaveable { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberDecorScroll()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.common_back)) }
-        Text(stringResource(R.string.history_title), style = MaterialTheme.typography.labelLarge, color = palette.muted)
-        if (view == null) return@Column
+    ScreenPage(stringResource(R.string.history_title), onBack, spacing = 14.dp) {
+        if (view == null) return@ScreenPage
         val h = view.history
-        Text(view.task.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(view.task.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         val rhythm = view.task.schedule.recurrence.label(view.task.schedule.start).replaceFirstChar { it.lowercase(French) }
         Text(
             view.since?.let { stringResource(R.string.history_since, it.format(sinceFormat), rhythm) } ?: rhythm,
@@ -103,7 +95,6 @@ fun HistoryScreen(view: TaskHistoryView?, onBack: () -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
     }
 }
 

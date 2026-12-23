@@ -497,3 +497,11 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | Test | Couvre |
 |---|---|
 | `EclatPaliersScenarioTest` (défilement) | Bande de l'accueil et du palier 15 qui défilent, fond du bas fixe |
+
+## Le même en-tête sur tous les écrans (1.15.2)
+
+| Test | Couvre |
+|---|---|
+| `ScreenHeaderScenarioTest` | « Retour », titre et contenu à la même hauteur sur 11 écrans (paliers 6 et 15), couleur entre titre et contenu, Catégories qui défile |
+| `ScreenHeaderFontTest` | La couleur grandit avec les très grands caractères |
+| `TitleSizeTest` | Titre qui rapetisse à côté d'un lien sur un téléphone étroit |
