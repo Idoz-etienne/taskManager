@@ -41,7 +41,6 @@ import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Task
 import com.idoz.taskmanager.ui.ActivityFormat
 import com.idoz.taskmanager.ui.components.CategoryShapeView
-import com.idoz.taskmanager.ui.components.HeaderLink
 import com.idoz.taskmanager.ui.components.ScreenHeader
 import com.idoz.taskmanager.ui.components.ScreenMargin
 import com.idoz.taskmanager.ui.components.StickerView
@@ -66,7 +65,7 @@ fun TaskListScreen(
 
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = ScreenMargin)) {
         // Second point d'entrée vers la création, là où on parcourt ses tâches.
-        ScreenHeader(stringResource(R.string.tasks_title), onBack, action = { HeaderLink(stringResource(R.string.tasks_new), onCreateTask) })
+        ScreenHeader(stringResource(R.string.tasks_title), onBack, link = stringResource(R.string.tasks_new), onLink = onCreateTask)
         OutlinedTextField(
             colors = opaqueFieldColors(),
             value = state.query,

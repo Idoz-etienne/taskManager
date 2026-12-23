@@ -29,7 +29,6 @@ import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Category
 import com.idoz.taskmanager.ui.components.CategoryDialog
 import com.idoz.taskmanager.ui.components.CategoryShapeView
-import com.idoz.taskmanager.ui.components.HeaderLink
 import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
@@ -50,7 +49,8 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit) {
         stringResource(R.string.categories_title),
         onBack,
         spacing = 10.dp,
-        action = { HeaderLink(stringResource(R.string.categories_new)) { editingId = NEW } },
+        link = stringResource(R.string.categories_new),
+        onLink = { editingId = NEW },
     ) {
         Text(
             stringResource(R.string.categories_intro),

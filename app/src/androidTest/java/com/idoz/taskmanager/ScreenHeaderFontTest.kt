@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.core.EclatLook
-import com.idoz.taskmanager.ui.components.HeaderLink
 import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.TAG_SCREEN_CONTENT
 import com.idoz.taskmanager.ui.components.TAG_SCREEN_TITLE
@@ -39,7 +38,7 @@ class ScreenHeaderFontTest {
                 LocalDensity provides Density(density, fontScale = 2f),
             ) {
                 EclatDecor(on = true) {
-                    ScreenPage("Catégories", onBack = {}, spacing = 10.dp, action = { HeaderLink("+ Nouvelle catégorie") {} }) {
+                    ScreenPage("Catégories", onBack = {}, spacing = 10.dp, link = "+ Nouvelle catégorie") {
                         Text("Contenu")
                     }
                 }

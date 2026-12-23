@@ -504,3 +504,4 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 |---|---|
 | `ScreenHeaderScenarioTest` | « Retour », titre et contenu à la même hauteur sur 11 écrans (paliers 6 et 15), couleur entre titre et contenu, Catégories qui défile |
 | `ScreenHeaderFontTest` | La couleur grandit avec les très grands caractères |
+| `TitleSizeTest` | Titre qui rapetisse à côté d'un lien sur un téléphone étroit |

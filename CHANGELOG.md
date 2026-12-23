@@ -7,6 +7,7 @@ Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée
 **Nouveau**
 - **En-tête** : « Retour », le titre et le début du contenu sont à la même hauteur sur les 11 écrans, avec ou sans éclat. L'accueil garde le sien.
 - **Palier 15** : aucun texte n'est plus à cheval sur la limite de la couleur, même avec de très grands caractères.
+- **Téléphone étroit** : un titre à côté d'un lien d'ajout rapetisse au lieu de se couper sur deux lignes.
 - **Catégories** : la page défile en entier, titre compris, comme les autres. Mes tâches garde la recherche et les filtres en place.
 - **Historique d'une tâche** : le titre est « Historique », le nom de la tâche est dessous.
 
