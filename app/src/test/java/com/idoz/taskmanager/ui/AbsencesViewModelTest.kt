@@ -3,9 +3,12 @@ package com.idoz.taskmanager.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.TestEnv
 import com.idoz.taskmanager.ViewModels
+import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.AbsenceRules
 import com.idoz.taskmanager.core.ConflictOption
 import com.idoz.taskmanager.core.Schedule
+import com.idoz.taskmanager.ui.absences.AbsenceForm
+import com.idoz.taskmanager.ui.absences.AbsenceSaved
 import com.idoz.taskmanager.ui.absences.AbsencesUiState
 import com.idoz.taskmanager.ui.absences.AbsencesViewModel
 import com.idoz.taskmanager.ui.conflicts.ConflictsUiState
@@ -24,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -48,24 +52,42 @@ class AbsencesViewModelTest {
         withTimeout(5_000) { state.first { it.loaded && p(it) } }
     }
 
+    private fun AbsencesViewModel.awaitForm(p: (AbsenceForm) -> Boolean) = runBlocking {
+        withTimeout(5_000) { form.first { p(it) } }
+    }
+
+    private fun absence() = runBlocking { repo.observeAbsences().first() }.single()
+
+    private fun awaitAbsence(p: (Absence) -> Boolean) = runBlocking {
+        withTimeout(5_000) { repo.observeAbsences().first { l -> l.singleOrNull()?.let(p) == true } }.single()
+    }
+
+    /** « Lyon », du 18 au 20, ouverte en modification. */
+    private fun editLyon(vm: AbsencesViewModel) {
+        runBlocking { repo.addAbsence("Lyon", day(18), day(20)) }
+        vm.startEdit(absence())
+    }
+
     private fun ConflictsViewModel.await(p: (ConflictsUiState) -> Boolean) = runBlocking {
         withTimeout(5_000) { state.first { it.loaded && p(it) } }
     }
 
     @Test
-    fun `ajouter une absence - listee avec ses dates, formulaire remis a zero`() {
+    fun `ajouter une absence - listee avec ses dates, la page se ferme`() {
         val vm = vms.track(AbsencesViewModel(repo))
+        vm.startNew()
+        assertFalse(vm.form.value.dirty)
         vm.onNameChange("Lyon")
-        vm.onRangeChange(day(18), day(20))
+        assertTrue(vm.form.value.dirty)
+        vm.onDayTap(day(18))
+        assertTrue(vm.form.value.pickingEnd)
+        vm.onDayTap(day(20))
         vm.save()
+        assertFalse(vm.awaitForm { it.finished }.openConflicts)
         val s = vm.await { it.shown.isNotEmpty() }
         assertEquals("Lyon", s.shown.single().absence.name)
         assertEquals(day(18), s.shown.single().absence.start)
         assertEquals(day(20), s.shown.single().absence.end)
-        // Formulaire remis à zéro une fois l'enregistrement terminé.
-        runBlocking { withTimeout(5_000) { vm.saving.first { !it } } }
-        assertEquals("", vm.form.value.name)
-        assertEquals(0, vm.conflictsCreated.value)
     }
 
     @Test
@@ -78,36 +100,100 @@ class AbsencesViewModelTest {
     @Test
     fun `dates invalides - erreur, rien n est enregistre`() {
         val vm = vms.track(AbsencesViewModel(repo))
-        vm.onRangeChange(day(10), day(12))
+        vm.startNew(day(10), day(12))
         vm.save()
         assertEquals(AbsenceRules.Error.IN_THE_PAST, vm.form.value.error)
+        assertFalse(vm.form.value.finished)
         assertTrue(runBlocking { repo.observeAbsences().first() }.isEmpty())
     }
 
     @Test
-    fun `une absence qui cree des conflits le signale (ouverture de l ecran des conflits)`() {
+    fun `une nouvelle absence qui cree des conflits ouvre l ecran des conflits`() {
         runBlocking { repo.createTask("Relevé", Schedule.Fixed(day(22)), firm = true) }
         val vm = vms.track(AbsencesViewModel(repo))
-        vm.onRangeChange(day(21), day(27))
+        vm.startNew(day(21), day(27))
         vm.save()
-        runBlocking { withTimeout(5_000) { vm.conflictsCreated.first { it == 1 } } }
+        assertTrue(vm.awaitForm { it.finished }.openConflicts)
         assertEquals(1, vm.await { it.shown.isNotEmpty() && it.shown.single().conflicts == 1 }.shown.single().conflicts)
     }
 
     @Test
-    fun `modifier puis supprimer une absence`() {
-        val vm = vms.track(AbsencesViewModel(repo))
-        vm.onRangeChange(day(18), day(20))
-        vm.save()
-        val absence = vm.await { it.shown.isNotEmpty() }.shown.single().absence
-        runBlocking { withTimeout(5_000) { vm.saving.first { !it } } }
-        vm.startEdit(absence)
-        assertEquals(absence.id, vm.form.value.editingId)
+    fun `modifier - le nom est enregistre a la fermeture du clavier, annulable`() {
+        val vm = vms.track(AbsencesViewModel(repo, dateSaveDelayMs = 0))
+        editLyon(vm)
         vm.onNameChange("Nantes")
-        vm.save()
-        assertEquals("Nantes", vm.await { it.shown.singleOrNull()?.absence?.name == "Nantes" }.shown.single().absence.name)
-        vm.delete(absence.id)
-        assertTrue(vm.await { it.shown.isEmpty() }.shown.isEmpty())
+        assertEquals("Lyon", absence().name) // pas pendant la saisie
+        vm.commitName()
+        awaitAbsence { it.name == "Nantes" }
+        assertEquals(AbsenceSaved.NAME, vm.awaitForm { it.undo != null }.undo?.what)
+        vm.undo()
+        awaitAbsence { it.name == "Lyon" }
+        assertEquals("Lyon", vm.form.value.name)
+        assertNull(vm.form.value.undo)
+    }
+
+    @Test
+    fun `modifier - nom trop long refuse, l ancien reste`() {
+        val vm = vms.track(AbsencesViewModel(repo))
+        editLyon(vm)
+        vm.onNameChange("x".repeat(AbsenceRules.MAX_NAME_LENGTH + 1))
+        vm.commitName()
+        assertEquals(AbsenceRules.Error.NAME_TOO_LONG, vm.awaitForm { it.error != null }.error)
+        assertEquals("Lyon", absence().name)
+    }
+
+    @Test
+    fun `modifier - dates enregistrees des que la plage est complete, annulables`() {
+        val vm = vms.track(AbsencesViewModel(repo, dateSaveDelayMs = 60_000))
+        editLyon(vm)
+        vm.onDayTap(day(22))
+        assertEquals(day(18), absence().start) // dernier jour attendu
+        vm.onDayTap(day(24))
+        awaitAbsence { it.start == day(22) && it.end == day(24) }
+        assertEquals(AbsenceSaved.DATES, vm.awaitForm { it.undo != null }.undo?.what)
+        vm.undo()
+        awaitAbsence { it.start == day(18) && it.end == day(20) }
+        assertEquals(day(18) to day(20), vm.form.value.let { it.start to it.end })
+    }
+
+    @Test
+    fun `modifier - un seul jour touche est enregistre apres le delai`() {
+        val vm = vms.track(AbsencesViewModel(repo, dateSaveDelayMs = 0))
+        editLyon(vm)
+        vm.onDayTap(day(22))
+        awaitAbsence { it.start == day(22) && it.end == day(22) }
+    }
+
+    @Test
+    fun `modifier - retour enregistre ce qui est en attente et ouvre les conflits crees`() {
+        runBlocking { repo.createTask("Relevé", Schedule.Fixed(day(23)), firm = true) }
+        val vm = vms.track(AbsencesViewModel(repo, dateSaveDelayMs = 60_000))
+        editLyon(vm)
+        vm.onNameChange("Nantes")
+        vm.onDayTap(day(23))
+        vm.leave()
+        assertTrue(vm.awaitForm { it.finished }.openConflicts)
+        assertEquals("Nantes", absence().name)
+        assertEquals(day(23) to day(23), absence().let { it.start to it.end })
+    }
+
+    @Test
+    fun `modifier - retour sans rien changer ferme la page, sans conflit`() {
+        val vm = vms.track(AbsencesViewModel(repo))
+        editLyon(vm)
+        assertFalse(vm.form.value.dirty)
+        vm.leave()
+        assertFalse(vm.awaitForm { it.finished }.openConflicts)
+        assertEquals("Lyon", absence().name)
+    }
+
+    @Test
+    fun `supprimer une absence depuis sa page`() {
+        val vm = vms.track(AbsencesViewModel(repo))
+        editLyon(vm)
+        vm.delete()
+        vm.awaitForm { it.finished }
+        assertTrue(runBlocking { repo.observeAbsences().first() }.isEmpty())
     }
 
     @Test

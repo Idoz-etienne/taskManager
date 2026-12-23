@@ -5,9 +5,12 @@
     <string name="common_back">‹ Retour</string>
     <string name="common_delete">Supprimer</string>
     <string name="common_cancel">Annuler</string>
+    <!-- « Retour » pendant une création -->
+    <string name="quit_title">Quitter sans enregistrer ?</string>
+    <string name="quit_text">Ce que vous avez saisi sera perdu.</string>
+    <string name="quit_stay">Continuer la saisie</string>
+    <string name="quit_confirm">Quitter</string>
     <string name="common_max_chars">%1$d caractères maximum.</string>
-    <string name="common_cancel_edit">Annuler la modification</string>
-    <string name="common_cancel_entry">Annuler la saisie</string>
 
     <!-- range -->
     <string name="range_from_to">%1$s – %2$s</string>
@@ -18,23 +21,21 @@
     <string name="absences_intro">Pendant une absence, seules les tâches « faisables hors domicile » restent prévues. Chaque absence a ses hachures dans le calendrier.</string>
     <string name="absences_upcoming">En cours et dans les 30 prochains jours</string>
     <string name="absences_none">Aucune absence prévue.</string>
-    <string name="absences_folded_one">%1$d absence · repliée pendant la saisie</string>
-    <string name="absences_folded_many">%1$d absences · repliées pendant la saisie</string>
     <string name="absences_hide_later">Masquer les absences plus lointaines</string>
     <string name="absences_later_one">Plus tard : %1$d absence</string>
     <string name="absences_later_many">Plus tard : %1$d absences</string>
-    <string name="absences_dates_title">Dates de l\'absence</string>
     <string name="absences_delete_title">Supprimer « %1$s » ?</string>
     <string name="absences_delete_text">Les tâches qu\'elle avait mises en pause ou déplacées reviennent à leur date.</string>
+    <string name="absences_new_link">+ Nouvelle absence</string>
+    <string name="absences_delete">Supprimer l\'absence</string>
+    <string name="absences_saved_dates">Dates enregistrées</string>
+    <string name="absences_pick_first">Touchez le premier jour, puis le dernier.</string>
+    <string name="absences_pick_last">Touchez le dernier jour, ou rien pour un seul jour.</string>
     <string name="absences_edit">Modifier l\'absence</string>
-    <string name="absences_delete_named">Supprimer l\'absence %1$s</string>
     <string name="absences_name_label">Nom (facultatif)</string>
     <string name="absences_name_hint">Ex. Déplacement Nantes</string>
-    <string name="absences_dates">Dates</string>
     <string name="absences_error_end_before_start">La fin doit être après le début.</string>
     <string name="absences_error_past">Cette absence est déjà passée.</string>
-    <string name="absences_add">Ajouter l\'absence</string>
-    <string name="absences_save">Enregistrer l\'absence</string>
 
     <!-- absence -->
     <string name="absence_period_day">%1$s · %2$d jour</string>

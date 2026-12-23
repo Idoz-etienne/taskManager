@@ -124,10 +124,9 @@ class Increment14ScenarioTest {
         compose.onNodeWithContentDescription("Menu").performClick()
         compose.onNodeWithText("Absences").performClick()
         waitForText("Mes absences")
-        compose.onNodeWithText("Nouvelle absence").performScrollTo().performClick()
+        compose.onNodeWithText("+ Nouvelle absence").performScrollTo().performClick()
         compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("Montagne")
-        compose.onNodeWithText("Le mar. 15 déc.").performScrollTo().performClick()
-        waitForText("Dates de l'absence")
+        waitForText("Le mar. 15 déc.")
         // « Noël » (23–27) est hachurée dans le calendrier de la nouvelle absence.
         compose.waitUntilAtLeastOneExists(
             hasContentDescription(calendarDayLabel(day(24))) and state("absence"),
@@ -135,7 +134,7 @@ class Increment14ScenarioTest {
         )
         // Le 22, hors absence, n'est pas marqué.
         compose.onNode(hasContentDescription(calendarDayLabel(day(22))) and state("")).assertExists()
-        calendar().performTouchInput { swipeLeft() }
+        calendar().performScrollTo().performTouchInput { swipeLeft() }
         waitForCalendarMonth("Janvier 2027")
     }
 

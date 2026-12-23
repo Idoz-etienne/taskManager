@@ -89,7 +89,8 @@ class ShortcutsSystemTest {
     @Test
     fun raccourci_nouvelle_absence_ouvre_la_saisie() {
         launch(MainActivity.ACTION_NEW_ABSENCE)
-        waitForText("Mes absences")
+        waitForText("Nouvelle absence")
+        waitForText("Nom (facultatif)")
     }
 
     private fun waitUntil(condition: () -> Boolean) {

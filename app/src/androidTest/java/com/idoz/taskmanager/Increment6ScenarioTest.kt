@@ -202,11 +202,9 @@ class Increment6ScenarioTest {
 
         // Nouvelle absence : du lundi au dimanche de la semaine affichée.
         add("Nouvelle absence")
-        waitForText("Mes absences")
         waitForText("Du lun. 21 déc. au dim. 27 déc.")
-        click("Ajouter l'absence")
-        waitForText("lun. 21 déc. – dim. 27 déc. · 7 jours")
-        click("‹ Retour")
+        click("Enregistrer")
+        // 1.16.0 : retour direct à l'accueil, sans passer par Mes absences.
         waitForNode("Mardi 22 décembre", "absence « Absence »")
     }
 

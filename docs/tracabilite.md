@@ -505,3 +505,12 @@ Tests système existants mis à jour : le bouton + ouvre désormais un menu (« 
 | `ScreenHeaderScenarioTest` | « Retour », titre et contenu à la même hauteur sur 11 écrans (paliers 6 et 15), couleur entre titre et contenu, Catégories qui défile |
 | `ScreenHeaderFontTest` | La couleur grandit avec les très grands caractères |
 | `TitleSizeTest` | Titre qui rapetisse à côté d'un lien sur un téléphone étroit |
+
+## L'absence a sa page (1.16.0)
+
+| Test | Couvre |
+|---|---|
+| `AbsencesViewModelTest` (`modifier - …`) | Nom et dates enregistrés seuls, « Annuler », « Retour » avec un changement en attente, conflits au départ |
+| `Increment7ScenarioTest.absence_…` | Question avant de perdre une saisie, modification annulable, clavier fermé à l'ouverture (remplace la liste repliée de l'US-42) |
+| `Increment5ScenarioTest`, `Increment6ScenarioTest`, `Increment14ScenarioTest`, `ShortcutsSystemTest` | Parcours adaptés : calendrier dans la page, bouton + et raccourci |
+| `ScreenHeaderScenarioTest` | « Nouvelle absence » et « Modifier l'absence » ont le même en-tête que les autres écrans |

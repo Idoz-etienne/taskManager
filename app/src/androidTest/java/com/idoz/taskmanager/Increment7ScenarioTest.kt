@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -19,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -33,7 +33,7 @@ import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.AppDatabase
 import com.idoz.taskmanager.data.TaskRepository
 import com.idoz.taskmanager.notify.Notifier
-import com.idoz.taskmanager.ui.absences.TAG_FOLDED
+import com.idoz.taskmanager.ui.components.calendarDayLabel
 import com.idoz.taskmanager.ui.home.TAG_CALENDAR
 import com.idoz.taskmanager.ui.home.TAG_HATCHED
 import com.idoz.taskmanager.ui.home.TAG_LEGEND
@@ -218,74 +218,67 @@ class Increment7ScenarioTest {
         waitForTag(TAG_LEGEND)
     }
 
+    /** 1.16.0 : l'absence se crée et se modifie dans sa page, comme une tâche (remplace la liste repliée). */
     @Test
-    fun absences_repliees_pendant_la_saisie_puis_redepliees() {
-        runBlocking { repository.addAbsence("Lyon", day(18), day(20)) }
-        launch()
-        compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Absences").performClick()
+    fun absence_nouvelle_retour_demande_avant_de_perdre_la_saisie() {
+        openAbsences()
+        click("+ Nouvelle absence")
+        waitForText("Nom (facultatif)")
+        // Rien de saisi : « Retour » ferme la page sans rien demander.
+        click("‹ Retour")
         waitForText("Mes absences")
-        waitForText("Lyon")
-        click("Nouvelle absence") // 0.8.1 : par le menu, le formulaire s'ouvre avec ce bouton
+        click("+ Nouvelle absence")
         compose.onNode(hasSetTextAction()).performTextInput("Nantes")
-        waitForTag(TAG_FOLDED)
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Lyon")).fetchSemanticsNodes().isEmpty() }
-        click("Annuler la saisie")
-        waitForText("Lyon")
-        assertTrue(compose.onAllNodes(hasTestTag(TAG_FOLDED), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        click("‹ Retour")
+        waitForText("Quitter sans enregistrer ?")
+        compose.onNodeWithText("Continuer la saisie").performClick()
+        waitForText("Nantes")
+        click("‹ Retour")
+        waitForText("Quitter sans enregistrer ?")
+        compose.onNodeWithText("Quitter").performClick()
+        waitForText("Aucune absence prévue.")
+        assertTrue(runBlocking { repository.observeAbsences().first() }.isEmpty())
     }
 
     @Test
-    fun absences_par_le_menu_un_bouton_ouvre_le_formulaire_annuler_ferme_le_clavier() {
-        // 0.8.1 : par le menu, pas de formulaire mais un bouton ; Annuler remet le bouton et lâche le clavier.
-        launch()
-        compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Absences").performClick()
+    fun absence_modifiee_enregistree_toute_seule_et_annulable() {
+        runBlocking { repository.addAbsence("Lyon", day(18), day(20)) }
+        openAbsences()
+        click("Lyon")
+        waitForText("Modifier l'absence")
+        assertTrue(compose.onAllNodes(hasText("Enregistrer")).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithContentDescription(calendarDayLabel(day(22))).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(calendarDayLabel(day(24))).performScrollTo().performClick()
+        waitForText("Dates enregistrées", substring = true)
+        assertEquals(day(22) to day(24), absence().let { it.start to it.end })
+        compose.onNodeWithText("Annuler").performClick()
+        compose.waitUntil(5_000) { absence().start == day(18) && absence().end == day(20) }
+        waitForText("Du ven. 18 déc. au dim. 20 déc.")
+        // Un nom encore en cours de saisie est enregistré par « Retour ».
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("Bretagne")
+        click("‹ Retour")
         waitForText("Mes absences")
-        waitForText("Nouvelle absence")
-        assertTrue(compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty())
-        click("Nouvelle absence")
-        compose.onNode(hasSetTextAction()).performTextInput("Nantes") // le champ a le focus, clavier ouvert
-        click("Annuler la saisie")
-        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
-        assertTrue(compose.onAllNodes(isFocused()).fetchSemanticsNodes().isEmpty(), "plus rien n'a le focus")
-        waitForText("Nouvelle absence")
+        waitForText("Bretagne")
+        assertEquals("Bretagne", absence().name)
     }
 
     @Test
-    fun absences_depuis_le_bouton_plus_le_curseur_est_dans_le_nom() {
+    fun absence_le_clavier_reste_ferme_a_l_ouverture() {
         launch()
         compose.onNodeWithContentDescription("Ajouter").performClick()
         compose.onNodeWithText("Nouvelle absence").performClick()
-        waitForText("Mes absences")
-        try {
-            compose.waitUntil(5_000) {
-                compose.onAllNodes(hasSetTextAction() and isFocused(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-            }
-        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
-            // Diagnostic : arbre sémantique dans le message d'échec.
-            throw AssertionError(
-                "Champ du nom sans le focus. Arbre : " +
-                    compose.onAllNodes(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNodes()
-                        .joinToString { it.config.toString() },
-                e,
-            )
-        }
+        waitForText("Nom (facultatif)")
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodes(hasSetTextAction() and isFocused()).fetchSemanticsNodes().isEmpty(), "champ sans curseur")
     }
 
-    @Test
-    fun absences_formulaire_en_haut_de_l_ecran() {
-        // 0.7.1 : le formulaire passe au-dessus de l'intro et de la liste.
-        runBlocking { repository.addAbsence("Lyon", day(18), day(20)) }
+    private fun absence() = runBlocking { repository.observeAbsences().first() }.single()
+
+    private fun openAbsences() {
         launch()
         compose.onNodeWithContentDescription("Menu").performClick()
         compose.onNodeWithText("Absences").performClick()
-        waitForText("Lyon")
-        val form = compose.onNodeWithText("Nouvelle absence").getUnclippedBoundsInRoot().top
-        val intro = compose.onNodeWithText("En cours et dans les 30 prochains jours").getUnclippedBoundsInRoot().top
-        val lyon = compose.onNodeWithText("Lyon").getUnclippedBoundsInRoot().top
-        assertTrue(form < intro, "formulaire ($form) au-dessus de la liste ($intro)")
-        assertTrue(intro < lyon)
+        waitForText("Mes absences")
     }
 
     @Test
