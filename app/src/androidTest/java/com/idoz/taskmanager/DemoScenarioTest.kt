@@ -128,6 +128,9 @@ class DemoScenarioTest {
         compose.onNodeWithText("Nouvelle tâche").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Brouillon")
         compose.onNodeWithText("‹ Retour").performClick()
+        // 1.18.0 : la saisie commencée n'est perdue qu'après confirmation.
+        waitForText("Quitter sans enregistrer ?")
+        compose.onNodeWithText("Quitter").performClick()
         waitForText("Rien de prévu aujourd'hui", substring = true)
         // Bouton + › Nouvelle tâche (menu depuis l'incrément 6).
         compose.onNodeWithContentDescription("Ajouter").performClick()
