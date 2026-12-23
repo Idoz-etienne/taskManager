@@ -163,7 +163,7 @@ class ScreenHeaderScenarioTest {
             assertClose(expected.titleLeft, h.titleLeft, "$screen, bord gauche du titre")
             assertClose(expected.content, h.content, "$screen, début du contenu")
         }
-        assertEquals(if (decorated) 11 else 10, headers.size)
+        assertEquals(if (decorated) 12 else 11, headers.size)
     }
 
     @Test
