@@ -2,6 +2,18 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.16.0] – l'absence a sa page
+
+**Nouveau**
+- **Mes absences** : « + Nouvelle absence » est un lien dans l'en-tête. La création et la modification s'ouvrent dans leur page, calendrier compris, sans fenêtre par-dessus.
+- **Modifier une absence** : chaque changement est enregistré tout de suite, avec « Annuler » pendant 5 secondes, comme pour une tâche.
+- **Supprimer une absence** : lien rouge en bas de sa page, avec confirmation ; il n'y a plus de croix dans la liste.
+- **Retour** : si vous avez commencé à saisir une absence, l'app demande avant de la perdre.
+- **Bouton + et raccourci** : la page « Nouvelle absence » s'ouvre directement, puis revient à l'accueil.
+- **Conflits** : ceux créés en modifiant une absence s'ouvrent quand vous quittez la page.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
+
 ## [1.15.2] – le même en-tête sur tous les écrans
 
 **Nouveau**

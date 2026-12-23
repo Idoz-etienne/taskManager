@@ -7,7 +7,6 @@ import com.idoz.taskmanager.TestEnv
 import com.idoz.taskmanager.ViewModels
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.data.UserSettings
-import com.idoz.taskmanager.ui.absences.AbsencesViewModel
 import com.idoz.taskmanager.ui.home.HomeUiState
 import com.idoz.taskmanager.ui.home.HomeViewModel
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +26,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Incrément 7 côté écrans : tri (US-37), journée à 4 h (US-38), absences repliées (US-42), légende (US-45). */
+/** Incrément 7 côté écrans : tri (US-37), journée à 4 h (US-38), légende (US-45). */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class ErgonomieViewModelTest {
@@ -105,43 +104,5 @@ class ErgonomieViewModelTest {
         assertTrue(UserSettings(prefs).absenceLegendHidden.value) // relu au redémarrage
         settings.setAbsenceLegendHidden(false)
         assertFalse(UserSettings(prefs).absenceLegendHidden.value)
-    }
-
-    @Test
-    fun `absences - liste repliee pendant la saisie, redepliee a l'enregistrement`() = runBlocking<Unit> {
-        val vm = vms.track(AbsencesViewModel(repo))
-        assertFalse(vm.entering.value)
-        vm.onNameChange("Lyon")
-        assertTrue(vm.entering.value)
-        vm.onRangeChange(day(18), day(20))
-        vm.save()
-        withTimeout(5_000) { vm.entering.first { !it } }
-        assertEquals(listOf("Lyon"), withTimeout(5_000) { vm.state.first { it.shown.isNotEmpty() } }.shown.map { it.absence.name })
-    }
-
-    @Test
-    fun `absences - repliee aussi en modification et depuis le bouton +, redepliee a l'annulation`() = runBlocking<Unit> {
-        repo.addAbsence("Lyon", day(18), day(20))
-        val vm = vms.track(AbsencesViewModel(repo))
-        val lyon = withTimeout(5_000) { vm.state.first { it.shown.isNotEmpty() } }.shown.single().absence
-        vm.startEdit(lyon)
-        assertTrue(vm.entering.value)
-        vm.cancelEdit()
-        assertFalse(vm.entering.value)
-        vm.prefill(day(21), day(27))
-        assertTrue(vm.entering.value)
-        vm.cancelEdit()
-        assertFalse(vm.entering.value)
-        vm.startEntry()
-        assertTrue(vm.entering.value)
-    }
-
-    @Test
-    fun `saisie invalide - la liste reste repliee`() {
-        val vm = vms.track(AbsencesViewModel(repo))
-        vm.onRangeChange(day(10), day(12)) // passée
-        vm.save()
-        assertTrue(vm.entering.value)
-        assertTrue(vm.form.value.error != null)
     }
 }

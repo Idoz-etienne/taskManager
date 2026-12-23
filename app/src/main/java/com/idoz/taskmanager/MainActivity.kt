@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.idoz.taskmanager.ui.absences.AbsenceFormScreen
 import com.idoz.taskmanager.ui.absences.AbsencesScreen
 import com.idoz.taskmanager.ui.absences.AbsencesViewModel
 import com.idoz.taskmanager.ui.absences.shortcutAbsenceSpan
@@ -73,6 +74,7 @@ private object Nav {
     const val TASKS = "TASKS"
     const val BACKUP = "BACKUP"
     const val ABSENCES = "ABSENCES"
+    const val ABSENCE_NEW = "ABSENCE_NEW"
     const val CONFLICTS = "CONFLICTS"
     const val SETTINGS = "SETTINGS"
     const val CATEGORIES = "CATEGORIES"
@@ -81,6 +83,7 @@ private object Nav {
     const val BADGES = "BADGES"
     fun badgesYear(year: Int) = "BADGES_YEAR:$year"
     fun edit(id: Long) = "EDIT:$id"
+    fun absenceEdit(id: Long) = "ABSENCE_EDIT:$id"
     fun history(id: Long) = "HISTORY:$id"
 }
 
@@ -252,8 +255,8 @@ class MainActivity : ComponentActivity() {
                             ACTION_NEW_ABSENCE -> {
                                 stack = Nav.HOME
                                 val span = shortcutAbsenceSpan(repository.today())
-                                absences.prefill(span.start, span.end)
-                                push(Nav.ABSENCES)
+                                absences.startNew(span.start, span.end)
+                                push(Nav.ABSENCE_NEW)
                             }
                         }
                     }
@@ -261,6 +264,8 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(screen) {
                         val id = screen.removePrefix("EDIT:").toLongOrNull()
                         if (screen.startsWith("EDIT:") && id != null && form.state.value.editingId != id) form.startEdit(id)
+                        val absenceId = screen.removePrefix("ABSENCE_EDIT:").toLongOrNull()
+                        if (absenceId != null && absences.form.value.editingId != absenceId) absences.startEdit(absenceId)
                     }
                     // Badges gagnés pas encore vus : popin juste après la coche, ou à l'ouverture (BAD-05).
                     val unseen by badges.unseen.collectAsState()
@@ -292,8 +297,8 @@ class MainActivity : ComponentActivity() {
                                 push(Nav.CREATE)
                             },
                             onCreateAbsence = { span ->
-                                absences.prefill(span.start, span.end)
-                                push(Nav.ABSENCES)
+                                absences.startNew(span.start, span.end)
+                                push(Nav.ABSENCE_NEW)
                             },
                             onOpenSettings = { push(Nav.SETTINGS) },
                             onOpenTasks = {
@@ -312,7 +317,6 @@ class MainActivity : ComponentActivity() {
                             ),
                             onEnableNotifications = ::enableNotifications,
                             onOpenAbsences = {
-                                absences.reset()
                                 push(Nav.ABSENCES)
                             },
                             onOpenConflicts = ::openConflicts,
@@ -349,7 +353,27 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                         screen == Nav.BACKUP -> BackupScreen(backup, onBack = ::pop)
-                        screen == Nav.ABSENCES -> AbsencesScreen(absences, onBack = ::pop, onOpenConflicts = ::openConflicts)
+                        screen == Nav.ABSENCES -> AbsencesScreen(
+                            absences,
+                            onBack = ::pop,
+                            onCreate = {
+                                absences.startNew()
+                                push(Nav.ABSENCE_NEW)
+                            },
+                            onEdit = {
+                                absences.startEdit(it)
+                                push(Nav.absenceEdit(it.id))
+                            },
+                            onOpenConflicts = ::openConflicts,
+                        )
+                        screen == Nav.ABSENCE_NEW || screen.startsWith("ABSENCE_EDIT:") -> AbsenceFormScreen(
+                            absences,
+                            onBack = ::pop,
+                            onDone = { withConflicts ->
+                                pop()
+                                if (withConflicts) openConflicts()
+                            },
+                        )
                         screen == Nav.CONFLICTS -> ConflictsScreen(conflicts, onBack = ::pop)
                         screen == Nav.SETTINGS -> SettingsScreen(
                             app.settings,

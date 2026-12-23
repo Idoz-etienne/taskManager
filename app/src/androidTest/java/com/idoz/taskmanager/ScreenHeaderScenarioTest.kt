@@ -126,7 +126,14 @@ class ScreenHeaderScenarioTest {
         fromMenu("Conflits à arbitrer (", "Conflits à arbitrer", decorated)
         back()
         fromMenu("Absences", "Mes absences", decorated)
-        compose.onNodeWithTag(TAG_SCREEN_BACK).performClick()
+        compose.onNodeWithText("+ Nouvelle absence").performClick()
+        record("Nouvelle absence", decorated)
+        back()
+        compose.onNodeWithText("Vacances").performScrollTo().performClick()
+        record("Modifier l'absence", decorated)
+        back()
+        waitForText("Mes absences")
+        back()
         fromMenu("Catégories", "Catégories", decorated)
         back()
         fromMenu("Badges", "Badges", decorated)
@@ -163,7 +170,7 @@ class ScreenHeaderScenarioTest {
             assertClose(expected.titleLeft, h.titleLeft, "$screen, bord gauche du titre")
             assertClose(expected.content, h.content, "$screen, début du contenu")
         }
-        assertEquals(if (decorated) 12 else 11, headers.size)
+        assertEquals(if (decorated) 14 else 13, headers.size)
     }
 
     @Test

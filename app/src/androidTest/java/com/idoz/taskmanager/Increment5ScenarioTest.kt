@@ -97,11 +97,10 @@ class Increment5ScenarioTest {
         compose.onNodeWithText(item).performClick()
     }
 
-    /** Sélecteur de plage : touche le premier puis le dernier jour, puis OK. */
+    /** Calendrier dans la page (1.16.0) : touche le premier puis le dernier jour. */
     private fun pickRange(first: LocalDate, last: LocalDate) {
-        compose.onNodeWithContentDescription(label(first)).performClick()
-        compose.onNodeWithContentDescription(label(last)).performClick()
-        compose.onNodeWithText("OK").performClick()
+        compose.onNodeWithContentDescription(label(first)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(label(last)).performScrollTo().performClick()
     }
 
     private fun label(d: LocalDate) = com.idoz.taskmanager.ui.components.calendarDayLabel(d)
@@ -120,13 +119,13 @@ class Increment5ScenarioTest {
         openMenu("Absences")
         waitForText("Mes absences")
         waitForText("Aucune absence prévue.")
-        click("Nouvelle absence") // 0.8.1 : par le menu, le formulaire s'ouvre avec ce bouton
+        click("+ Nouvelle absence") // 1.16.0 : lien de l'en-tête, le formulaire a sa page
+        waitForText("Nouvelle absence")
         compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("Vacances")
-        click("Le mar. 15 déc.")
-        waitForText("Dates de l'absence")
+        waitForText("Le mar. 15 déc.")
         pickRange(day(21), day(30))
         waitForText("Du lun. 21 déc. au mer. 30 déc.")
-        click("Ajouter l'absence")
+        click("Enregistrer")
 
         // US-31 : la tâche mensuelle est à arbitrer, « Après » (jeu. 31) pré-coché.
         waitForText("Conflits à arbitrer")
@@ -210,7 +209,9 @@ class Increment5ScenarioTest {
         waitForStickers("Balai", "annulée", 1)
         openMenu("Absences")
         waitForText("Vacances")
-        compose.onNodeWithContentDescription("Supprimer l'absence Vacances").performClick()
+        click("Vacances")
+        waitForText("Modifier l'absence")
+        click("Supprimer l'absence")
         compose.onNodeWithText("Supprimer").performClick()
         waitForText("Aucune absence prévue.")
         click("‹ Retour")

@@ -65,11 +65,11 @@ import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.components.CategoryDialog
 import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.components.UNDO_MS
+import com.idoz.taskmanager.ui.components.UndoBar
 import com.idoz.taskmanager.ui.components.mainButtonColors
 import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.ui.history.HistoryButton
-import com.idoz.taskmanager.ui.theme.Ink
-import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 import com.idoz.taskmanager.ui.theme.palette
 import kotlinx.coroutines.delay
@@ -407,8 +407,6 @@ fun CreateTaskScreen(
     }
 }
 
-private const val UNDO_MS = 5_000L
-
 /** « Répétition enregistrée », « Date ferme enregistrée »… */
 @Composable
 private fun savedLabel(what: SavedWhat, firm: Boolean): String = stringResource(
@@ -423,23 +421,3 @@ private fun savedLabel(what: SavedWhat, firm: Boolean): String = stringResource(
         SavedWhat.ACTIVITY -> R.string.edit_saved_activity
     },
 )
-
-/** Barre « … enregistrée · Annuler », 5 s après chaque enregistrement automatique (maquette du 22 déc.). */
-@Composable
-private fun UndoBar(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(palette.button)
-            .padding(start = 16.dp, end = 4.dp)
-            .heightIn(min = 52.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-    ) {
-        Text(text, color = palette.onButton, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        TextButton(onClick = onUndo) {
-            Text(stringResource(R.string.common_cancel), color = palette.onButton, fontWeight = FontWeight.Bold)
-        }
-    }
-}

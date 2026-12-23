@@ -5,7 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.idoz.taskmanager.core.Absence
 import com.idoz.taskmanager.core.AbsenceRules
 import com.idoz.taskmanager.core.DateSpan
+import com.idoz.taskmanager.core.RangeSelection
 import com.idoz.taskmanager.data.TaskRepository
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,19 +21,37 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** Ce qu'une modification vient d'enregistrer, pour la barre « Annuler ». */
+enum class AbsenceSaved { NAME, DATES }
+
+/** Dernier enregistrement automatique : [previousName] et dates d'avant, remis par « Annuler ». */
+data class AbsenceUndo(val id: Long, val what: AbsenceSaved, val previousName: String, val previous: DateSpan)
 
 /** Formulaire d'absence : création, ou modification de [editingId]. */
 data class AbsenceForm(
     val name: String = "",
     val start: LocalDate,
     val end: LocalDate = start,
+    /** Premier jour touché, dernier jour attendu : l'absence dure un jour en attendant. */
+    val pickingEnd: Boolean = false,
     val editingId: Long? = null,
-    /** Erreur affichée après une tentative d'enregistrement (ou en direct pour les dates). */
+    /** Erreur affichée après une tentative d'enregistrement. */
     val error: AbsenceRules.Error? = null,
-)
+    /** Dates choisies par l'utilisateur, pas seulement proposées. */
+    val datesTouched: Boolean = false,
+    val undo: AbsenceUndo? = null,
+    /** La page peut se fermer ; [openConflicts] : des conflits ont été créés, on les ouvre (US-31). */
+    val finished: Boolean = false,
+    val openConflicts: Boolean = false,
+) {
+    /** Création où quelque chose a été saisi : « Retour » demande avant de le perdre. */
+    val dirty: Boolean get() = editingId == null && (name.isNotBlank() || datesTouched)
+
+    val selection: RangeSelection get() = RangeSelection(start, end.takeIf { !pickingEnd })
+}
 
 data class AbsenceRow(val absence: Absence, val conflicts: Int)
 
@@ -40,7 +64,15 @@ data class AbsencesUiState(
     val loaded: Boolean = false,
 )
 
-class AbsencesViewModel(private val repository: TaskRepository) : ViewModel() {
+/**
+ * Liste des absences et leur formulaire. En modification (1.16.0), chaque changement est enregistré :
+ * le nom à la fermeture du clavier, les dates dès que la plage est complète (ou après
+ * [dateSaveDelayMs] pour un seul jour), avec « Annuler ». Comme pour une tâche.
+ */
+class AbsencesViewModel(
+    private val repository: TaskRepository,
+    private val dateSaveDelayMs: Long = 1_500L,
+) : ViewModel() {
 
     private val _form = MutableStateFlow(AbsenceForm(start = repository.today()))
     val form: StateFlow<AbsenceForm> = _form.asStateFlow()
@@ -49,9 +81,19 @@ class AbsencesViewModel(private val repository: TaskRepository) : ViewModel() {
     private val _saving = MutableStateFlow(false)
     val saving: StateFlow<Boolean> = _saving.asStateFlow()
 
-    /** Incrémenté quand un enregistrement crée des conflits : l'écran ouvre « Conflits à arbitrer ». */
-    private val _conflictsCreated = MutableStateFlow(0)
-    val conflictsCreated: StateFlow<Int> = _conflictsCreated.asStateFlow()
+    /** Dernières valeurs enregistrées de l'absence modifiée ; null en création. */
+    private var committed: Committed? = null
+    private var pendingDates: Job? = null
+    private val saveLock = Mutex()
+    private var undoCounter = 0L
+
+    /** Incrémenté par « Annuler » : un enregistrement demandé avant est abandonné. */
+    private var undoneCount = 0
+
+    /** Conflits en attente à l'ouverture de la modification. */
+    private var conflictsBefore = 0
+
+    private data class Committed(val name: String, val span: DateSpan)
 
     val state: StateFlow<AbsencesUiState> =
         combine(repository.observeAbsences(), repository.observeConflicts()) { absences, conflicts ->
@@ -61,70 +103,134 @@ class AbsencesViewModel(private val repository: TaskRepository) : ViewModel() {
             AbsencesUiState(today, listing.shown.map(::row), listing.later.map(::row), loaded = true)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AbsencesUiState(repository.today()))
 
-    /** Vrai si le formulaire a été pré-rempli par le bouton + : l'écran défile jusqu'à lui. */
-    private val _focusForm = MutableStateFlow(false)
-    val focusForm: StateFlow<Boolean> = _focusForm.asStateFlow()
-
-    /**
-     * Saisie en cours (incrément 7) : la liste des absences se replie pour laisser tout le
-     * formulaire visible ; elle se redéplie à l'enregistrement ou à l'annulation.
-     */
-    private val _entering = MutableStateFlow(false)
-    val entering: StateFlow<Boolean> = _entering.asStateFlow()
-
-    /** Le formulaire prend le focus (champ nom, choix des dates). */
-    fun startEntry() {
-        _entering.value = true
-    }
-
-    /** Formulaire neuf à chaque ouverture de l'écran. */
-    fun reset() {
-        _form.value = AbsenceForm(start = repository.today())
-        _focusForm.value = false
-        _entering.value = false
-    }
-
-    /** « Nouvelle absence » depuis le bouton + (US-18) : formulaire pré-rempli avec ces dates. */
-    fun prefill(start: LocalDate, end: LocalDate) {
-        _form.value = AbsenceForm(start = start, end = end)
-        _focusForm.value = true
-        _entering.value = true
-    }
-
-    /** Le défilement vers le formulaire a eu lieu. */
-    fun formFocused() {
-        _focusForm.value = false
-    }
-
-    fun onNameChange(value: String) {
-        _entering.value = true
-        _form.update { it.copy(name = value, error = null) }
-    }
-
-    /** Début : la fin suit pour garder la même durée. */
-    fun onStartChange(date: LocalDate) = _form.update {
-        val length = java.time.temporal.ChronoUnit.DAYS.between(it.start, it.end).coerceAtLeast(0)
-        it.copy(start = date, end = date.plusDays(length), error = null)
-    }
-
-    fun onEndChange(date: LocalDate) = _form.update { it.copy(end = date, error = null) }
-
-    /** Dates choisies sur le calendrier (premier jour, dernier jour). */
-    fun onRangeChange(start: LocalDate, end: LocalDate) {
-        _entering.value = true
-        _form.update { it.copy(start = start, end = end, error = null) }
+    /** Page « Nouvelle absence », avec ces dates proposées (lien de l'en-tête, bouton + US-18, raccourci). */
+    fun startNew(start: LocalDate = repository.today(), end: LocalDate = start) {
+        open(AbsenceForm(start = start, end = end), null)
     }
 
     fun startEdit(absence: Absence) {
-        _form.value = AbsenceForm(absence.name, absence.start, absence.end, editingId = absence.id)
-        _entering.value = true
+        open(AbsenceForm(absence.name, absence.start, absence.end, editingId = absence.id), Committed(absence.name, absence.span))
+        viewModelScope.launch { saveLock.withLock { conflictsBefore = repository.observePendingCount().first() } }
     }
 
-    fun cancelEdit() = reset()
+    /** Après une recréation de l'activité : l'absence est relue ; supprimée entre-temps, la page se ferme. */
+    fun startEdit(id: Long) {
+        viewModelScope.launch {
+            val absence = repository.observeAbsences().first().firstOrNull { it.id == id }
+            if (absence != null) startEdit(absence) else _form.update { it.copy(finished = true) }
+        }
+    }
 
+    private fun open(form: AbsenceForm, base: Committed?) {
+        pendingDates?.cancel()
+        pendingDates = null
+        undoneCount++
+        committed = base
+        _saving.value = false
+        _form.value = form
+    }
+
+    fun onNameChange(value: String) = _form.update { it.copy(name = value, error = null) }
+
+    /** Jour touché : premier jour, puis dernier. */
+    fun onDayTap(day: LocalDate) {
+        _form.update {
+            val next = it.selection.tap(day)
+            val start = next.start ?: day
+            it.copy(start = start, end = next.end ?: start, pickingEnd = next.end == null, datesTouched = true, error = null)
+        }
+        if (committed == null) return
+        pendingDates?.cancel()
+        val asked = undoneCount
+        val wait = _form.value.pickingEnd
+        pendingDates = viewModelScope.launch {
+            if (wait) delay(dateSaveDelayMs)
+            persist(AbsenceSaved.DATES, asked)
+        }
+    }
+
+    /** Modification : le nom est enregistré quand le clavier se ferme ; trop long, il est refusé. */
+    fun commitName() {
+        val base = committed ?: return
+        val f = _form.value
+        if (AbsenceRules.normalizeName(f.name) == base.name) return
+        val asked = undoneCount
+        viewModelScope.launch { persist(AbsenceSaved.NAME, asked) }
+    }
+
+    private suspend fun persist(what: AbsenceSaved, asked: Int) = saveLock.withLock {
+        if (asked != undoneCount) return@withLock // « Annuler » touché, ou autre absence ouverte
+        val base = committed ?: return@withLock
+        val f = _form.value
+        val id = f.editingId ?: return@withLock
+        val next = when (what) {
+            AbsenceSaved.NAME -> base.copy(name = AbsenceRules.normalizeName(f.name))
+            AbsenceSaved.DATES -> base.copy(span = DateSpan(f.start, f.end))
+        }
+        if (next == base) return@withLock
+        // Seul le réglage qui change est vérifié : une absence en cours garde ses dates.
+        val error = AbsenceRules.validate(if (what == AbsenceSaved.NAME) f.name else base.name, next.span.start, next.span.end, repository.today())
+        if (error != null) {
+            _form.update { it.copy(error = error) }
+            return@withLock
+        }
+        repository.updateAbsence(id, next.name, next.span.start, next.span.end)
+        committed = next
+        if (asked != undoneCount) return@withLock
+        // Plusieurs changements du même réglage à la suite : « Annuler » revient avant le premier.
+        _form.update {
+            val kept = it.undo?.takeIf { u -> u.what == what }
+            it.copy(undo = AbsenceUndo(++undoCounter, what, kept?.previousName ?: base.name, kept?.previous ?: base.span))
+        }
+    }
+
+    /** « Annuler » : remet les valeurs d'avant le dernier enregistrement, et les enregistre. */
+    fun undo() {
+        val notice = _form.value.undo ?: return
+        val id = _form.value.editingId ?: return
+        pendingDates?.cancel()
+        undoneCount++
+        val previous = Committed(notice.previousName, notice.previous)
+        _form.update {
+            it.copy(name = previous.name, start = previous.span.start, end = previous.span.end, pickingEnd = false, error = null, undo = null)
+        }
+        viewModelScope.launch {
+            saveLock.withLock {
+                repository.updateAbsence(id, previous.name, previous.span.start, previous.span.end)
+                committed = previous
+            }
+        }
+    }
+
+    /** La barre « Annuler » a fini ses 5 s. */
+    fun dismissUndo(id: Long) = _form.update { if (it.undo?.id == id) it.copy(undo = null) else it }
+
+    /**
+     * « Retour » en modification : ce qui est en attente est enregistré, puis la page se ferme. Les
+     * conflits créés pendant la modification s'ouvrent à ce moment-là (choix du 23 déc.).
+     */
+    fun leave() {
+        if (_saving.value) return
+        _saving.value = true
+        pendingDates?.cancel()
+        val asked = undoneCount
+        viewModelScope.launch {
+            persist(AbsenceSaved.NAME, asked)
+            persist(AbsenceSaved.DATES, asked)
+            val after = saveLock.withLock { repository.observePendingCount().first() }
+            finish(openConflicts = after > conflictsBefore)
+        }
+    }
+
+    private fun finish(openConflicts: Boolean) {
+        _saving.value = false
+        _form.update { it.copy(finished = true, openConflicts = openConflicts, undo = null) }
+    }
+
+    /** « Enregistrer » d'une nouvelle absence. */
     fun save() {
         val f = _form.value
-        if (_saving.value) return
+        if (_saving.value || f.finished || f.editingId != null) return
         val error = AbsenceRules.validate(f.name, f.start, f.end, repository.today())
         if (error != null) {
             _form.update { it.copy(error = error) }
@@ -133,22 +239,21 @@ class AbsencesViewModel(private val repository: TaskRepository) : ViewModel() {
         _saving.value = true
         viewModelScope.launch {
             val before = repository.observePendingCount().first()
-            if (f.editingId == null) {
-                repository.addAbsence(f.name, f.start, f.end)
-            } else {
-                repository.updateAbsence(f.editingId, f.name, f.start, f.end)
-            }
-            val after = repository.observePendingCount().first()
-            reset()
-            _saving.value = false
-            if (after > before) _conflictsCreated.update { it + 1 }
+            repository.addAbsence(f.name, f.start, f.end)
+            finish(openConflicts = repository.observePendingCount().first() > before)
         }
     }
 
-    fun delete(id: Long) {
+    /** « Supprimer l'absence », en bas de la modification. */
+    fun delete() {
+        val id = _form.value.editingId ?: return
+        if (_saving.value) return
+        _saving.value = true
+        pendingDates?.cancel()
+        undoneCount++
         viewModelScope.launch {
-            repository.deleteAbsence(id)
-            if (_form.value.editingId == id) reset()
+            saveLock.withLock { repository.deleteAbsence(id) }
+            finish(openConflicts = false)
         }
     }
 }

@@ -172,13 +172,11 @@ class ComfortViewModelTest {
     @Test
     fun `nouvelle absence pre-remplie`() {
         val vm = vms.track(AbsencesViewModel(repo))
-        vm.prefill(day(21), day(27))
+        vm.startNew(day(21), day(27))
         assertEquals(day(21), vm.form.value.start)
         assertEquals(day(27), vm.form.value.end)
-        assertTrue(vm.focusForm.value)
-        vm.formFocused()
-        assertFalse(vm.focusForm.value)
-        vm.reset()
+        assertFalse(vm.form.value.dirty) // dates proposées, pas saisies : rien à perdre
+        vm.startNew()
         assertEquals(DEMO_DAY, vm.form.value.start)
     }
 

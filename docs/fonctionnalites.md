@@ -352,3 +352,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 
 - En-tête commun à tous les écrans sauf l'accueil : « Retour », titre, lien d'ajout ; Catégories défile en entier.
 - `app` : `ScreenHeader` et `ScreenPage` (`ui/components/ScreenPage.kt`) ; la bande du palier 15 prend la hauteur mesurée de l'en-tête (`rememberDecorHeader`).
+
+## 1.16.0 : l'absence a sa page
+
+- La page d'une absence remplace le formulaire replié de Mes absences (US-26, US-42) et la fenêtre du calendrier.
+- Modification enregistrée au fil de l'eau : le nom à la fermeture du clavier, les dates dès le deuxième jour touché, ou après 1,5 seconde pour un seul jour. « Annuler » pendant 5 secondes.
+- Le clavier reste fermé à l'ouverture, y compris depuis le bouton +.
