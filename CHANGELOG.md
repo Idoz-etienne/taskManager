@@ -22,6 +22,7 @@ Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée
 - **Retour** : si vous avez commencé à saisir une catégorie, l'app demande avant de la perdre.
 - **Depuis le formulaire de tâche** : « + » ouvre la même page ; au retour, la catégorie créée est choisie et votre saisie est gardée.
 - **Clavier** : il reste fermé à l'ouverture, comme dans les autres formulaires.
+- **Annuler** : en quittant une tâche puis en en rouvrant une aussitôt, la barre « Annuler » de la première ne peut plus s'afficher sur la seconde.
 
 **Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
 

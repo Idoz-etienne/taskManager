@@ -153,8 +153,8 @@ class CategoriesViewModel(private val repository: TaskRepository) : ViewModel() 
         when (val result = repository.updateCategory(base.id, name, shape, colors)) {
             is CategoryResult.Invalid -> _form.update { it.copy(error = result.error) }
             is CategoryResult.Saved -> {
-                committed = result.category
                 if (asked != undoneCount) return@withLock
+                committed = result.category
                 // Plusieurs changements du même réglage à la suite : « Annuler » revient avant le premier.
                 _form.update {
                     val kept = it.undo?.takeIf { u -> u.what == what }
@@ -168,12 +168,12 @@ class CategoriesViewModel(private val repository: TaskRepository) : ViewModel() 
     fun undo() {
         val notice = _form.value.undo ?: return
         val id = _form.value.editingId ?: return
-        undoneCount++
+        val asked = ++undoneCount
         _form.update { it.copy(name = notice.previousName, shape = notice.previousShape, error = null, undo = null) }
         viewModelScope.launch {
             saveLock.withLock {
                 val result = repository.updateCategory(id, notice.previousName, notice.previousShape, colors)
-                if (result is CategoryResult.Saved) committed = result.category
+                if (result is CategoryResult.Saved && asked == undoneCount) committed = result.category
             }
         }
     }

@@ -175,8 +175,8 @@ class AbsencesViewModel(
             return@withLock
         }
         repository.updateAbsence(id, next.name, next.span.start, next.span.end)
-        committed = next
         if (asked != undoneCount) return@withLock
+        committed = next
         // Plusieurs changements du même réglage à la suite : « Annuler » revient avant le premier.
         _form.update {
             val kept = it.undo?.takeIf { u -> u.what == what }
@@ -189,7 +189,7 @@ class AbsencesViewModel(
         val notice = _form.value.undo ?: return
         val id = _form.value.editingId ?: return
         pendingDates?.cancel()
-        undoneCount++
+        val asked = ++undoneCount
         val previous = Committed(notice.previousName, notice.previous)
         _form.update {
             it.copy(name = previous.name, start = previous.span.start, end = previous.span.end, pickingEnd = false, error = null, undo = null)
@@ -197,7 +197,7 @@ class AbsencesViewModel(
         viewModelScope.launch {
             saveLock.withLock {
                 repository.updateAbsence(id, previous.name, previous.span.start, previous.span.end)
-                committed = previous
+                if (asked == undoneCount) committed = previous
             }
         }
     }
