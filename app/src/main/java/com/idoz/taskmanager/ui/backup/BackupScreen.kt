@@ -2,14 +2,8 @@ package com.idoz.taskmanager.ui.backup
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -24,11 +18,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idoz.taskmanager.ui.home.rememberDecorScroll
-import com.idoz.taskmanager.ui.components.mainButtonColors
-import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.data.BackupData
+import com.idoz.taskmanager.ui.components.ScreenPage
+import com.idoz.taskmanager.ui.components.mainButtonColors
+import com.idoz.taskmanager.ui.components.opaqueOutlinedButtonColors
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.palette
@@ -46,12 +40,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
         if (uri != null) viewModel.readImport { context.contentResolver.openInputStream(uri) }
     }
 
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberDecorScroll()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
-        Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    ScreenPage(stringResource(R.string.backup_title), onBack, spacing = 16.dp) {
         Text(
             stringResource(R.string.backup_intro),
             color = palette.muted,

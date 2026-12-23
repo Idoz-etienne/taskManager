@@ -6,21 +6,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idoz.taskmanager.ui.home.rememberDecorScroll
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Hatch
 import com.idoz.taskmanager.core.Stats
@@ -46,14 +43,14 @@ import com.idoz.taskmanager.core.StickerColor
 import com.idoz.taskmanager.core.WeekBar
 import com.idoz.taskmanager.ui.components.CategoryShapeView
 import com.idoz.taskmanager.ui.components.HatchSwatch
+import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.StickerView
 import com.idoz.taskmanager.ui.components.hatched
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
+import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.toColor
 import java.time.format.DateTimeFormatter
-import com.idoz.taskmanager.ui.theme.palette
-import androidx.compose.runtime.ReadOnlyComposable
 
 const val TAG_STATS_TOTAL = "stats_total"
 const val TAG_STATS_WEEK = "stats_week"
@@ -80,13 +77,8 @@ fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit, onOpenDetail: (()
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberDecorScroll()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.common_back)) }
-        Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        val s = state.summary ?: return@Column
+    ScreenPage(stringResource(R.string.stats_title), onBack, spacing = 14.dp) {
+        val s = state.summary ?: return@ScreenPage
         Hero(s.total)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Counter(stringResource(R.string.stats_this_week), s.thisWeek, TAG_STATS_WEEK, Modifier.weight(1f))
@@ -125,7 +117,6 @@ fun StatsScreen(viewModel: StatsViewModel, onBack: () -> Unit, onOpenDetail: (()
                 Text(stringResource(R.string.stats_open_detail), color = palette.muted, fontSize = 13.sp, textDecoration = TextDecoration.Underline)
             }
         }
-        Spacer(Modifier.height(24.dp))
     }
 }
 

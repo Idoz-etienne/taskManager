@@ -23,16 +23,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.idoz.taskmanager.ui.components.opaqueChipColors
-import com.idoz.taskmanager.ui.components.opaqueFieldColors
-import com.idoz.taskmanager.ui.ActivityFormat
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -42,8 +39,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.Task
+import com.idoz.taskmanager.ui.ActivityFormat
 import com.idoz.taskmanager.ui.components.CategoryShapeView
+import com.idoz.taskmanager.ui.components.HeaderLink
+import com.idoz.taskmanager.ui.components.ScreenHeader
+import com.idoz.taskmanager.ui.components.ScreenMargin
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.components.TAG_SCREEN_CONTENT
+import com.idoz.taskmanager.ui.components.opaqueChipColors
+import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.ui.summary
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
@@ -60,26 +64,16 @@ fun TaskListScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp)) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.common_back)) }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.tasks_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            // Second point d'entrée vers la création, là où on parcourt ses tâches.
-            TextButton(onClick = onCreateTask) { Text(stringResource(R.string.tasks_new), color = palette.ink, fontWeight = FontWeight.Bold) }
-        }
-        Spacer(Modifier.width(8.dp))
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = ScreenMargin)) {
+        // Second point d'entrée vers la création, là où on parcourt ses tâches.
+        ScreenHeader(stringResource(R.string.tasks_title), onBack, action = { HeaderLink(stringResource(R.string.tasks_new), onCreateTask) })
         OutlinedTextField(
             colors = opaqueFieldColors(),
             value = state.query,
             onValueChange = viewModel::onQueryChange,
             label = { Text(stringResource(R.string.tasks_search)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            modifier = Modifier.fillMaxWidth().testTag(TAG_SCREEN_CONTENT),
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

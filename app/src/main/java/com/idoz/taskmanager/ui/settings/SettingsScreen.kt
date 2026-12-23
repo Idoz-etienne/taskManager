@@ -11,28 +11,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,9 +58,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idoz.taskmanager.ui.home.rememberDecorScroll
-import com.idoz.taskmanager.ui.components.mainButtonColors
-import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.R
 import com.idoz.taskmanager.core.EclatBackground
 import com.idoz.taskmanager.core.EclatFinale
@@ -76,9 +68,13 @@ import com.idoz.taskmanager.core.SparkShape
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
 import com.idoz.taskmanager.core.StickerShape
+import com.idoz.taskmanager.data.Appearance
 import com.idoz.taskmanager.data.UserSettings
 import com.idoz.taskmanager.ui.components.GreetingSticker
+import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.components.mainButtonColors
+import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.ui.eclat.EclatViewModel
 import com.idoz.taskmanager.ui.home.BackdropPreview
 import com.idoz.taskmanager.ui.home.SparkStyle
@@ -86,10 +82,8 @@ import com.idoz.taskmanager.ui.home.drawSparks
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
-import com.idoz.taskmanager.ui.theme.tint
 import com.idoz.taskmanager.ui.theme.palette
-import androidx.compose.runtime.ReadOnlyComposable
-import com.idoz.taskmanager.data.Appearance
+import com.idoz.taskmanager.ui.theme.tint
 
 const val TAG_ECLAT_SWITCH = "eclat_switch"
 const val TAG_ECLAT_LEVEL = "eclat_level"
@@ -134,12 +128,7 @@ fun SettingsScreen(
     var done by rememberSaveable { mutableStateOf(false) }
     val saveLabel = stringResource(R.string.settings_first_name_save)
 
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberDecorScroll()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
-        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    ScreenPage(stringResource(R.string.settings_title), onBack, spacing = 16.dp) {
         // Prénom (FIN-03, incrément 13) : 20 caractères, bouton disquette sur la même ligne,
         // « Prénom enregistré. » à la place du texte d'aide jusqu'à la frappe suivante.
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

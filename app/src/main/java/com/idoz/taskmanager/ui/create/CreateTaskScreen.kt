@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -28,10 +27,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,9 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
@@ -61,19 +59,20 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idoz.taskmanager.ui.home.rememberDecorScroll
-import com.idoz.taskmanager.ui.components.mainButtonColors
-import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.R
-import com.idoz.taskmanager.ui.theme.palette
-import com.idoz.taskmanager.ui.history.HistoryButton
 import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.TaskRules
 import com.idoz.taskmanager.ui.components.CategoryDialog
+import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.StickerView
+import com.idoz.taskmanager.ui.components.mainButtonColors
+import com.idoz.taskmanager.ui.components.opaqueFieldColors
+import com.idoz.taskmanager.ui.history.HistoryButton
 import com.idoz.taskmanager.ui.theme.Ink
 import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
+import com.idoz.taskmanager.ui.theme.palette
+import kotlinx.coroutines.delay
 
 internal val Tint: Color
     @Composable @ReadOnlyComposable get() = palette.field
@@ -123,34 +122,23 @@ fun CreateTaskScreen(
     state.undo?.let { notice -> LaunchedEffect(notice.id) { delay(UNDO_MS); viewModel.dismissUndo(notice.id) } }
 
     Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
-                .imePadding()
-                .clearFocusOnTapOutside(focusManager) { nameBounds }
-                .verticalScroll(rememberDecorScroll())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = leave) { Text(stringResource(R.string.common_back)) }
+        ScreenPage(
+            stringResource(if (state.isEditing) R.string.form_edit_title else R.string.form_new_title),
+            onBack = leave,
+            spacing = 16.dp,
+            modifier = Modifier.clearFocusOnTapOutside(focusManager) { nameBounds },
+            corner = {
                 // F3 : « Historique » en haut à droite, en modification seulement.
                 val editingId = state.editingId
                 if (editingId != null) {
-                    Spacer(Modifier.weight(1f))
                     HistoryButton {
                         viewModel.commitName()
                         viewModel.flush()
                         onOpenHistory(editingId)
                     }
                 }
-            }
-            Text(
-                stringResource(if (state.isEditing) R.string.form_edit_title else R.string.form_new_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
+            },
+        ) {
             if (state.isEditing) {
                 Text(stringResource(R.string.edit_autosave_note), color = palette.muted, style = MaterialTheme.typography.bodySmall)
             }

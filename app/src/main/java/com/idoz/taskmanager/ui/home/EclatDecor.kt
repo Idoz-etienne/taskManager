@@ -15,12 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -31,9 +33,10 @@ import com.idoz.taskmanager.ui.theme.palette
 const val TAG_ECLAT_DECOR = "eclat_decor"
 const val TAG_ECLAT_DECOR_BAND = "eclat_decor_band"
 
-/** Défilement, en px, de l'écran affiché : la bande suit son titre. */
+/** Défilement et hauteur d'en-tête, en px, de l'écran affiché : la bande suit son titre. */
 internal class DecorScroll {
     var state by mutableStateOf<ScrollState?>(null)
+    var header by mutableIntStateOf(0)
     fun offset(): Int = state?.value ?: 0
 }
 
@@ -41,7 +44,7 @@ private val LocalDecorScroll = staticCompositionLocalOf<DecorScroll?> { null }
 
 /**
  * Défilement d'un écran entier, titre compris : la bande teintée du palier 15 défile avec lui. Un
- * écran dont le titre reste en place (Mes tâches, Catégories) ne l'utilise pas : sa bande reste aussi.
+ * écran dont le titre reste en place (Mes tâches) ne l'utilise pas : sa bande reste aussi.
  */
 @Composable
 fun rememberDecorScroll(): ScrollState {
@@ -54,7 +57,14 @@ fun rememberDecorScroll(): ScrollState {
     return scroll
 }
 
-/** Bande des autres écrans, sous la barre d'état (maquette) : du bord haut au dessous du titre. */
+/** À appeler avec la hauteur de l'en-tête affiché : la bande s'arrête exactement avec lui. */
+@Composable
+internal fun rememberDecorHeader(): (Int) -> Unit {
+    val decor = LocalDecorScroll.current
+    return remember(decor) { { height: Int -> decor?.header = height } }
+}
+
+/** Hauteur de l'en-tête commun en taille de caractères ordinaire, avant sa première mesure. */
 private val DECOR_BAND_HEIGHT = 118.dp
 
 /**
@@ -74,8 +84,9 @@ fun EclatDecor(on: Boolean, content: @Composable () -> Unit) {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val colors = palette
     val scroll = remember { DecorScroll() }
+    val bandHeight = if (scroll.header == 0) DECOR_BAND_HEIGHT else with(LocalDensity.current) { scroll.header.toDp() }
     Box(Modifier.fillMaxSize().testTag(TAG_ECLAT_DECOR)) {
-        Box(Modifier.offset { IntOffset(0, -scroll.offset()) }.testTag(TAG_ECLAT_DECOR_BAND).fillMaxWidth().height(statusBar + DECOR_BAND_HEIGHT).background(colors.tint(eclat.headerTint, look.vividDecor)))
+        Box(Modifier.offset { IntOffset(0, -scroll.offset()) }.testTag(TAG_ECLAT_DECOR_BAND).fillMaxWidth().height(statusBar + bandHeight).background(colors.tint(eclat.headerTint, look.vividDecor)))
         EclatBackdrop(
             background = eclat.background,
             color = eclat.headerTint,
