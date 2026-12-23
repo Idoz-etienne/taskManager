@@ -163,4 +163,57 @@ class EditBlocksScenarioTest {
         waitForText("Saison avr.–sept. · reprend le 1er avril")
         assertEquals(0, runBlocking { repository.observeBetween(today, today.plusDays(60)).first() }.size)
     }
+
+    /** 1.18.0 : la date de reprise se choisit sur le calendrier du bloc, sans fenêtre. */
+    @Test
+    fun pause_calendrier_dans_la_page() {
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today, Recurrence.EveryWeeks(1))) }
+        openEdit("Balai")
+        click("Activité")
+        click("En pause")
+        waitForText("Touchez le jour de la reprise.")
+        // Aujourd'hui n'est pas possible : rien n'est enregistré.
+        compose.tapDay(today)
+        assertEquals(null, runBlocking { repository.observeTasks().first() }.single().activity.resumeOn)
+        compose.tapDay(today.plusDays(10))
+        waitForText("Reprise le ven. 25 déc. 2026")
+        waitForText("Activité enregistrée")
+        assertEquals(today.plusDays(10), runBlocking { repository.observeTasks().first() }.single().activity.resumeOn)
+    }
+
+    /** 1.18.0 : toucher une tâche du jour sur l'accueil l'ouvre ; « Retour » y ramène. */
+    @Test
+    fun toucher_une_tache_du_jour_ouvre_modifier() {
+        runBlocking { repository.createTask("Balai", Schedule.Fixed(today)) }
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        waitForText("Balai")
+        compose.onNodeWithText("Balai").performScrollTo().performClick()
+        waitForText("Modifier la tâche")
+        waitForText("Date fixe : mardi 15 décembre")
+        click("‹ Retour")
+        waitForText("À faire aujourd'hui")
+        waitForText("Balai") // toujours à faire
+    }
+
+    /** 1.18.0 : une création commencée n'est pas perdue sans prévenir. */
+    @Test
+    fun nouvelle_tache_retour_demande_avant_de_perdre_la_saisie() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
+        waitForText("Nom de la tâche")
+        click("‹ Retour") // rien de saisi : pas de question
+        waitForText("À faire aujourd'hui")
+        compose.onNodeWithContentDescription("Ajouter").performClick()
+        compose.onNodeWithText("Nouvelle tâche").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Vitres")
+        click("‹ Retour")
+        waitForText("Quitter sans enregistrer ?")
+        compose.onNodeWithText("Continuer la saisie").performClick()
+        waitForText("Vitres")
+        click("‹ Retour")
+        compose.onNodeWithText("Quitter").performClick()
+        waitForText("À faire aujourd'hui")
+        assertEquals(0, runBlocking { repository.observeTasks().first() }.size)
+    }
 }

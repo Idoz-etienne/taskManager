@@ -60,7 +60,6 @@ private val HEADER_GAP = 16.dp
 fun ScreenHeader(
     title: String,
     onBack: () -> Unit,
-    back: String = stringResource(R.string.common_back),
     corner: @Composable RowScope.() -> Unit = {},
     link: String? = null,
     onLink: () -> Unit = {},
@@ -74,7 +73,7 @@ fun ScreenHeader(
             .padding(top = 8.dp, bottom = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            TextButton(onClick = onBack, modifier = Modifier.testTag(TAG_SCREEN_BACK)) { Text(back) }
+            TextButton(onClick = onBack, modifier = Modifier.testTag(TAG_SCREEN_BACK)) { Text(stringResource(R.string.common_back)) }
             Spacer(Modifier.weight(1f))
             corner()
         }
@@ -144,7 +143,6 @@ fun ScreenPage(
     spacing: Dp,
     modifier: Modifier = Modifier,
     scroll: ScrollState = rememberDecorScroll(),
-    back: String = stringResource(R.string.common_back),
     corner: @Composable RowScope.() -> Unit = {},
     link: String? = null,
     onLink: () -> Unit = {},
@@ -159,7 +157,7 @@ fun ScreenPage(
             .verticalScroll(scroll)
             .padding(horizontal = ScreenMargin),
     ) {
-        ScreenHeader(title, onBack, back, corner, link, onLink)
+        ScreenHeader(title, onBack, corner, link, onLink)
         Column(
             Modifier.fillMaxWidth().testTag(TAG_SCREEN_CONTENT).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),

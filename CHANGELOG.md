@@ -2,6 +2,17 @@
 
 Toutes les versions de Hokori. Chaque version fusionnée sur `main` est publiée en GitHub Release (APK debug, avec le menu Outils de test), avec ces notes.
 
+## [1.18.0] – passe d'ergonomie
+
+**Nouveau**
+- **Accueil** : toucher une tâche à faire aujourd'hui ouvre « Modifier la tâche ». Glisser la coche toujours.
+- **Nouvelle tâche** : si vous avez commencé à saisir, « Retour » demande avant de tout perdre.
+- **Mettre en pause** : la date de reprise se choisit sur un calendrier dans la page, sans fenêtre ni « Valider ».
+- **Prénom** : plus de bouton disquette, il est enregistré à chaque lettre.
+- **Détail** : le lien du haut s'appelle « ‹ Retour », comme partout.
+
+**Base** : inchangée (v8). **Sauvegarde** : inchangée (format 11).
+
 ## [1.17.0] – la catégorie a sa page
 
 **Nouveau**

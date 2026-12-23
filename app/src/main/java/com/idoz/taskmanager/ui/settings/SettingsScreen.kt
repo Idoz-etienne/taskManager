@@ -9,7 +9,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
@@ -73,14 +71,11 @@ import com.idoz.taskmanager.data.UserSettings
 import com.idoz.taskmanager.ui.components.GreetingSticker
 import com.idoz.taskmanager.ui.components.ScreenPage
 import com.idoz.taskmanager.ui.components.StickerView
-import com.idoz.taskmanager.ui.components.mainButtonColors
 import com.idoz.taskmanager.ui.components.opaqueFieldColors
 import com.idoz.taskmanager.ui.eclat.EclatViewModel
 import com.idoz.taskmanager.ui.home.BackdropPreview
 import com.idoz.taskmanager.ui.home.SparkStyle
 import com.idoz.taskmanager.ui.home.drawSparks
-import com.idoz.taskmanager.ui.theme.Ink
-import com.idoz.taskmanager.ui.theme.Muted
 import com.idoz.taskmanager.ui.theme.label
 import com.idoz.taskmanager.ui.theme.palette
 import com.idoz.taskmanager.ui.theme.tint
@@ -126,50 +121,37 @@ fun SettingsScreen(
     val e by eclat.state.collectAsStateWithLifecycle()
     var name by rememberSaveable { mutableStateOf(saved) }
     var done by rememberSaveable { mutableStateOf(false) }
-    val saveLabel = stringResource(R.string.settings_first_name_save)
 
     ScreenPage(stringResource(R.string.settings_title), onBack, spacing = 16.dp) {
-        // Prénom (FIN-03, incrément 13) : 20 caractères, bouton disquette sur la même ligne,
-        // « Prénom enregistré. » à la place du texte d'aide jusqu'à la frappe suivante.
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                colors = opaqueFieldColors(),
-                value = name,
-                onValueChange = {
-                    name = it.take(UserSettings.MAX_FIRST_NAME)
-                    done = false
-                },
-                label = { Text(stringResource(R.string.settings_first_name)) },
-                placeholder = { Text(stringResource(R.string.settings_first_name_hint)) },
-                supportingText = {
-                    Row {
-                        if (done) {
-                            Text(stringResource(R.string.settings_first_name_saved), color = SavedGreen, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag(TAG_NAME_SAVED))
-                        } else {
-                            Text(stringResource(R.string.settings_first_name_help), modifier = Modifier.weight(1f))
-                        }
-                        Text(
-                            stringResource(R.string.settings_counter, name.length, UserSettings.MAX_FIRST_NAME),
-                            modifier = Modifier.padding(start = 8.dp).testTag(TAG_NAME_COUNTER),
-                        )
+        // Prénom (FIN-03) : 20 caractères, enregistré à chaque frappe (1.18.0, sans bouton).
+        // « Prénom enregistré. » remplace alors le texte d'aide.
+        OutlinedTextField(
+            colors = opaqueFieldColors(),
+            value = name,
+            onValueChange = {
+                name = it.take(UserSettings.MAX_FIRST_NAME)
+                settings.setFirstName(name)
+                done = true
+            },
+            label = { Text(stringResource(R.string.settings_first_name)) },
+            placeholder = { Text(stringResource(R.string.settings_first_name_hint)) },
+            supportingText = {
+                Row {
+                    if (done) {
+                        Text(stringResource(R.string.settings_first_name_saved), color = SavedGreen, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag(TAG_NAME_SAVED))
+                    } else {
+                        Text(stringResource(R.string.settings_first_name_help), modifier = Modifier.weight(1f))
                     }
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                modifier = Modifier.weight(1f),
-            )
-            Button(
-                onClick = {
-                    settings.setFirstName(name)
-                    name = settings.firstName.value
-                    done = true
-                },
-                colors = mainButtonColors(),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.padding(top = 8.dp).size(56.dp).semantics { contentDescription = saveLabel },
-            ) { FloppyIcon() }
-        }
+                    Text(
+                        stringResource(R.string.settings_counter, name.length, UserSettings.MAX_FIRST_NAME),
+                        modifier = Modifier.padding(start = 8.dp).testTag(TAG_NAME_COUNTER),
+                    )
+                }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         // Notifications (inc.14 C4) : au-dessus de Sauvegarde, comme sur la maquette.
         NotificationSettingsSection(settings, loadMoment, onReminderChanged)
@@ -546,28 +528,3 @@ private fun SunOrMoon(moon: Boolean) {
 
 private val BackdropBg: Color
     @Composable @ReadOnlyComposable get() = palette.warmBackground
-
-/** Icône disquette du bouton « Enregistrer le prénom » (R4 : disquette plutôt que coche). */
-@Composable
-private fun FloppyIcon() {
-    val c = palette.onButton
-    Canvas(Modifier.size(24.dp)) {
-        val u = size.width / 24f
-        val stroke = Stroke(width = 2f * u)
-        val body = androidx.compose.ui.graphics.Path().apply {
-            moveTo(5f * u, 4f * u)
-            lineTo(16f * u, 4f * u)
-            lineTo(20f * u, 8f * u)
-            lineTo(20f * u, 19f * u)
-            quadraticTo(20f * u, 20f * u, 19f * u, 20f * u)
-            lineTo(5f * u, 20f * u)
-            quadraticTo(4f * u, 20f * u, 4f * u, 19f * u)
-            lineTo(4f * u, 5f * u)
-            quadraticTo(4f * u, 4f * u, 5f * u, 4f * u)
-            close()
-        }
-        drawPath(body, c, style = stroke)
-        drawRect(c, topLeft = Offset(8f * u, 4f * u), size = Size(7f * u, 5f * u), style = stroke)
-        drawRect(c, topLeft = Offset(8f * u, 13f * u), size = Size(8f * u, 7f * u), style = stroke)
-    }
-}

@@ -364,3 +364,10 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - La page d'une catégorie remplace la fenêtre de l'incrément 8 (US-46, US-48), y compris depuis le formulaire de tâche.
 - Modification enregistrée au fil de l'eau : la forme au toucher, le nom à la fermeture du clavier. « Annuler » pendant 5 secondes.
 - Essayer plusieurs formes ne change pas les couleurs pour de bon : elles repartent toujours de celles de l'ouverture de la page.
+
+## 1.18.0 : passe d'ergonomie
+
+- Toucher une tâche de « À faire aujourd'hui » l'ouvre ; une tâche déjà faite n'est pas touchable.
+- « Retour » pendant une création (tâche, absence, catégorie) pose la même question.
+- La fenêtre de date de la pause est remplacée par le calendrier commun, absences hachurées comprises.
+- Le prénom s'enregistre à la frappe.

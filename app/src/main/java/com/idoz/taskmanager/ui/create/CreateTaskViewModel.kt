@@ -101,6 +101,9 @@ data class CreateTaskUiState(
 
     val isEditing: Boolean get() = editingId != null
 
+    /** Création où quelque chose a été saisi : « Retour » demande avant de le perdre (1.18.0). */
+    val dirty: Boolean get() = !isEditing && !finished && (name.isNotBlank() || hasDate || categoryId != null || sticker != null)
+
     val hasDate: Boolean get() = !pick.isEmpty
     val isSlot: Boolean get() = pick.isSlot
     val isFixed: Boolean get() = pick.isFixed
