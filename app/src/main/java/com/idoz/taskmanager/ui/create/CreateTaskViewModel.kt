@@ -12,8 +12,6 @@ import com.idoz.taskmanager.core.DateSpan
 import com.idoz.taskmanager.core.MonthMode
 import com.idoz.taskmanager.core.Repetition
 import com.idoz.taskmanager.core.TaskForm
-import com.idoz.taskmanager.core.StickerShape
-import com.idoz.taskmanager.data.CategoryResult
 import com.idoz.taskmanager.core.Recurrence
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.Sticker
@@ -230,16 +228,8 @@ class CreateTaskViewModel(
         }
     }
 
-    /**
-     * Nouvelle catégorie créée depuis le formulaire, sans changer d'écran (US-48) : elle est
-     * aussitôt choisie pour la tâche. Un nom refusé (doublon créé entre-temps) ne change rien.
-     */
-    fun createCategory(name: String, shape: StickerShape) {
-        viewModelScope.launch {
-            val result = repository.createCategory(name, shape)
-            if (result is CategoryResult.Saved) applyCategory(result.category)
-        }
-    }
+    /** Catégorie tout juste créée depuis le formulaire, dans sa page (US-48) : aussitôt choisie. */
+    fun onCategoryCreated(category: Category) = applyCategory(category)
 
     /**
      * Formulaire neuf pour une création, sans date choisie (décision du 17 déc.) ; le calendrier

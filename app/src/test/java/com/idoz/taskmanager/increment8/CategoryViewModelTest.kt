@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.idoz.taskmanager.DEMO_DAY
 import com.idoz.taskmanager.TestEnv
 import com.idoz.taskmanager.ViewModels
+import com.idoz.taskmanager.core.CategoryRules
 import com.idoz.taskmanager.core.Schedule
 import com.idoz.taskmanager.core.Sticker
 import com.idoz.taskmanager.core.StickerColor
@@ -11,6 +12,7 @@ import com.idoz.taskmanager.core.StickerShape
 import com.idoz.taskmanager.data.CategoryResult
 import com.idoz.taskmanager.ui.categories.CategoriesUiState
 import com.idoz.taskmanager.ui.categories.CategoriesViewModel
+import com.idoz.taskmanager.ui.categories.CategorySaved
 import com.idoz.taskmanager.ui.create.CreateTaskViewModel
 import com.idoz.taskmanager.ui.tasks.CategoryFilter
 import com.idoz.taskmanager.ui.tasks.TaskListUiState
@@ -95,7 +97,8 @@ class CategoryViewModelTest {
     @Test
     fun `creer une categorie depuis le formulaire la choisit aussitot`() {
         val vm = vms.track(CreateTaskViewModel(repo))
-        vm.createCategory("Salle de bain", StickerShape.DROP)
+        val bain = category("Salle de bain", StickerShape.DROP)
+        vm.onCategoryCreated(runBlocking { repo.categories() }.single { it.id == bain })
         val s = await(vm.state) { it.categoryId != null }
         assertEquals(StickerShape.DROP, s.sticker?.shape)
         assertEquals(listOf("Salle de bain"), runBlocking { repo.categories() }.map { it.name })
@@ -160,22 +163,102 @@ class CategoryViewModelTest {
 
     // ---------------------------------------------------------------- Gestion
 
-    @Test
-    fun `gestion, forme proposee et nombre de taches par categorie`() {
+    private fun stored() = runBlocking { repo.categories() }
+
+    private fun awaitStored(p: (com.idoz.taskmanager.core.Category) -> Boolean) = runBlocking {
+        withTimeout(5_000) { repo.observeCategories().first { l -> l.singleOrNull()?.let(p) == true } }.single()
+    }
+
+    /** Page « Modifier la catégorie » ouverte sur [id]. */
+    private fun edit(id: Long): CategoriesViewModel {
         val vm = vms.track(CategoriesViewModel(repo))
-        await(vm.state) { it.loaded }
-        assertEquals(StickerShape.CIRCLE, vm.state.value.nextShape)
-        vm.create("Cuisine", StickerShape.CIRCLE)
-        val s: CategoriesUiState = await(vm.state) { it.categories.size == 1 }
-        assertEquals(StickerShape.SQUARE, s.nextShape)
-        val id = s.categories.single().id
+        vm.startEdit(id)
+        await(vm.form) { it.shape != null }
+        return vm
+    }
+
+    @Test
+    fun `creation, forme proposee, question seulement si quelque chose est saisi`() {
+        val vm = vms.track(CategoriesViewModel(repo))
+        vm.startNew()
+        assertEquals(StickerShape.CIRCLE, await(vm.form) { it.shape != null }.shape)
+        assertFalse(vm.form.value.dirty)
+        vm.save() // sans nom : refusé
+        assertEquals(CategoryRules.NameError.EMPTY, await(vm.form) { it.error != null }.error)
+        vm.onNameChange("Cuisine")
+        assertNull(vm.form.value.error)
+        assertTrue(vm.form.value.dirty)
+        vm.save()
+        val created = await(vm.form) { it.finished }.created
+        assertEquals("Cuisine", created?.name)
+        assertEquals(listOf("Cuisine"), stored().map { it.name })
+        // La suivante propose une autre forme, et refuse le même nom dès la saisie.
+        vm.startNew()
+        assertEquals(StickerShape.SQUARE, await(vm.form) { it.shape != null }.shape)
+        await(vm.state) { it.categories.size == 1 }
+        vm.onNameChange("cuisine")
+        vm.save()
+        assertEquals(CategoryRules.NameError.DUPLICATE, await(vm.form) { it.error != null }.error)
+        assertEquals(1, stored().size)
+    }
+
+    @Test
+    fun `nombre de taches par categorie`() {
+        val id = category("Cuisine", StickerShape.CIRCLE)
         runBlocking { repo.createTask("Vaisselle", once, categoryId = id) }
-        assertEquals(1, await(vm.state) { it.taskCounts[id] == 1 }.taskCounts[id])
-        vm.update(id, "Cuisine", StickerShape.HEART)
-        await(vm.state) { it.categories.single().shape == StickerShape.HEART }
+        val vm = vms.track(CategoriesViewModel(repo))
+        val s: CategoriesUiState = await(vm.state) { it.taskCounts[id] == 1 }
+        assertEquals(1, s.taskCounts[id])
+    }
+
+    @Test
+    fun `modifier - la forme est enregistree tout de suite, annulable, gommette comprise`() {
+        val id = category("Cuisine", StickerShape.CIRCLE)
+        runBlocking { repo.createTask("Vaisselle", once, categoryId = id) }
+        val before = tasks().single().sticker
+        val vm = edit(id)
+        vm.onShapeChange(StickerShape.HEART)
+        awaitStored { it.shape == StickerShape.HEART }
         assertEquals(StickerShape.HEART, tasks().single().sticker.shape)
-        vm.delete(id)
-        await(vm.state) { it.categories.isEmpty() }
+        vm.onShapeChange(StickerShape.DROP)
+        awaitStored { it.shape == StickerShape.DROP }
+        await(vm.form) { it.undo?.id == 2L }
+        vm.undo() // revient avant la première des deux
+        awaitStored { it.shape == StickerShape.CIRCLE }
+        assertEquals(before, tasks().single().sticker)
+        assertEquals(StickerShape.CIRCLE, vm.form.value.shape)
+        assertNull(vm.form.value.undo)
+    }
+
+    @Test
+    fun `modifier - le nom est enregistre a la fermeture du clavier, un nom refuse garde l ancien`() {
+        val id = category("Cuisine", StickerShape.CIRCLE)
+        val vm = edit(id)
+        vm.onNameChange("Salon")
+        assertEquals("Cuisine", stored().single().name)
+        vm.commitName()
+        awaitStored { it.name == "Salon" }
+        assertEquals(CategorySaved.NAME, await(vm.form) { it.undo != null }.undo?.what)
+        vm.onNameChange("  ")
+        vm.commitName()
+        assertEquals(CategoryRules.NameError.EMPTY, await(vm.form) { it.error != null }.error)
+        assertEquals("Salon", stored().single().name)
+    }
+
+    @Test
+    fun `modifier - retour enregistre le nom en attente, supprimer ferme la page`() {
+        val id = category("Cuisine", StickerShape.CIRCLE)
+        runBlocking { repo.createTask("Vaisselle", once, categoryId = id) }
+        val vm = edit(id)
+        vm.onNameChange("Salon")
+        vm.leave()
+        await(vm.form) { it.finished }
+        assertEquals("Salon", stored().single().name)
+        vm.startEdit(id)
+        await(vm.form) { it.shape != null }
+        vm.delete()
+        await(vm.form) { it.finished }
+        assertTrue(stored().isEmpty())
         assertNull(tasks().single().categoryId)
     }
 }

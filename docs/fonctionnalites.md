@@ -358,3 +358,9 @@ Choix M1 à M6 du 17 déc. (proposition retenue).
 - La page d'une absence remplace le formulaire replié de Mes absences (US-26, US-42) et la fenêtre du calendrier.
 - Modification enregistrée au fil de l'eau : le nom à la fermeture du clavier, les dates dès le deuxième jour touché, ou après 1,5 seconde pour un seul jour. « Annuler » pendant 5 secondes.
 - Le clavier reste fermé à l'ouverture, y compris depuis le bouton +.
+
+## 1.17.0 : la catégorie a sa page
+
+- La page d'une catégorie remplace la fenêtre de l'incrément 8 (US-46, US-48), y compris depuis le formulaire de tâche.
+- Modification enregistrée au fil de l'eau : la forme au toucher, le nom à la fermeture du clavier. « Annuler » pendant 5 secondes.
+- Essayer plusieurs formes ne change pas les couleurs pour de bon : elles repartent toujours de celles de l'ouverture de la page.

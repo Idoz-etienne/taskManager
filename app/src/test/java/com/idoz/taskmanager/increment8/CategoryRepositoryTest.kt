@@ -109,6 +109,21 @@ class CategoryRepositoryTest {
     }
 
     @Test
+    fun `essayer des formes puis revenir a la premiere rend les gommettes d'origine`() = runBlocking<Unit> {
+        val cuisine = category("Cuisine", StickerShape.HEART)
+        repo.createTask("Vaisselle", once, sticker = Sticker(StickerShape.HEART, StickerColor.PEACH), categoryId = cuisine)
+        repo.createTask("Balai", once, sticker = Sticker(StickerShape.HEART, StickerColor.AQUA), categoryId = cuisine)
+        repo.createTask("Loyer", once, sticker = Sticker(StickerShape.DROP, StickerColor.PEACH))
+        val before = tasks().associate { it.name to it.sticker }
+        val colors = repo.categoryColors(cuisine)
+        repo.updateCategory(cuisine, "Cuisine", StickerShape.DROP, colors)
+        assertTrue(task("Vaisselle").sticker.color != StickerColor.PEACH) // couple déjà pris par « Loyer »
+        assertEquals(3, tasks().map { it.sticker }.distinct().size) // toujours des couples différents
+        repo.updateCategory(cuisine, "Cuisine", StickerShape.HEART, colors)
+        assertEquals(before, tasks().associate { it.name to it.sticker })
+    }
+
+    @Test
     fun `nouvelle forme de categorie, couleur changee si le couple est deja pris`() = runBlocking<Unit> {
         val cuisine = category("Cuisine", StickerShape.HEART)
         repo.createTask("Vaisselle", once, sticker = Sticker(StickerShape.HEART, StickerColor.PEACH), categoryId = cuisine)

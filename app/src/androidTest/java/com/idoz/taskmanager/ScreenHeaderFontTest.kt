@@ -38,7 +38,7 @@ class ScreenHeaderFontTest {
                 LocalDensity provides Density(density, fontScale = 2f),
             ) {
                 EclatDecor(on = true) {
-                    ScreenPage("Catégories", onBack = {}, spacing = 10.dp, link = "+ Nouvelle catégorie") {
+                    ScreenPage("Mes catégories", onBack = {}, spacing = 10.dp, link = "+ Nouvelle catégorie") {
                         Text("Contenu")
                     }
                 }

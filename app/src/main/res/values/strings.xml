@@ -93,7 +93,7 @@
     <string name="backup_replace">Remplacer</string>
 
     <!-- categories -->
-    <string name="categories_title">Catégories</string>
+    <string name="categories_title">Mes catégories</string>
     <string name="categories_new">+ Nouvelle catégorie</string>
     <string name="categories_intro">Regroupez vos tâches (par pièce, par thème…) pour vérifier d\'un coup d\'œil que rien n\'est oublié.</string>
     <string name="categories_none">Aucune catégorie pour l\'instant.</string>
@@ -117,6 +117,7 @@
     <string name="category_shape_chosen">choisie</string>
     <string name="category_shape_free">libre</string>
     <string name="category_shape_propagation">Une nouvelle forme s\'applique aux tâches de la catégorie, sauf à celles dont vous avez changé la forme.</string>
+    <string name="category_saved_shape">Forme enregistrée</string>
     <string name="category_delete">Supprimer la catégorie</string>
 
     <!-- common -->
